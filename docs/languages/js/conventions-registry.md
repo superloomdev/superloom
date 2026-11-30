@@ -16,7 +16,7 @@ A lookup table of settled micro-conventions. One row per settled question, with 
 
 | # | Question | Settled answer | Evidence |
 |---|---|---|---|
-| 4 | How are state and value semantics expressed? | Through `aria-*` props, never `accessibilityState` or `accessibilityValue`, which React Native Web does not forward to the DOM. `accessibilityRole` and `accessibilityLabel` remain correct and are used directly | `docs/languages/js/client/components.md` - Accessibility Contract |
+| 4 | How are state and value semantics expressed? | Through `aria-*` props, never `accessibilityState` or `accessibilityValue`, which React Native Web does not forward to the DOM. `role` and `accessibilityLabel` are correct and are used directly (`accessibilityRole` only inside the Android TalkBack set) | `docs/languages/js/client/components.md` - Accessibility Contract |
 | 5 | Where are aria-* props emitted? | Through the `a11y` translator module (`a11y.state()`, `a11y.value()`, `a11y.relation()`, `a11y.position()`). It is the only module in the package allowed to emit accessibility state/value/relation/position props | `component/a11y.js` |
 | 6 | What about the deprecated no-op props on web? | `accessibilityHint`, `accessibilityElementsHidden`, `importantForAccessibility`, `accessibilityViewIsModal`, `AccessibilityInfo.announceForAccessibility`, `LayoutAnimation` are all no-ops on web. Use the `aria-*` equivalent instead | `docs/languages/js/client/components.md` - No-op props on web |
 

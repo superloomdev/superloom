@@ -167,6 +167,16 @@
   - [116. A member that requires its parent grew without bound when sampled alone on native](#_116-a-member-that-requires-its-parent-grew-without-bound-when-sampled-alone-on-native)
   - [117. A local native build failed on a stale generated project folder](#_117-a-local-native-build-failed-on-a-stale-generated-project-folder)
   - [118. Memory pressure stayed at warning while half of memory was free](#_118-memory-pressure-stayed-at-warning-while-half-of-memory-was-free)
+  - [119. A local native walk passed while the CI native gate failed](#_119-a-local-native-walk-passed-while-the-ci-native-gate-failed)
+  - [120. Reference cells far down a page drew the scrolled state](#_120-reference-cells-far-down-a-page-drew-the-scrolled-state)
+  - [121. A comparison with the adaptive layer switched on reported the library's own rule as an upstream difference](#_121-a-comparison-with-the-adaptive-layer-switched-on-reported-the-library-s-own-rule-as-an-upstream-difference)
+  - [122. A same-version package replacement failed every CI install in seconds](#_122-a-same-version-package-replacement-failed-every-ci-install-in-seconds)
+  - [123. A geometry gate skipped every file of one naming form](#_123-a-geometry-gate-skipped-every-file-of-one-naming-form)
+  - [124. A transparent border became a text box and hid a planted overflow](#_124-a-transparent-border-became-a-text-box-and-hid-a-planted-overflow)
+  - [125. A layout event on the web rounded a width that fed layout](#_125-a-layout-event-on-the-web-rounded-a-width-that-fed-layout)
+  - [126. Debug dumps keyed by state overwrote each other across sets](#_126-debug-dumps-keyed-by-state-overwrote-each-other-across-sets)
+  - [127. A text model for device rooms read one template's type](#_127-a-text-model-for-device-rooms-read-one-template-s-type)
+  - [128. A host test read the first layout pass of a component that fits by measuring](#_128-a-host-test-read-the-first-layout-pass-of-a-component-that-fits-by-measuring)
 - [Adding a New Entry](#adding-a-new-entry)
 
 ---
@@ -2167,6 +2177,86 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 **Cause:** Another application's virtual machine held about 3 GB resident and about 5 GB more in the memory compressor. Resident size, the default column of most process lists, does not show compressed memory, so the process list did not explain the pressure.
 
 **Fix/Lesson:** Read the system's own pressure level before a long run, not the free memory figure. When the level is not normal, find the holder by footprint including compressed memory (on macOS `top -o cmprs`), and name it. A process that belongs to other work is reported to its owner, never stopped by the run's agent.
+
+### 119. A local native walk passed while the CI native gate failed
+
+**Symptom:** A local iOS walk measured every cell and reported no failure. The CI native gate failed the same commit on cell sizes.
+
+**Cause:** The local walk checked only its own report: render errors and unmeasured cells. The CI gate also compares each native cell with a web walk at the CI window width, and only that comparison catches a native layout that differs from the web.
+
+**Fix/Lesson:** A local native walk runs the assertion CI runs: a web reference walk at the CI width first, then the native walk compared with it cell by cell. A walk that checks only itself proves that the app renders, not that it lays out.
+
+### 120. Reference cells far down a page drew the scrolled state
+
+**Symptom:** In a fidelity reference page, the cells near the top drew an upstream page header at rest, and the cells further down drew it collapsed.
+
+**Cause:** The upstream component reads its nearest scrolling ancestor and changes with that ancestor's scroll offset. Every cell shared the page's scroller, so a cell far down the page read a scrolled offset.
+
+**Fix/Lesson:** Give each reference cell its own clipping box, at scroll offset zero, so a component that reads its scrolling ancestor reads one that the cell controls.
+
+### 121. A comparison with the adaptive layer switched on reported the library's own rule as an upstream difference
+
+**Symptom:** The narrow fidelity set reported 48-point targets and 48-point menu rows as differences from the upstream drawing. It looked like a conflict between the upstream design and the touch-target standard, and it was escalated as one.
+
+**Cause:** The narrow window also switched on the library's compact form class, whose variants raise targets to their floor. The comparison changed two inputs at once, and the reference had only one of them.
+
+**Fix/Lesson:** A comparison holds every input the reference does not have at its base value. Prove a window rule with the form variants off, and prove the adaptive layer by its own gate. Where the two meet, the denser pitch is a variant cell queued for the next wave, not a deviation.
+
+### 122. A same-version package replacement failed every CI install in seconds
+
+**Symptom:** A native gate run failed after 17 seconds: `npm ci` stopped with `E409 ... checksum mismatch`, and no walk ran.
+
+**Cause:** Three theme packages had been replaced at the same version. The consumers' committed lockfiles still held the integrity of the old tarballs.
+
+**Fix/Lesson:** After a same-version replacement, refresh every consumer lockfile that names a replaced package before any CI dispatch. When the run is meant to change one thing, limit the refresh to the replaced packages. A run that fails before its first test is a setup failure: read its first error line, fix the setup and dispatch again. It proves nothing about the code under test. See [Same-Version Republish](../languages/js/publishing.md#same-version-republish-for-generated-packages).
+
+### 123. A geometry gate skipped every file of one naming form
+
+**Symptom:** A gate that requires each compared box part to name its x, y, width and height passed while 19 parts broke the rule.
+
+**Cause:** The gate's census matched `reference.<name>.js` files only. Each family's own `reference.js` never entered the census, so the gate checked a subset and reported it as the whole.
+
+**Fix/Lesson:** Prove a gate's census on a known file of each naming form it governs before trusting its count.
+
+### 124. A transparent border became a text box and hid a planted overflow
+
+**Symptom:** A mutation row that plants a text overflow stopped failing.
+
+**Cause:** The test found the box a text paints in by the nearest element with a border. A 2-pixel transparent scroll edge counted as that box, and the planted overflow fit inside it.
+
+**Fix/Lesson:** A paint heuristic ignores a transparent border or background, because it paints nothing. A mutation row proves the heuristic still finds the planted overflow.
+
+### 125. A layout event on the web rounded a width that fed layout
+
+**Symptom:** A structured list row measured 136.39 pixels against the upstream 137.03 after its cells shared the row by content width. Select and Button had shown the same kind of difference earlier.
+
+**Cause:** React Native Web's layout event reports the element's `offsetWidth` and `offsetHeight`, which are whole pixels. A content width read from it lost its fraction, and the shares computed from the rounded widths moved the layout.
+
+**Fix/Lesson:** On the web, a measured size that feeds layout is read from the element's fractional box (`getBoundingClientRect`); the layout event only signals that a measure is due. A unit test and a mutation row pin the fractional read.
+
+### 126. Debug dumps keyed by state overwrote each other across sets
+
+**Symptom:** The dumps of the primary fidelity set showed the numbers of the narrow window.
+
+**Cause:** The dump files were named by state. The narrow set repeats the primary set's state names, so it wrote over the primary dumps.
+
+**Fix/Lesson:** Key a dump by every dimension that repeats state names: the set, the window and the template as well as the state.
+
+### 127. A text model for device rooms read one template's type
+
+**Symptom:** On iOS a wrapping list cell measured 385 points against 365 on the web: one extra line. The text model had reported every line of the sample clear of its room.
+
+**Cause:** The model read the default template only, with a letter spacing of 0. The second template uses 0.16. The model also left out the font's pair kerning and did not measure the last line on its own.
+
+**Fix/Lesson:** A text model reads the type of every template a cell renders in (size, weight, letter spacing), applies the font's pair kerning and measures every line, the last one included. Check it against the web walk's height of every state before you trust it for a device. Then choose each sample text so that every line is more than 4 points clear of its room.
+
+### 128. A host test read the first layout pass of a component that fits by measuring
+
+**Symptom:** The demo's accessibility identity and brand reach tests failed on a page header trail and on dialog states. A probe showed that the settled trees were equal.
+
+**Cause:** The tests read the page right after mount. A component that measures its content and then fits it renders twice, and the tests read the first pass.
+
+**Fix/Lesson:** A host test waits until the cells' text and control boxes hold still for a set time (600 ms) before it reads them. The native counterpart is [entry 104](#_104-a-whole-roster-native-walk-reported-each-cell-s-first-layout).
 
 ## Adding a New Entry
 

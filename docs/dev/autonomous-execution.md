@@ -206,6 +206,8 @@ See ESCALATIONS.md.
 
 On starting any session, before any other action: read `RUNBOOK.md`, then `PROGRESS.md`, then `ESCALATIONS.md`, then the plan named as `CURRENT`. State the current position. Never begin work without doing this, and never trust a conversation summary over these files.
 
+An agent cannot clear its own context, so a session boundary is not what makes a unit boundary safe. What makes it safe is that the unit's state lives in files and the next unit reads it again from them. Two units can share one session only behind a written continue test: the first unit closed inside its budget, added no open entry or escalation, and left the machine at normal pressure. The next unit then takes the read order again from the files. A gate unit never shares a session.
+
 ---
 
 ## Publish Ordering

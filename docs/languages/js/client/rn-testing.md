@@ -339,6 +339,15 @@ At the narrowest viewport, repeat overflow, visibility, and overlap checks after
 
 Assert computed pixels exactly in Chromium for deterministic values. Do not use ranges for values that are deterministic in a fixed browser environment. A global ceiling catches only extreme blowups and lets any wrong-but-smaller value through.
 
+#### Measured layout under React Native Web
+
+- **Read fractional boxes.** The layout event reports `offsetWidth` and `offsetHeight`, which are whole pixels. A measured size that feeds layout (a content width, a min-content floor, a share of a row) is read from the element's `getBoundingClientRect` ([pitfall 125](../../../dev/pitfalls.md#_125-a-layout-event-on-the-web-rounded-a-width-that-fed-layout)).
+- **Read after the layout settles.** A component that measures its content and then fits it renders twice. A test reads its boxes only after the text and control boxes hold still for a set time ([pitfall 128](../../../dev/pitfalls.md#_128-a-host-test-read-the-first-layout-pass-of-a-component-that-fits-by-measuring)).
+- **Find paint by what paints.** A heuristic that finds the box a text paints in ignores a transparent border or background ([pitfall 124](../../../dev/pitfalls.md#_124-a-transparent-border-became-a-text-box-and-hid-a-planted-overflow)).
+- **Model device text from every template.** A text model that predicts wrapping on a device reads each template's type (size, weight, letter spacing), the font's pair kerning and every line, the last one included ([pitfall 127](../../../dev/pitfalls.md#_127-a-text-model-for-device-rooms-read-one-template-s-type)).
+- **Compare native against web at the CI width.** A local native walk compares each cell with a web walk at the window width CI uses ([pitfall 119](../../../dev/pitfalls.md#_119-a-local-native-walk-passed-while-the-ci-native-gate-failed)).
+- **Isolate what a reference reads from its page.** A reference cell for a component that reads its scrolling ancestor gets its own clipping box at offset zero ([pitfall 120](../../../dev/pitfalls.md#_120-reference-cells-far-down-a-page-drew-the-scrolled-state)). A debug dump is keyed by every dimension that repeats state names ([pitfall 126](../../../dev/pitfalls.md#_126-debug-dumps-keyed-by-state-overwrote-each-other-across-sets)).
+
 #### Dev-server freshness
 
 Production Playwright must always use a fresh server (`reuseExistingServer: false` in CI and `npm run verify`). A build identity (git SHA + lockfile hash) served at a known endpoint lets a freshness check compare the served identity to the identity computed before launch. A `dev:fresh` command checks the configured port, fails loudly with PID and remedy on a mismatch, and never silently increments the port. Killing a stale process remains an explicit human action.

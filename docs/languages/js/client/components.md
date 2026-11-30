@@ -282,11 +282,11 @@ Every family's documentation page is generated at every batch close from data th
 
 ## Accessibility Contract
 
-Components meet the accessibility contract through `aria-*` props, which React Native 0.71+ accepts as first-class aliases and React Native Web forwards to the DOM. State and value semantics are expressed through `aria-*` props, never through the deprecated `accessibilityState` or `accessibilityValue` props, which React Native Web does not forward to the DOM. `accessibilityRole` and `accessibilityLabel` remain correct and are used directly. Behaviors emit these attributes; components do not hand-write them.
+Components meet the accessibility contract through `aria-*` props, which React Native 0.71+ accepts as first-class aliases and React Native Web forwards to the DOM. State and value semantics are expressed through `aria-*` props, never through the deprecated `accessibilityState` or `accessibilityValue` props, which React Native Web does not forward to the DOM. `role` and `accessibilityLabel` are correct and are used directly (`accessibilityRole` only inside the Android TalkBack set). Behaviors emit these attributes; components do not hand-write them.
 
 | Requirement | Implementation |
 |---|---|
-| **Roles** | `accessibilityRole` prop on every interactive component. Maps to ARIA role on web |
+| **Roles** | `role` on every interactive component (the full ARIA vocabulary, mapped on web and native). `accessibilityRole` only for values in the Android TalkBack set, because Android throws at mount on any other value ([pitfall 72](../../../dev/pitfalls.md#_72-an-accessibility-prop-that-worked-everywhere-else-crashed-the-android-release-build)) |
 | **Labels** | `accessibilityLabel` on every component lacking a visible text label |
 | **State announcement** | `aria-checked`, `aria-expanded`, `aria-disabled`, `aria-selected`, `aria-invalid`, `aria-pressed`, `aria-current` through the `a11y` translator |
 | **Value semantics** | `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-valuetext` through the `a11y` translator |

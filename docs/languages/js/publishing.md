@@ -177,7 +177,7 @@ A generated reference theme package (e.g., Carbon) completes its schemes from th
 5. Delete the exact queried `1.0.0` version ID through `gh api` immediately before the push that publishes it.
 6. Push the known publishing commit.
 7. Compare local pack shasum to registry shasum after CI publishes.
-8. Regenerate every consumer lockfile that resolves the republished package.
+8. Regenerate every consumer lockfile that resolves the republished package, before any CI dispatch. When the next run is meant to change one thing, limit the refresh to the republished packages ([pitfall 122](../../dev/pitfalls.md#_122-a-same-version-package-replacement-failed-every-ci-install-in-seconds)).
 
 Never delete a package version the active plan does not name. Never bump a version to clear a checksum mismatch. See [`pitfalls-migration.md` - Generated profile retains stale values](pitfalls-migration.md#generated-profile-retains-stale-values-completed-from-a-defective-base-artifact).
 
