@@ -142,7 +142,8 @@ export default function [Name] (ctx) {
 
 **Accessibility** (`components.md` - Accessibility Contract):
 
-- Use `aria-*` props, `accessibilityRole` and `accessibilityLabel`.
+- Use `aria-*` props, `role` and `accessibilityLabel`.
+- Use `accessibilityRole` only for a value in the Android TalkBack set. Android throws at mount on each other value.
 - Do not use `accessibilityState`, `accessibilityValue`, `accessibilityHint`, `accessibilityViewIsModal` or `importantForAccessibility`.
 - The semantic state comes from the prop getters of the behavior, or from `ctx.behaviors.getA11yState`.
 - The accessibility tree is the same under each template.

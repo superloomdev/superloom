@@ -2198,9 +2198,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** The narrow fidelity set reported 48-point targets and 48-point menu rows as differences from the upstream drawing. It looked like a conflict between the upstream design and the touch-target standard, and it was escalated as one.
 
-**Cause:** The narrow window also switched on the library's compact form class, whose variants raise targets to their floor. The comparison changed two inputs at once, and the reference had only one of them.
+**Cause:** The narrow window also switched on the library's compact form class: an adaptive layer whose variants raise targets to a touch floor on small screens. The comparison changed two inputs at once, and the reference had only one of them.
 
-**Fix/Lesson:** A comparison holds every input the reference does not have at its base value. Prove a window rule with the form variants off, and prove the adaptive layer by its own gate. Where the two meet, the denser pitch is a variant cell queued for the next wave, not a deviation.
+**Fix/Lesson:** A comparison holds every input the reference does not have at its base value. Prove a window rule with the form variants off, and prove the adaptive layer by its own gate. Where the two meet, the denser upstream pitch becomes a variant value queued for the next theme contract change, not a deviation.
 
 ### 122. A same-version package replacement failed every CI install in seconds
 
@@ -2248,7 +2248,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The model read the default template only, with a letter spacing of 0. The second template uses 0.16. The model also left out the font's pair kerning and did not measure the last line on its own.
 
-**Fix/Lesson:** A text model reads the type of every template a cell renders in (size, weight, letter spacing), applies the font's pair kerning and measures every line, the last one included. Check it against the web walk's height of every state before you trust it for a device. Then choose each sample text so that every line is more than 4 points clear of its room.
+**Fix/Lesson:** A text model reads the type of every template a cell renders in: size, weight and letter spacing. It applies the font's pair kerning and measures every line, the last one included. Check it against the web walk's height of every state before you trust it for a device. Then choose each sample text so that every line is more than 4 points clear of its room.
 
 ### 128. A host test read the first layout pass of a component that fits by measuring
 
