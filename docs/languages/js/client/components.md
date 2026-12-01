@@ -244,6 +244,7 @@ Every pressable meets a minimum target from the contract's target tokens and cen
 | A surface that opens with the focus takes it in the commit its items mount | A key pressed between the open and an effect-time focus reaches the trigger and is lost |
 | A decorative layer (a scroll fade, a measuring seat) is hidden from assistive technology | The accessibility tree must not change with geometry the template decides |
 | A pointer-only seat the reference keeps out of the tab order (a clear button, a caret, a tab's close) stays out of it, and still draws the contract's focus treatment when focused | A component never shows the browser's own focus ring |
+| A focus ring drawn as its own element is mounted at rest with a clear border, and focus paints it; the pressable sets `outlineStyle: 'none'` | A host's focus check reads an element that focus mounts as content, not as the indicator ([pitfall 129](../../../dev/pitfalls.md#_129-a-focus-ring-mounted-on-focus-read-as-content-to-a-host-s-focus-check)) |
 | A part's element shape is the same in every form class and template (a header that can scroll is always a scroll container) | A layout wrapper that appears in one form changes the accessibility tree that must be identical everywhere |
 
 ---

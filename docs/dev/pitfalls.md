@@ -177,6 +177,8 @@
   - [126. Debug dumps keyed by state overwrote each other across sets](#_126-debug-dumps-keyed-by-state-overwrote-each-other-across-sets)
   - [127. A text model for device rooms read one template's type](#_127-a-text-model-for-device-rooms-read-one-template-s-type)
   - [128. A host test read the first layout pass of a component that fits by measuring](#_128-a-host-test-read-the-first-layout-pass-of-a-component-that-fits-by-measuring)
+  - [129. A focus ring mounted on focus read as content to a host's focus check](#_129-a-focus-ring-mounted-on-focus-read-as-content-to-a-host-s-focus-check)
+  - [130. A window rule with three bands was proven in two of them](#_130-a-window-rule-with-three-bands-was-proven-in-two-of-them)
 - [Adding a New Entry](#adding-a-new-entry)
 
 ---
@@ -2257,6 +2259,22 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 **Cause:** The tests read the page right after mount. A component that measures its content and then fits it renders twice, and the tests read the first pass.
 
 **Fix/Lesson:** A host test waits until the cells' text and control boxes hold still for a set time (600 ms) before it reads them. The native counterpart is [entry 104](#_104-a-whole-roster-native-walk-reported-each-cell-s-first-layout).
+
+### 129. A focus ring mounted on focus read as content to a host's focus check
+
+**Symptom:** A host's brand reach test reported every sort button, batch action, collapsed search and expand button of a table family as "focus draws nothing" or "focus draws the browser ring". The library's own fidelity gates were green, and their focused states matched the reference's pixels.
+
+**Cause:** Each part mounted its ring element only while it was focused. The host check compares the elements a cell drew before focus with the same elements after it, and it treats an element that focus mounts as content that focus opened (a calendar, a menu). So the ring was invisible to it. Three of the pressables also kept the browser's own outline ([entry 57](#_57-a-focus-ring-drawn-on-one-part-left-the-browser-s-own-ring-on-the-focused-element)). The library's gates compared pixels and named parts, and neither of them reads which element changed.
+
+**Fix/Lesson:** A focus indicator drawn as a separate element is mounted at rest with a clear border, and focus paints it. The pressable sets `outlineStyle: 'none'`. A unit test records the border color of every element before focus and asserts that focus changes exactly one of them, to the ring color. Detection question: does any element exist after focus that did not exist before it?
+
+### 130. A window rule with three bands was proven in two of them
+
+**Symptom:** A table description's cap of 50 characters, which applies from the medium breakpoint to below the large one, was built and gated as green. No test had drawn it.
+
+**Cause:** The fidelity gate opened two windows: the primary window (1280, above the large breakpoint) and the narrow window (375, below the medium one). A rule with three outcomes across two breakpoints has a middle band that neither window reaches.
+
+**Fix/Lesson:** A rule read from the window gets one compared window for each band it draws: below the first breakpoint, each band between two breakpoints, and past the last one. A reference names each extra window (`{ window, width }`), and a planted defect in the middle band proves that its window is drawn.
 
 ## Adding a New Entry
 
