@@ -241,6 +241,8 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 - **Key a debug dump by each dimension that repeats state names:** the set, the window and the template. Pitfalls entry 126
 - **A device text model reads the type of each template, the pair kerning of the font and each line.** Check it against the web heights first. Pitfalls entry 127
 - **Before a host test reads a measured layout, wait until the text and control boxes hold still for a set time.** Pitfalls entry 128
+- **Mount a separate focus ring at rest with a clear border, and let focus paint it.** A host focus check reads a ring that focus mounts as content. Pitfalls entry 129
+- **Compare a window rule in one window for each band that it draws:** below the first breakpoint, between each pair, and past the last. Pitfalls entry 130
 - **A context usage counter is not a budget when the tool summarizes a full context automatically.** A sidekick never ends a handoff to save context. Answer a report that names context with "continue". Pitfalls, Rule Delivery entry 2
 - **A universal rule lives in the principles layer, and a tool checks it.** A rule only in one language document is a suggestion to other languages. Pitfalls, Rule Delivery entry 3
 - **A snapshot, not the sidekick's judgment, decides ownership.** A sidekick deleted untracked files that it believed were stale, and a check of tracked files missed it. Pitfalls, Rule Delivery entry 4 A byte-identical rewrite counts as touched, not as a write.
