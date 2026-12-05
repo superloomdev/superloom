@@ -179,6 +179,7 @@
   - [128. A host test read the first layout pass of a component that fits by measuring](#_128-a-host-test-read-the-first-layout-pass-of-a-component-that-fits-by-measuring)
   - [129. A focus ring mounted on focus read as content to a host's focus check](#_129-a-focus-ring-mounted-on-focus-read-as-content-to-a-host-s-focus-check)
   - [130. A window rule with three bands was proven in two of them](#_130-a-window-rule-with-three-bands-was-proven-in-two-of-them)
+  - [131. A closing layer's pressables kept the browser's focus ring](#_131-a-closing-layer-s-pressables-kept-the-browser-s-focus-ring)
 - [Adding a New Entry](#adding-a-new-entry)
 
 ---
@@ -2275,6 +2276,14 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 **Cause:** The fidelity gate opened two windows: the primary window (1280, above the large breakpoint) and the narrow window (375, below the medium one). A rule with three outcomes across two breakpoints has a middle band that neither window reaches.
 
 **Fix/Lesson:** A rule read from the window gets one compared window for each band it draws: below the first breakpoint, each band between two breakpoints, and past the last one. A reference names each extra window (`{ window, width }`), and a planted defect in the middle band proves that its window is drawn.
+
+### 131. A closing layer's pressables kept the browser's focus ring
+
+**Symptom:** A host's brand reach test reported "focus draws the browser ring" on a side panel's two closing areas: the band above the panel and the scrim beside it. Every row of the panel drew the family's ring, and the library's own gates were green.
+
+**Cause:** The two areas were plain pressables with a button role and a label, written directly and not through the button behavior. A button role makes an element a keyboard stop, so the browser drew its own outline on it. The family's ring came from the button behavior's keyboard-focus state, which these two areas never used. The library's gates read the rows that the reference draws focused, and the reference draws no focus on a closing area. This is the third time that only a host's focus check found a browser ring ([entry 57](#_57-a-focus-ring-drawn-on-one-part-left-the-browser-s-own-ring-on-the-focused-element), [entry 129](#_129-a-focus-ring-mounted-on-focus-read-as-content-to-a-host-s-focus-check)).
+
+**Fix/Lesson:** Each element that has a button role is a control, also a full-area closer such as a scrim or a band. Build it through the button behavior and draw the family's keyboard-focus ring on it, with `outlineStyle: 'none'` when it is not focused. A unit test focuses each such element and asserts the ring, then asserts that the focus a pointer press brings draws no ring. Detection question: which elements with a button role does the component render, and does a test focus each of them?
 
 ## Adding a New Entry
 

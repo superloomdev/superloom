@@ -243,6 +243,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 - **Before a host test reads a measured layout, wait until the text and control boxes hold still for a set time.** Pitfalls entry 128
 - **Mount a separate focus ring at rest with a clear border, and let focus paint it.** A host focus check reads a ring that focus mounts as content. Pitfalls entry 129
 - **Compare a window rule in one window for each band that it draws:** below the first breakpoint, between each pair, and past the last. Pitfalls entry 130
+- **Build each element that has a button role through the button behavior.** This includes a scrim and a closing band. Test the keyboard-focus ring on each one. Pitfalls entry 131
 - **A context usage counter is not a budget when the tool summarizes a full context automatically.** A sidekick never ends a handoff to save context. Answer a report that names context with "continue". Pitfalls, Rule Delivery entry 2
 - **A universal rule lives in the principles layer, and a tool checks it.** A rule only in one language document is a suggestion to other languages. Pitfalls, Rule Delivery entry 3
 - **A snapshot, not the sidekick's judgment, decides ownership.** A sidekick deleted untracked files that it believed were stale, and a check of tracked files missed it. Pitfalls, Rule Delivery entry 4 A byte-identical rewrite counts as touched, not as a write.
