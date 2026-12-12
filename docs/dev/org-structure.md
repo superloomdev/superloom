@@ -103,6 +103,7 @@ __dev__/
     history/
   execution/
     NNNN/
+  notes/
   playground/
     downloaded-repos/
     downloads/
@@ -119,10 +120,13 @@ __dev__/
 | `.env.dev`, `.env.integration`, `.env.production` | Environment values (copied from the templates in `codebase-superloom/docs/dev/`) |
 | `plans/` | The plan files, the backlog and the closed plans ([The Plans Folder](planning.md#the-plans-folder)) |
 | `execution/` | One folder for each running plan: its state, its tools, its evidence ([The Execution Folder of a Plan](planning.md#the-execution-folder-of-a-plan)) |
+| `notes/` | Private notes that last: the migration log, the machine setup ([The Notes Folder](planning.md#the-notes-folder)) |
 | `playground/` | Experiments, probes and downloads. Volatile ([The Volatile Folders](planning.md#the-volatile-folders)) |
 | `_to-delete/` | What waits for deletion, grouped by the date of the move. Volatile |
 
 The three Markdown files at the root have names in capitals. Each file inside a folder has a lowercase name.
+
+A note in `notes/` lasts. It is not plan state, and it is not volatile: no plan moves it to `_to-delete/` without the word of the owner. A note can name private projects, so it never goes into a public repository.
 
 `__dev__/` is outside each git repository, so it needs no `.gitignore` entry. Git never tracks it.
 

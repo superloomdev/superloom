@@ -9,6 +9,7 @@ This document tells how a developer and an AI agent keep track of long work. The
 - [The Workspace Layout](#the-workspace-layout)
   - [The Plans Folder](#the-plans-folder)
   - [The Execution Folder of a Plan](#the-execution-folder-of-a-plan)
+  - [The Notes Folder](#the-notes-folder)
   - [The Volatile Folders](#the-volatile-folders)
 - [The Tracker](#the-tracker)
 - [Plan File Format](#plan-file-format)
@@ -73,7 +74,7 @@ The two layers work together. The todo list of the agent tracks the work of this
 
 The `__dev__/` folder is at the workspace root, above all repository clones. It is outside each git repository and is never committed. The rules of this document are tracked in the Superloom repository. The plan files are personal and local.
 
-The root of `__dev__/` holds only these files: `ME.md`, `TRACKER.md`, `SUPERLOOM-MANAGER.md`, `secrets.json` and the `.env.*` files. It holds only these folders: `plans/`, `execution/`, `playground/` and `_to-delete/`. Nothing else is permitted. The marked block in [Organization Structure](org-structure.md#personal-workspace-dev) is the one list, and the layout check reads it.
+The root of `__dev__/` holds only these files: `ME.md`, `TRACKER.md`, `SUPERLOOM-MANAGER.md`, `secrets.json` and the `.env.*` files. It holds only these folders: `plans/`, `execution/`, `notes/`, `playground/` and `_to-delete/`. Nothing else is permitted. The marked block in [Organization Structure](org-structure.md#personal-workspace-dev) is the one list, and the layout check reads it.
 
 A file name inside a folder is lowercase. The three Markdown files at the root have names in capitals, so a reader finds them first.
 
@@ -108,6 +109,15 @@ A plan number has four digits with leading zeros. A number never changes and is 
 The folder exists while the plan is `running`. It can also exist for a `ready` plan when its dry-run output is too long for the plan file. When the plan closes, the folder moves to `_to-delete/`.
 
 `now.md` has three sections, in this order: `## Start`, `## State` and `## Open`. Each open entry names the unit that closes it.
+
+### The Notes Folder
+
+`notes/` holds private notes that last, for example `notes/migration-log.md`. A note is there when a doc or a workflow names it, or when the owner keeps it.
+
+- A note is not plan state, and it is not volatile. No plan moves a note to `_to-delete/` without the word of the owner.
+- The first lines of a note tell its purpose and the date of its last check.
+- A note does not repeat a doc. Knowledge that each user of Superloom needs goes to the docs.
+- A note can name private projects. A public repository must not name them.
 
 ### The Volatile Folders
 
@@ -539,7 +549,7 @@ The scripts in `.devin/planning/` of the Superloom repository check the rules of
 | `writes-check.py` | The handoff check of [Fusion Handoff Checks](../ai/model-tiering.md#fusion-handoff-checks) |
 | `layout-check.py` | Compares `__dev__/` with the marked layout block and the tracker exceptions |
 | `hook.py` | The session-start message, and the stop test at the end of a turn |
-| `setup-workspace.py` | Writes the workspace hook file and the empty layout |
+| `setup-workspace.py` | Writes the workspace hook file and the empty layout, `notes/` included |
 
 The files are the source of truth. A person can do each verb by hand, and the scripts only check the result.
 

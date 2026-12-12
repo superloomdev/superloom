@@ -512,7 +512,7 @@ createInterface(Lib, CONFIG, ERRORS, Validators, Parts, store)
 - **Stateful (full shape):** `js-server-helper-sql-mysql` in the JS implementation repository
 - **Stateless (no `state` param):** `js-server-helper-http` in the JS implementation repository
 
-When extending an existing Pattern 1 (Singleton) module to Pattern 2 (Factory), treat it as a breaking change for that module: update the header comment, move all functions into `createInterface`, switch the export to `export default function loader (...)`, and document the migration in `__dev__/migration-changelog.md`.
+When extending an existing Pattern 1 (Singleton) module to Pattern 2 (Factory), treat it as a breaking change for that module: update the header comment, move all functions into `createInterface`, switch the export to `export default function loader (...)`, and document the migration in `__dev__/notes/migration-log.md`.
 
 ### Class I Framework Module Deltas
 

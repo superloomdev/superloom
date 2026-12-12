@@ -108,6 +108,7 @@ The `__dev__/` folder lives at the **workspace root** (the parent directory that
 - `.env.integration` - integration environment values (real cloud, sandbox account)
 - `secrets.json` - real credentials, API keys, sandbox passwords. Only the secrets helper reads it ([Layer 3 - Secrets](../principles/operations-documentation.md#layer-3-secrets-dev-secrets-json))
 - `TRACKER.md`, `plans/` and `execution/` - the plans and their state ([Planning System](planning.md))
+- `notes/` - private notes that last, for example the migration log
 - `playground/` - experiments and downloads that can be lost at any time
 
 See [Architectural Philosophy](../languages/js/project-structure.md#personal-workspace-dev) for the full convention and [Organization Structure](org-structure.md) for the workspace layout.

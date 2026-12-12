@@ -15,7 +15,7 @@ Example: `/compile-workflows-from-docs [lang]-helper-modules [lang]`
 
 **Repository independence (hard gate).** This workflow lives in the constitution repository. It never contains the fixed paths of a dependent repository. The target repository and the language are runtime parameters. The `docs/` of the constitution never refer to the workflows or internals of a dependent repository.
 
-**The constitution repository is a valid target.** The `js-helper-module` family lives in `codebase-superloom/.devin/workflows/`. The reason: the constitution repository is the composition root of the JavaScript module lifecycle. It holds the docs that the embedded Standard compiles from, and the family runs from there against module paths in any repository. So a target that is the constitution repository is expected. It does not contradict repository independence. Independence forbids that the `docs/` of the constitution name a dependent repository. It does not forbid that the constitution hosts a workflow family. Do not move the family to an implementation repository only because of the `[target-repo]` parameter.
+**A family lives in the repository that it serves.** The `js-helper-module` family serves the helper modules, so it lives in `.devin/workflows/` of that repository, and its skills are in `.devin/skills/` of the same repository. The skills reach each folder of the workspace, so the family can also run against module paths in another repository. Generic workflows, such as this generator, stay in the constitution repository (`docs/dev/org-structure.md` - Agent Folders).
 
 ## Execution Contract (binding)
 

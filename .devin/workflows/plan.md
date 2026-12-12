@@ -36,6 +36,7 @@ All paths are relative to the workspace root.
 | `__dev__/execution/NNNN/progress.md` | One line for each closed unit or event |
 | `__dev__/execution/NNNN/escalations.md` | One entry for each blocked item |
 | `__dev__/SUPERLOOM-MANAGER.md` | The note of the planner for the next planner thread |
+| `__dev__/notes/` | Private notes that last. Not plan state: a plan does not move a note |
 
 The scripts are in `codebase-superloom/.devin/planning/`. Each script has a `selftest` argument.
 

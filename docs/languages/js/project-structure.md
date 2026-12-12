@@ -167,6 +167,7 @@ Every contributor has a personal workspace folder called `__dev__/`. It lives at
 | `.env.dev` | Dev environment values (copied from [`docs/dev/.env.dev.example`](https://github.com/superloomdev/superloom/blob/main/docs/dev/.env.dev.example)) |
 | `.env.integration` | Integration environment values (copied from [`docs/dev/.env.integration.example`](https://github.com/superloomdev/superloom/blob/main/docs/dev/.env.integration.example)) |
 | `plans/`, `execution/` | The plan files and the state of each running plan |
+| `notes/` | Private notes that last, for example the migration log |
 | `playground/`, `_to-delete/` | Volatile folders: experiments and downloads, and what waits for deletion |
 
 Nothing else is permitted at the root of `__dev__/`. The marked block in [`docs/dev/org-structure.md`](../../dev/org-structure.md#personal-workspace-dev) is the one list.

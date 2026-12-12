@@ -1331,6 +1331,8 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Lesson:** Workflows that apply to any repo with the Superloom module structure belong in the constitution repo (`codebase-superloom/.devin/workflows/`), not in a single dependent repo. Repo-specific workflows stay in their repo; repo-agnostic workflows move to the constitution. When a workflow is moved, its language must be generalized (Cwd references, module path examples) so it works from any repo root.
 
+**Update (2026-12):** a skill in `.devin/skills/` of any workspace folder can be invoked from each folder of the workspace. So the `js-helper-module` family now lives in the repository of the helper modules again, with its skills, and still runs against other repositories ([Agent Folders](org-structure.md#agent-folders)).
+
 ### 26. JSDoc content indentation drifts to 4 spaces when the docs say 4 but reference modules use 0
 
 **Symptom:** JSDoc blocks across ~90+ files in `codebase-js-helper-modules` and ~14 files in `codebase-rnw-components` use wrong indentation for description text, `@param`, `@return` lines, and closers. The docs (`code-formatting.md`) said "4 spaces from the `/*` delimiter" but every reference module (`money.js`, `utils.js`, `debug.js`) uses 0-space (flush-left) indentation at top level. Nested JSDoc blocks (inside object literals) have content at the `/*` column, not at a fixed offset.
