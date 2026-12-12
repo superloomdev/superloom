@@ -33,7 +33,7 @@ Used by developers locally and servers in deployment for reading packages.
 
 - **Publishing token**: Stored as a GitHub Actions repository secret
 - **Read token**: Stored in each developer's `__dev__/.env` at the workspace root as `GITHUB_READ_PACKAGES_TOKEN`
-- **Both tokens**: Documented in `__dev__/secrets/` at the workspace root for the project owner
+- **Both tokens**: Stored in `__dev__/secrets.json` at the workspace root for the project owner, through the secrets helper
 
 ## NPM Configuration
 

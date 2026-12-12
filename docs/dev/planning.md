@@ -1,28 +1,44 @@
 # Planning System
 
-How a developer (and the AI assistant) keeps track of what is being worked on and what was discovered along the way - across sessions that may be days or weeks apart. The format is deliberately small: a folder of markdown files, no tooling, no database. The discipline is the system.
+This document tells how a developer and an AI agent keep track of long work. The work can continue across sessions that are days or weeks apart. The system is a folder of Markdown files and a small set of check scripts. It has no database. The discipline is the system.
 
 ## On This Page
 
 - [Why This Exists](#why-this-exists)
 - [Two Layers: Ephemeral and Persistent](#two-layers-ephemeral-and-persistent)
-- [Folder Structure](#folder-structure)
+- [The Workspace Layout](#the-workspace-layout)
+  - [The Plans Folder](#the-plans-folder)
+  - [The Execution Folder of a Plan](#the-execution-folder-of-a-plan)
+  - [The Volatile Folders](#the-volatile-folders)
+- [The Tracker](#the-tracker)
 - [Plan File Format](#plan-file-format)
+  - [Header](#header)
+  - [Sections](#sections)
+  - [Decisions](#decisions)
+  - [Template](#template)
+- [Modes](#modes)
+- [Sessions](#sessions)
+  - [Read order](#read-order)
+  - [The status line](#the-status-line)
+  - [The closing message](#the-closing-message)
+  - [When the conversation drifts off-topic](#when-the-conversation-drifts-off-topic)
+- [Plans Side by Side](#plans-side-by-side)
+- [Units](#units)
+- [Evidence and Checks](#evidence-and-checks)
+- [The Release Question](#the-release-question)
+- [Lineage](#lineage)
+- [Lists Before Moves](#lists-before-moves)
+- [Commits and Reports](#commits-and-reports)
+- [The Manager File](#the-manager-file)
+- [Close-Out](#close-out)
 - [Backlog Format](#backlog-format)
 - [How to Plan](#how-to-plan)
   - [Deciding whether something needs a plan](#deciding-whether-something-needs-a-plan)
-  - [Writing a good goal](#writing-a-good-goal)
-  - [Scoping steps](#scoping-steps)
+  - [Writing a good purpose](#writing-a-good-purpose)
+  - [Scoping units](#scoping-units)
   - [Using Out of scope aggressively](#using-out-of-scope-aggressively)
   - [When the plan changes mid-flight](#when-the-plan-changes-mid-flight)
 - [Workflow Verbs](#workflow-verbs)
-- [Session Rituals](#session-rituals)
-  - [Start of session](#start-of-session)
-  - [End of significant step](#end-of-significant-step)
-  - [When the conversation drifts off-topic](#when-the-conversation-drifts-off-topic)
-- [Orchestration State Files](#orchestration-state-files)
-  - [When the orchestration layer is warranted](#when-the-orchestration-layer-is-warranted)
-  - [Permanent files, disposable contents](#permanent-files-disposable-contents)
 - [Two-Pass Audit](#two-pass-audit)
 - [Common Pitfalls and Fixes](#common-pitfalls-and-fixes)
 - [Automation](#automation)
@@ -31,14 +47,14 @@ How a developer (and the AI assistant) keeps track of what is being worked on an
 ---
 ## Why This Exists
 
-Long-horizon work in this repository routinely spans many AI conversations. Each conversation has finite context. Without a persistent record:
+Long work in this workspace often continues across many AI conversations. Each conversation has a limited context. Without a persistent record, these problems occur:
 
-- The original goal drifts as side-tasks accumulate
-- Discoveries get lost between sessions
-- "What were we doing?" becomes the first question of every conversation
-- Pending work that was acknowledged but deferred quietly disappears
+- The original purpose drifts while side tasks collect.
+- Discoveries are lost between sessions.
+- Each conversation starts with the question "What were we doing?".
+- Work that was found and deferred disappears.
 
-This planning system is the cure. It is the **persistent memory layer** that complements an AI's per-session working memory.
+The planning system prevents these problems. It is the persistent memory that completes the working memory of an AI session.
 
 ---
 
@@ -46,126 +62,344 @@ This planning system is the cure. It is the **persistent memory layer** that com
 
 | Layer | Lifetime | Granularity | Where | Tool |
 |---|---|---|---|---|
-| **Ephemeral working memory** | One conversation | Fine - individual tool calls, tactical steps | In-memory | The AI's `todo_list` |
-| **Persistent plan memory** | Across conversations | Coarse - goal + numbered steps | `__dev__/plans/` | This system |
+| **Ephemeral working memory** | One conversation | Fine: tool calls and tactical steps | In memory | The todo list of the agent |
+| **Persistent plan memory** | Across conversations | Coarse: a purpose and units | `__dev__/plans/` and `__dev__/execution/` | This system |
 
-The two complement each other. The AI's per-session todo list tracks what it is doing **right now**; the plan files track what the developer is doing **this week**. The persistent file is updated at the end of each significant step or at the end of a session.
+The two layers work together. The todo list of the agent tracks the work of this moment. The plan files track the work of the week. A session writes the persistent files when a unit closes and before the session ends.
 
 ---
 
-## Folder Structure
+## The Workspace Layout
+
+The `__dev__/` folder is at the workspace root, above all repository clones. It is outside each git repository and is never committed. The rules of this document are tracked in the Superloom repository. The plan files are personal and local.
+
+The root of `__dev__/` holds only these files: `ME.md`, `TRACKER.md`, `SUPERLOOM-MANAGER.md`, `secrets.json` and the `.env.*` files. It holds only these folders: `plans/`, `execution/`, `playground/` and `_to-delete/`. Nothing else is permitted. The marked block in [Organization Structure](org-structure.md#personal-workspace-dev) is the one list, and the layout check reads it.
+
+A file name inside a folder is lowercase. The three Markdown files at the root have names in capitals, so a reader finds them first.
+
+### The Plans Folder
 
 ```
 __dev__/plans/
-  backlog.md           Quick-capture list of discovered tasks not yet attached to a plan
-  NNNN-<slug>.md       Known plans - any number, any status; all live side by side
+  backlog.md           Work that has no plan yet
+  NNNN-<slug>.md       One file for each plan that is not closed
   history/
-    NNNN-<slug>.md     Completed or discarded plans, kept for reference
+    NNNN-<slug>.md     Closed and replaced plans
 ```
 
-The folder lives at `__dev__/plans/` at the **workspace root** (the parent directory containing all repo clones, e.g. `project-superloom/__dev__/plans/`). It is outside any git repository and is never committed. Plans span all repos in the workspace - not just one. The **rules** (this file) are tracked in `superloom`; the plan files themselves are personal and local only.
+One file holds one plan. After the plan closes, that file is the whole record of the plan. The slug is a short kebab-case description.
 
-**There is no index file.** Any number of plans can coexist in `plans/` - this explicitly supports multiple agents or work streams running in parallel. The plan file's own `**Status:**` field is the source of truth. In dev mode (see `../ai/agent-configuration.md` - Session Modes and Code Words), read `__dev__/RUNBOOK.md` first (if it exists), then `PROGRESS.md`, then `ESCALATIONS.md`, then the plan named as `CURRENT`. Never select a plan by mtime when a `RUNBOOK.md` exists.
+A plan number has four digits with leading zeros. A number never changes and is never used again. The tracker holds the last number in use. The next plan takes the number after it.
 
-Plan numbers are zero-padded and **monotonic**: once `0023` exists, the next plan is `0024`, even if `0023` is later deleted. Numbers are never reused. The slug is a short kebab-case description.
+### The Execution Folder of a Plan
 
-Examples:
-- `0001-document-auth-derived-patterns.md`
-- `0002-migrate-verify-to-adapter-pattern.md`
-- `0003-implement-mongodb-create-schema.md`
+`__dev__/execution/NNNN/` holds the state of one plan. Its name is the plan number only.
+
+| Entry | Holds | Present |
+|---|---|---|
+| `now.md` | The unit to do, the start state, the open items. 5 KB at most | Always |
+| `progress.md` | One line for each closed unit or event | Always |
+| `escalations.md` | One entry for each blocked item | Always |
+| `recipes.md` | Recipes too long for the plan file | When needed |
+| `tools/` | Scripts that only this plan needs | When needed |
+| `evidence/` | Command output, measurements, dry-run output | When needed |
+| `scratch/` | Files that a run can lose | When needed |
+
+The folder exists while the plan is `running`. It can also exist for a `ready` plan when its dry-run output is too long for the plan file. When the plan closes, the folder moves to `_to-delete/`.
+
+`now.md` has three sections, in this order: `## Start`, `## State` and `## Open`. Each open entry names the unit that closes it.
+
+### The Volatile Folders
+
+`playground/` holds experiments, probes and downloads. It has `downloaded-repos/` and `downloads/`. A file in it can be lost at any time. No plan and no tracked script depends on a file in it. One exception applies: a plan can name a path in `downloaded-repos/` as reading material.
+
+`_to-delete/` holds what waits for deletion. It can be emptied at any time. Entries are grouped by the date of the move, for example `_to-delete/2026-12-14/<name>/`. The plan that makes a move records it. No file in the workspace names a path inside `_to-delete/`. The folder has no README.
+
+---
+
+## The Tracker
+
+`__dev__/TRACKER.md` is the entry point of each session. Its first line is `Last plan number: NNNN`. Then it has one table, with one row for each plan in `plans/`:
+
+| Column | Holds |
+|---|---|
+| Plan | The number |
+| Title | The plain name |
+| State | `draft`, `ready`, `running`, `blocked` or `parked` |
+| Mode | `continuous` or `split` |
+| Touches | The repositories, folders and published packages that the plan changes |
+| Blocked by | A plan, one unit of a plan, or `none` |
+| Replaces | A plan number, or `none` |
+
+| State | Meaning |
+|---|---|
+| `draft` | The planner writes it. The owner did not approve it |
+| `ready` | Approved. It can start when nothing blocks it |
+| `running` | It has an execution folder and a session works on it |
+| `blocked` | Another plan touches the same things. The row names the blocker |
+| `parked` | Stopped by the owner or by a missing condition. The plan file says why |
+
+A closed plan leaves the table. After the table, the section `## Layout exceptions` lists each path that the layout does not permit for the moment. Each line names the path, the plan that owns it and the reason.
 
 ---
 
 ## Plan File Format
 
-Every plan file uses the same shape. Plans are authored by an expensive model and executed by a cheaper one that will not ask clarifying questions and will improvise if a gap appears. The format exists because of that asymmetry: every section is mandatory because a missing section becomes a question the executor cannot ask.
+Each plan file has the same shape. An expensive model writes the plan. A less expensive model executes it. The executor does not ask questions, and it improvises when the plan has a gap. Thus each section is mandatory: a missing section becomes a question that the executor cannot ask.
 
-Sections in order:
+### Header
 
-| Section | Contains |
+| Field | Holds |
 |---|---|
-| Header block | Status, Created, Last touched, Chain position, Repo, Depends on, Governing protocol, Execution tier, Runtime estimate |
-| **Provenance** | Parent plan, the chain of events that created this plan, what was already tried and failed and why, rules the failure produced, what this plan supersedes |
-| Purpose | One paragraph. What done looks like |
-| Out of scope | Aggressive. Names the adjacent work that is explicitly not included |
-| **Dry Run** | Every read-only command executed at authoring time with real output pasted |
-| Parts and Steps | Each step: Cwd, exact command, pass signature, and an explicit on-failure action |
-| Ledger | Present whenever the plan iterates over more than five targets |
-| Steps checklist | Coarse checkboxes |
-| **Loop-backs** | Table mapping every anticipated failure to an action |
-| Completion checklist | Machine-verifiable where possible |
-| Close-out part | Update `PROGRESS.md`, edit status, move to `history/`, start the next plan |
+| Status | The tracker state, then `closed` or `replaced` in `history/` |
+| Created, Last touched | Dates |
+| Mode | `continuous` or `split` ([Modes](#modes)) |
+| Touches | The repositories, folders and published packages that the plan changes |
+| Blocked by | A plan, one unit of a plan, or `none` |
+| Replaces, Replaced by | Plan numbers, or `none` ([Lineage](#lineage)) |
+| Execution tier | The tier or the tier combination ([Model Tiering](../ai/model-tiering.md)) |
+| Governing protocol | [Autonomous Execution](autonomous-execution.md), binding |
+| Escalation policy | What stops a unit, and what is parked |
+| Release policy | The answer to [the release question](#the-release-question), or "inapplicable" |
+
+### Sections
+
+The sections come in this order:
+
+| Section | Holds |
+|---|---|
+| Provenance | The parent plan, the events that made this plan, what failed before and why, and what this plan replaces |
+| Purpose | One paragraph: what done looks like |
+| Out of scope | The adjacent work that is not included |
+| Decisions | Four lists ([Decisions](#decisions)) |
+| Locations | Each path the plan uses, written one time and never searched |
+| Roles | Who writes, who runs, and the form of a handoff |
+| Units | A table: a code, a plain name, the content and the exit test |
+| Runs | Split mode only: which units each session does |
+| Recipes | The exact commands that the execution tier runs |
+| Ledger | Each target, when the plan has more than five targets |
+| Steps | One checkbox for each unit |
+| Loop-backs | A table that gives an action for each expected failure |
+| Completion checklist | Items that a command can verify |
+| Close-out | How this plan applies the [close-out](#close-out) |
+| Discoveries | Dated findings that the plan did not expect |
+
+The close-out adds a section `## Outcome` at the end.
+
+Each command of a recipe is run at authoring time. Its real output goes into the plan. When the output is longer than one screen, it goes into `execution/NNNN/evidence/`, and the plan names the file. A command that the author did not run is a guess.
+
+### Decisions
+
+The decisions section has four lists. Two lists hold what is settled:
+
+- **Settled by the owner.** One line for each decision, with a code.
+- **Settled by the planner.** One line for each choice, with its reason and the date that the owner approved it.
+
+Two lists hold what is open:
+
+- **Open for the executor.** Each question has the unit that answers it and the rule that decides it.
+- **Open for the owner.** Each question names the unit that stops until the owner answers.
+
+The executor does not open a settled decision again. A decision that proves wrong is an escalation to a planner session.
+
+### Template
 
 ```markdown
 # Plan NNNN - <Title>
 
-> **Status:** active | completed | discarded
+> **Status:** draft
 > **Created:** YYYY-MM-DD  **Last touched:** YYYY-MM-DD
-> **Chain position:** N of M (`NNNN` -> `NNNN` -> `NNNN`). Entry point is `__dev__/RUNBOOK.md`.
-> **Repo:** <repo>
-> **Depends on:** <plan or "none">
+> **Mode:** continuous | split
+> **Touches:** <repositories, folders, packages>
+> **Blocked by:** none
+> **Replaces:** none  **Replaced by:** none
+> **Execution tier:** <tier>
 > **Governing protocol:** `docs/dev/autonomous-execution.md`, binding
-> **Execution tier:** lower-tier LLM. Every command dry-run at authoring time.
-> **Runtime estimate:** <estimate>
+> **Escalation policy:** <what stops a unit>
+> **Release policy:** <same version for each named package | bump | inapplicable>
 
-## PROVENANCE - where this came from
-
-**Parent:** <plan>
-**The chain of events that created this plan:**
-1. ...
-**Rules this incident produced:** ...
-**Superseded:** <plan or "none">
-
+## PROVENANCE
 ## Purpose
-One paragraph. What done looks like.
-
 ## Out of scope
-- Things explicitly not being done in this plan, even if tempting
-
-## DRY RUN - executed at authoring time
-Every read-only command was run against the live repo. Actual output is pasted here, or - when it would run past one screen - written to `__dev__/evidence/<plan>/dry-run.md` and referenced from this section by heading.
-
-## PART 1 - <title>
-### Step 1.1 - <title>
-**Cwd:** <directory>
-**Action:** <exact command>
-**Pass signature:** <exit code, exact string, or emptiness check>
-**On failure:** <explicit action>
-
+## DECISIONS
+### Settled by the owner
+### Settled by the planner
+### Open - the executor decides by the rule given
+### Open - the owner decides
+## LOCATIONS
+## ROLES
+## UNITS
+| Unit | Plain name | Content | Exit test |
+|---|---|---|---|
+## RUNS
+## RECIPES
+## LEDGER
 ## Steps
-- [ ] Step 1 - <description>
-- [ ] Step 2 - <description>
-
+- [ ] U1 <plain name> - <description>
 ## Loop-backs
 | Situation | Action |
 |---|---|
-| <anticipated failure> | <action> |
-
 ## Completion Checklist
-- [ ] <machine-verifiable item>
+- [ ] <item that a command verifies>
+## Close-out
+## Discoveries
 ```
 
-**Status values:**
+---
 
-| Status | Meaning | Location |
-|---|---|---|
-| `active` | Being worked on (by any agent or work stream) | `plans/` |
-| `completed` | All steps checked, archived | `history/` |
-| `discarded` | Abandoned or superseded, archived | `history/` |
+## Modes
 
-**Step granularity:** each step is something a single focused session could finish. If a step takes more than ~2 hours, split it. Steps are not git commits; one step often produces multiple commits or none at all.
+| Mode | Meaning |
+|---|---|
+| `continuous` | One session runs the plan from the start to the end |
+| `split` | The plan is cut into runs. One session does one run |
 
-**Out of scope is mandatory** even if empty. Naming what is *not* being done now is the single most effective drift-prevention tool. If a tempting side-task arises, check the "Out of scope" line first - if it is in there, push it to the backlog and keep going.
+The header states the mode. A plan that fits in one session is continuous. The section `## Runs` of a split plan lists each run and the reason for each cut. A gate unit is alone in its run.
 
-**Provenance is mandatory** because a plan that does not say what was already tried will have it tried again. Name what failed and why; name what is superseded.
+---
 
-**Dry Run is mandatory** because a command the author never executed is a guess. Paste real output so the executor never meets an untested command. Long outputs live in the plan's evidence side file (`__dev__/evidence/<plan>/dry-run.md`), referenced from the plan, so the plan itself stays short enough to read at the start of every session; a plan that grows past a few hundred lines is re-read less and followed worse.
+## Sessions
+
+### Read order
+
+The owner starts a session with the prompt `dev mode. Continue plan NNNN.` The session reads these files, in this order:
+
+1. `__dev__/TRACKER.md`.
+2. `__dev__/execution/NNNN/now.md` of the plan that the owner names.
+3. The last two lines of `__dev__/execution/NNNN/progress.md`.
+4. Only the sections of the plan file that `now.md` names.
+
+The session never reads the whole plan, a log, or `plans/history/`. A conversation summary is never a source. When a summary and `now.md` disagree, `now.md` is correct.
+
+A session that opens a `blocked` plan stops and tells the owner the blocker.
+
+### The status line
+
+Each report to the owner starts with the status line:
+
+```
+[NNNN U<n>] units <closed>/<all> | <activity>
+```
+
+The script `status.py` writes it from the `## Steps` of the plan file ([Automation](#automation)).
+
+### The closing message
+
+The last message of a session has three parts:
+
+1. The status line.
+2. A summary of five lines at most.
+3. Exactly one of these endings:
+
+| Ending | Means |
+|---|---|
+| `NEXT` | The next session can start. The owner prompt follows in a code block |
+| `OWNER ACTION:` | One line names the one thing that only the owner can do. The owner prompt follows |
+| `ESCALATE:` | The reason in one line. The owner gives the conversation to a planner thread |
+
+One session does one run. A run of two units goes on to the second unit only when each line of the continue test of the plan is true.
+
+### When the conversation drifts off-topic
+
+When a side task appears, the session tells the owner at once. It has two options:
+
+- **Quick capture.** Add the task to `backlog.md` and continue the plan. This is the default for small items.
+- **New plan.** When the side task needs its own purpose and units, a planner session writes a new plan.
+
+A session never abandons a plan in progress without a word. Drift detection is the most important behavior of this system.
+
+---
+
+## Plans Side by Side
+
+Each plan names what it touches: repositories, folders and published packages. Two plans whose lists meet do not run together. The later plan is `blocked`, and it names its blocker. The blocker is a plan or one unit of a plan. The tracker shows which plan blocks which.
+
+Before a session writes `now.md` or `progress.md`, it reads `now.md` again. A difference from the text that the session last read or wrote means that another session is active. The session then stops and tells the owner.
+
+---
+
+## Units
+
+A unit is the step of a plan. Each unit has a code, a plain name and an exit test.
+
+- Each open item names the unit that closes it.
+- The unit that finds a question for the owner asks it. The question does not wait for a later unit.
+- A gate unit starts with no open item carried into it.
+- The last command of a unit is the close check. Its `CLOSE-CHECK: PASS` line goes on the progress line of the unit.
+- Each unit has a budget of handoffs or of time. Past the budget, the unit closes at its checkpoint, and `now.md` tells where.
+- The executor never rewrites the plan. A planner session does. A rule of the plan that proves wrong two times is an escalation.
+
+A unit closes in this order. The last commit is pushed. The session writes `now.md` for the next unit. It adds one line to `progress.md`. Then the close check runs.
+
+---
+
+## Evidence and Checks
+
+An evidence value is one of three things: a measurement, a path, or `PARKED:` with the name of its escalation. `N/A`, `TBD` and `pending` are not values.
+
+A new check is proven before it is trusted. Plant a violation in the format that real files use. Make sure that the check fails. Then restore the file.
+
+When two checks can do a job, use the more robust check, not the cheaper check. A check that is too slow for each cycle moves to a gate. It is not deleted.
+
+---
+
+## The Release Question
+
+A plan can change a published package. Then the planner asks the owner before the plan is final: the same version, or a bump. The answer goes into the header field `Release policy`. A same-version answer names each package. That list names the exact registry deletions that the executor can make. [Release Policy Is Repository-Local](../ai/agent-configuration.md#release-policy-is-repository-local) tells where a repository declares its policy.
+
+---
+
+## Lineage
+
+A plan number never changes. A plan that replaces another plan has `Replaces` in its header. Before the old plan moves to `history/`, it gets `Replaced by` and a reason.
+
+When the old plan was running, the first unit of the new plan takes what it needs from the old execution folder. The old folder then moves to `_to-delete/`.
+
+---
+
+## Lists Before Moves
+
+A plan that moves or removes existing things lists them first, in its ledger. The owner agrees to the list. Then the things move. An item that is not on the list does not move. Such an item is an escalation.
+
+---
+
+## Commits and Reports
+
+A commit on `main` has a short title that tells what was done. Its body lists the changes, one line each. [Commit and Attribution Policy](../ai/agent-configuration.md#commit-and-attribution-policy) has the full rule.
+
+A report to the owner uses plain names. A code can follow a name in brackets, for example "the tools unit (U2)". A code alone is not a name.
+
+---
+
+## The Manager File
+
+`__dev__/SUPERLOOM-MANAGER.md` is the note of the planner for the next planner thread. It holds four things:
+
+- The position: which plans run, which wait, and why.
+- The queue of plans that come next.
+- The open decisions of the owner.
+- The standing rulings of the owner.
+
+A planner thread rewrites the file at its end. An executor never writes it.
+
+---
+
+## Close-Out
+
+A plan does not close while an escalation is open. The close-out has six steps:
+
+1. Each escalation is resolved and becomes one line of the decisions of the plan.
+2. The progress log becomes one line for each unit in `## Steps` and a short `## Outcome`. The outcome tells what shipped, with the commits, the versions and the run ids.
+3. The lessons go to the docs through `/learn`. The plan lists them.
+4. Unfinished work becomes backlog entries.
+5. A script that is worth reuse moves to `.devin/planning/` of the Superloom repository, or to the repository of its project.
+6. The plan file moves to `plans/history/`. Its row leaves the tracker. `execution/NNNN/` moves to `_to-delete/`.
 
 ---
 
 ## Backlog Format
 
-`backlog.md` is the catch-all for tasks discovered while doing something else. Items are separated by `---` dividers and carry a small fixed header followed by any amount of freeform context. There is no rigid schema beyond the header fields.
+`backlog.md` holds tasks that a session found while it did something else. A `---` line separates two items. Each item has a small fixed header, then free text.
 
 ```markdown
 # Backlog
@@ -185,55 +419,56 @@ Implement `createSchema` in `js-server-helper-nosql-mongodb` (currently returns 
 ---
 ```
 
-**Header fields** (required on every item):
+**Header fields** (each item has both):
 
-- `Added`: date captured (YYYY-MM-DD)
-- `Tag`: short module or area name (`mongodb`, `dynamodb`, `auth`, `verify`, `docs`, `ci`, `tests`). Use existing tags before inventing new ones.
+- `Added`: the date of the capture (YYYY-MM-DD).
+- `Tag`: a short module or area name, for example `mongodb`, `auth`, `docs`, `ci` or `tests`. Use a tag that exists before you make a new tag.
 
-Everything after the header line is freeform. More context is better; a future session should be able to act on an item without re-discovering the original motivation.
+The text after the header is free. More context is better. A future session must be able to act on the item without the discovery work again.
 
-Items leave the backlog by either:
+An item leaves the backlog in one of two ways:
 
-1. Being promoted into a new plan (remove the item, reference it in the plan's `## Goal`).
-2. Being marked obsolete (remove the item; brief note in the relevant `history/` plan if applicable).
+1. A new plan takes it. Remove the item, and name it in the provenance of the plan.
+2. It becomes obsolete. Remove the item.
 
-Never let the backlog grow past ~30 items without a sweep. A bloated backlog is the same as no backlog.
+Sweep the backlog before it has more than about 30 items. A backlog that is too long is the same as no backlog.
 
 ---
 
 ## How to Plan
 
-The sections above describe *how the files work*. This section describes *how to think* before reaching for a plan file.
+The sections above tell how the files work. This section tells how to think before you write a plan file.
 
 ### Deciding whether something needs a plan
 
-Not every task warrants a plan file. Use this as a filter:
+Not each task needs a plan file. Use this filter:
 
-- **No plan needed:** a self-contained change completable in a single session with a clear, obvious endpoint (fix a bug, update a README, add a missing field). Capture anything discovered as a backlog item and move on.
-- **Plan needed:** work that will span more than one session, involve multiple files or subsystems, or carry real risk of scope creep. If you catch yourself thinking "I should note that for later" more than once - that is a plan.
+- **No plan.** A change that one session can complete, with a clear end: a bug fix, a README update, a missing field. Add each discovery to the backlog and continue.
+- **A plan.** Work that continues across sessions, that touches many files or subsystems, or that can grow past its scope. When you think "I must note that for later" more than one time, you have a plan.
 
-### Writing a good goal
+### Writing a good purpose
 
-The `## Goal` section is the most important part of the plan. Write it *before* writing the steps.
+The `## Purpose` section is the most important part of the plan. Write it before the units.
 
-A good goal:
-- Describes the **outcome**, not the activity. "Auth module's verify path uses the adapter pattern" not "refactor auth module".
-- Is **falsifiable**: a future session can read it and say "yes, done" or "no, still missing X".
-- **Fits in one paragraph.** If it needs two, the plan is probably two plans.
+A good purpose has these qualities:
 
-### Scoping steps
+- It tells the result, not the activity. Write "The verify path of the auth module uses the adapter pattern", not "refactor the auth module".
+- A future session can test it, and say "done" or "X is missing".
+- It fits in one paragraph. A purpose that needs two paragraphs is usually two plans.
 
-Steps are the unit of forward progress. Each one should be completable in a single focused session (~1-2 hours).
+### Scoping units
 
-- **Too big:** "Implement adapter pattern" → split into design, scaffold, implement, test, document.
-- **Too small:** "Add one import statement" → fold into the surrounding step.
-- **Right size:** "Rewrite `auth.js` loader to inject store adapter via `Lib`". Concrete, single-session, verifiable.
+A unit is the measure of progress. One session can complete one unit.
 
-Write all the steps you can see *before* starting, but expect to add more as you go. New steps that emerge mid-plan get appended to `## Steps`; surprises belong in `## Discoveries`.
+- **Too big:** "Implement the adapter pattern". Split it into design, scaffold, implementation, tests and docs.
+- **Too small:** "Add one import statement". Put it into the unit around it.
+- **Correct:** "Write the loader of `auth.js` again, so that it injects the store adapter through `Lib`". It is concrete, it fits one session, and a test can verify it.
+
+Write each unit that you can see before the start. Surprises go into `## Discoveries`.
 
 ### Using Out of scope aggressively
 
-Every temptation named in `## Out of scope` is a drift vector already defused. Be specific:
+Each temptation that `## Out of scope` names is a drift that cannot occur. Be specific:
 
 ```markdown
 ## Out of scope
@@ -242,99 +477,39 @@ Every temptation named in `## Out of scope` is a drift vector already defused. B
 - Updating other modules that depend on auth
 ```
 
-When a side-task appears mid-session, check this list first. If it is already named here, drop it in the backlog and keep going without discussion.
+When a side task appears, read this list first. When the list names the task, add it to the backlog and continue. No discussion is necessary.
 
 ### When the plan changes mid-flight
 
-Plans are allowed to evolve. If the original goal turns out to be wrong or scope needs adjusting:
+A plan can change. Only a planner session changes it. When the executor finds that the purpose or the scope is wrong, it escalates. The planner session then does these steps:
 
-1. Edit `## Goal` to reflect what is actually being done.
-2. Add a `## Discoveries` entry explaining why the scope shifted.
-3. Update `## Out of scope` to reflect the new boundaries.
+1. Edit `## Purpose` to agree with the work.
+2. Add a `## Discoveries` entry that tells why the scope changed.
+3. Edit `## Out of scope` to agree with the new limits.
 
-Do not abandon the plan file and start a new one unless the scope is genuinely different work. A corrected goal is more honest than two half-finished plans.
+Do not abandon the plan file for a new plan, unless the new scope is different work. A corrected purpose is more honest than two plans that are half done.
 
 ---
 
 ## Workflow Verbs
 
-Seven operations cover every common transition. Each verb maps to a clear file mutation - so a human can do it manually with no tooling at all.
+Seven operations cover each usual transition. Each verb maps to a file change, so a person can do it by hand.
 
-| Verb | What | File mutation |
+| Verb | What | File change |
 |---|---|---|
-| **new** | Start a new plan | Create `plans/NNNN-<slug>.md` with `Status: active` |
-| **show** | Display a plan or list all known plans | Read matching plan file(s) |
-| **step** | Mark current step done; advance | Edit the plan's `## Steps`; update `**Last touched:**` |
-| **done** | Archive the active plan as completed | Edit status → `completed`; move file to `history/` |
-| **discard** | Archive a plan as abandoned | Edit status → `discarded`; move file to `history/` |
-| **backlog** | Append to or read the backlog | Edit `backlog.md` |
-| **next** | Suggest from backlog given recent context | Read `backlog.md`; reply with 1-3 candidates |
-
----
-
-## Session Rituals
-
-Two rituals make the system actually work. The AI follows them automatically; a human developer should match them.
-
-### Start of session
-
-1. Read `__dev__/RUNBOOK.md` (if it exists), otherwise list plan files in `__dev__/plans/` sorted by modification time, most recent first.
-2. Read `__dev__/PROGRESS.md` (if it exists).
-3. Read `__dev__/ESCALATIONS.md` (if it exists).
-4. Read the plan named as `CURRENT` in `PROGRESS.md`, or the most recently modified plan file if no `PROGRESS.md` exists.
-5. State - in one sentence - what that plan is and which step appears to be in progress.
-6. Confirm with the user: continue this plan, or pick a different one?
-7. If the user's request diverges from the plan in progress, ask whether to capture as backlog or start a new plan.
-
-Never select a plan by mtime when a `RUNBOOK.md` exists. Never trust a conversation summary over `PROGRESS.md`.
-
-### End of significant step
-
-1. Edit the active plan's `## Steps` to check off the completed step and mark the next one in progress.
-2. Update `**Last touched:**` to today.
-3. Add any discoveries to the plan's `## Discoveries` section or to `backlog.md`.
-
-### When the conversation drifts off-topic
-
-The moment a side-task is detected, surface it. Two options:
-
-- **Quick capture, keep going:** drop it into `backlog.md`, continue the active plan. This is the default for small items.
-- **New plan:** if the side-task warrants its own goal and steps, create a new plan file. The original plan stays `active` - both plans coexist in `plans/` until one is archived.
-
-Never silently abandon an in-progress plan. Drift detection is the single most important behavior of this system.
-
----
-
-## Orchestration State Files
-
-When plans execute as a chain (multiple plans that must run in sequence), four state files coordinate the run. They live in `__dev__/` at the workspace root, outside any git repository, and are never committed.
-
-| File | Purpose |
-|---|---|
-| `__dev__/RUNBOOK.md` | Single entry point. Plan chain, hard stops, park-and-continue list |
-| `__dev__/PROGRESS.md` | State machine. Current plan, current step, completed work, baseline facts |
-| `__dev__/ESCALATIONS.md` | Parked items. Written to, then the loop continues |
-| `__dev__/WORKFLOW-GAPS.md` | Findings the blind audit pass caught that the workflow missed |
-
-In dev mode (see `../ai/agent-configuration.md` - Session Modes and Code Words), read order at session start: `RUNBOOK.md`, `PROGRESS.md`, `ESCALATIONS.md`, then the plan named `CURRENT`. Never trust a conversation summary over `PROGRESS.md`.
-
-### When the orchestration layer is warranted
-
-These files exist for **one purpose**: letting a long plan, or a chain of plans, run across many sessions and many hours without a human in the loop. `RUNBOOK.md` is the entry point that stops an agent picking a plan by guesswork; `PROGRESS.md` is the state machine that survives a context window ending mid-run; `ESCALATIONS.md` is what makes "park it and keep going" possible instead of halting; `WORKFLOW-GAPS.md` is what turns a blind audit pass into workflow improvement rather than a one-off fix.
-
-**Warranted when:** more than one plan must run in sequence, or a single plan iterates over more than a handful of targets (a catalog-wide audit, a mass republish), or the run is expected to outlive one conversation.
-
-**Overhead when:** a single self-contained plan will finish inside one session. A plan file plus the agent's own todo list is enough; do not create a chain to run one plan.
-
-### Permanent files, disposable contents
-
-The four state files follow the same rule as `__dev__/wip/`: the files are permanent, their **contents** are chain-scoped. An empty `ESCALATIONS.md` and a `PROGRESS.md` reading `CURRENT: none - chain complete` are the correct resting state. Deleting them breaks the session-start rule in `AGENTS.md`, which reads all three by name, and loses the convention so the next long run reinvents it. Their location at `__dev__/` root is deliberate and referenced by path from both this document and `AGENTS.md`.
+| **author** | Write a new plan | Create `plans/NNNN-<slug>.md` with `Status: draft`. Add its row to the tracker. Set `Last plan number` |
+| **activate** | Start an approved plan | Set the status to `running`. Create `execution/NNNN/` with `now.md`, `progress.md` and `escalations.md`. Create the work branches |
+| **run** | Do the next run | Follow the read order. Do the units of the run. Write `now.md` and `progress.md` |
+| **amend** | Change a plan | A planner session edits the plan file and adds a `## Discoveries` entry |
+| **close** | Close a complete plan | The six steps of [Close-Out](#close-out) |
+| **replace** | Replace a plan with a new plan | The steps of [Lineage](#lineage) |
+| **status** | Show the position | Read the tracker, `now.md` and the last lines of `progress.md` |
 
 ---
 
 ## Two-Pass Audit
 
-A workflow that is trusted but never measured drifts silently. To measure it, audit a target twice: once by running the workflow, once by an independent pass that has no knowledge of the first result. Diff the findings. Anything the independent pass caught that the workflow missed is a workflow gap, and it is recorded in `__dev__/WORKFLOW-GAPS.md` rather than merely fixed. Independence is the whole mechanism, so the second pass must not be able to see the first pass's output; run it in a fresh agent with no shared context.
+A workflow that nobody measures drifts silently. To measure it, audit one target two times. The first pass runs the workflow. The second pass is independent and does not know the first result. Compare the findings. A finding that only the second pass caught is a gap of the workflow. Record it in `## Discoveries` of the plan, and send the lesson through `/learn`. Do not only fix the target. Independence is the whole mechanism. Run the second pass in a new agent that shares no context with the first pass.
 
 ---
 
@@ -342,22 +517,37 @@ A workflow that is trusted but never measured drifts silently. To measure it, au
 
 | Pitfall | Effect | Recommended approach |
 |---|---|---|
-| Backlog full of vague one-word items (`refactor`, `tests`) | Cannot be acted on without re-discovery | Each item carries enough context to act on standalone |
-| Plans with 30+ unchecked steps | Indicates the plan is really an epic | Split into multiple plans; one focused goal each |
-| Skipping the `## Out of scope` section | Drift is a near-certainty | Always write it, even if "(none)" |
-| Moving to `history/` without updating `**Status:**` | Status and location become inconsistent | Always edit the file before moving |
-| Using this system for an entire-product roadmap | Roadmap belongs in `ROADMAP.md` (tracked, shared) | Plans are working artifacts; roadmap is shared intent |
-| Committing `__dev__/plans/` | Folder lives outside any git repo on purpose; it cannot be accidentally committed | Push only changes to `docs/dev/planning.md` |
+| Backlog items of one word (`refactor`, `tests`) | Nobody can act on them without the discovery work again | Each item holds enough context to act on it alone |
+| A plan with more than 30 open units | The plan is really an epic | Split it into plans with one purpose each |
+| No `## Out of scope` section | Drift is almost certain | Always write it, also when it holds "(none)" |
+| A move to `history/` with no status change | The status and the location disagree | Edit the file, then move it |
+| A product roadmap in this system | A roadmap belongs in `ROADMAP.md`, which is tracked and shared | Plans are working files. A roadmap is shared intent |
+| An executor that edits the plan | The plan no longer records what the planner decided | The executor escalates. A planner session amends |
+| A file in `__dev__/` that the layout does not permit | The next session cannot find the state | Move it by a plan ledger, or add a layout exception to the tracker |
 
 ---
 
 ## Automation
 
-The verbs in this document may be automated by tooling (a slash-command workflow, a script, or manual editing). Any automation is a **convenience layer** over the file conventions in this document: a developer can edit the markdown files by hand, and the AI can run the verbs without any command invocation. The convention in this document is the source of truth; automation is sugar.
+The scripts in `.devin/planning/` of the Superloom repository check the rules of this document. Each script finds the workspace root as the first folder above itself that holds `__dev__/`. Each script has a `selftest` argument that plants a violation.
+
+| Script | Does |
+|---|---|
+| `status.py` | Prints the status line from the plan file |
+| `now-check.py` | Checks the shape of `now.md` |
+| `close-check.py` | The close check of a unit. Prints `CLOSE-CHECK: PASS` or `CLOSE-CHECK: FAIL` |
+| `writes-check.py` | The handoff check of [Fusion Handoff Checks](../ai/model-tiering.md#fusion-handoff-checks) |
+| `layout-check.py` | Compares `__dev__/` with the marked layout block and the tracker exceptions |
+| `hook.py` | The session-start message, and the stop test at the end of a turn |
+| `setup-workspace.py` | Writes the workspace hook file and the empty layout |
+
+The files are the source of truth. A person can do each verb by hand, and the scripts only check the result.
 
 ---
 
 ## Further Reading
 
-- [Personal Workspace](../languages/js/project-structure.md#personal-workspace-dev) - why `__dev__/` exists and what else lives there
-- [Migration Pitfalls](../languages/js/pitfalls-migration.md) - the journal pattern that this system extends to in-flight work
+- [Organization Structure](org-structure.md#personal-workspace-dev): the layout block of `__dev__/`, and where skills and workflows live
+- [Autonomous Execution](autonomous-execution.md): the escalation log, the progress log and the resume rule
+- [Agent Configuration](../ai/agent-configuration.md): the session modes, the commit rule and the hooks
+- [Migration Pitfalls](../languages/js/pitfalls-migration.md): the journal pattern that this system extends to work in progress

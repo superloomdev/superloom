@@ -158,15 +158,18 @@ The client side is largely a future expansion. The framework's foundations (help
 
 Every contributor has a personal workspace folder called `__dev__/`. It lives at the **workspace root** (the parent directory that contains all repository clones, e.g. `project-superloom/__dev__/`). It is outside any git repository and is never committed.
 
-| File | Purpose |
+| File / Folder | Purpose |
 |---|---|
-| `me.md` | Your GitHub username, SSH key name, local aliases, machine-specific notes |
+| `ME.md` | Your GitHub user name, SSH key name, local aliases, notes about this machine |
+| `TRACKER.md` | The entry point of each session: one row for each plan ([Planning System](../../dev/planning.md#the-tracker)) |
+| `SUPERLOOM-MANAGER.md` | The note of the planner for the next planner thread |
+| `secrets.json` | Real credentials, API keys, sandbox passwords. Only the secrets helper reads it ([Layer 3 - Secrets](../../principles/operations-documentation.md#layer-3-secrets-dev-secrets-json)) |
 | `.env.dev` | Dev environment values (copied from [`docs/dev/.env.dev.example`](https://github.com/superloomdev/superloom/blob/main/docs/dev/.env.dev.example)) |
 | `.env.integration` | Integration environment values (copied from [`docs/dev/.env.integration.example`](https://github.com/superloomdev/superloom/blob/main/docs/dev/.env.integration.example)) |
-| `progress.md` | Current work, pending tasks, session notes |
-| `context.md` | Developer-specific AI context - your patterns, preferences, working notes |
-| `migration-changelog.md` | Personal log of module migrations (see [`pitfalls-migration.md`](pitfalls-migration.md)) |
-| `secrets/` | Real credentials, API keys, sandbox passwords (never copied anywhere committed) |
+| `plans/`, `execution/` | The plan files and the state of each running plan |
+| `playground/`, `_to-delete/` | Volatile folders: experiments and downloads, and what waits for deletion |
+
+Nothing else is permitted at the root of `__dev__/`. The marked block in [`docs/dev/org-structure.md`](../../dev/org-structure.md#personal-workspace-dev) is the one list.
 
 The `__dev__/` convention guarantees that no developer's personal configuration or credentials ever accidentally reach any repository, while still giving each contributor a well-defined place to keep local context organized. Its workspace-level location means plans, secrets, and notes span all repos rather than being tied to one.
 
@@ -185,7 +188,7 @@ Modules in this framework support two environments:
 | Environment | Purpose | Configuration source |
 |---|---|---|
 | **dev** | Local machine, Docker emulators (databases, S3-compatible store, message queue) defined in [`docs/dev/docker-compose.yml`](../../dev/docker-compose.yml) | `__dev__/.env.dev` at workspace root, loaded via `source init-env.sh` |
-| **integration** (sandbox) | Real cloud services with isolated test data. Mirrors the production configuration | Cloud provider's parameter store (e.g., AWS SSM); credentials in `__dev__/secrets/` at workspace root |
+| **integration** (sandbox) | Real cloud services with isolated test data. Mirrors the production configuration | Cloud provider's parameter store (for example AWS SSM). Credentials in `__dev__/secrets.json` at the workspace root, read only by the secrets helper |
 
 Production testing is the responsibility of the **application project** consuming these modules, not the modules themselves.
 

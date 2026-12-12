@@ -88,24 +88,23 @@ See the IAM setup runbook in `ops/05-identity-access/aws-iam-setup.md` of the JS
 
 ### 3. Store Credentials
 
-Store the IAM access key in `__dev__/secrets/sandbox.md`:
+Store the IAM access key in `__dev__/secrets.json` through the secrets helper ([Layer 3 - Secrets](../../principles/operations-documentation.md#layer-3-secrets-dev-secrets-json)). The `set` command reads each value from the terminal with no echo:
 
-```
-## unit-tester-dynamodb
-Access Key ID: AKIA...
-Secret Access Key: ...
-Region: ap-south-1
+```bash
+# Cwd = the workspace root
+python3 codebase-superloom/.devin/secrets/secrets-helper.py set aws.sandbox.unit_tester_dynamodb.access_key_id
+python3 codebase-superloom/.devin/secrets/secrets-helper.py set aws.sandbox.unit_tester_dynamodb.secret_access_key
 ```
 
-This file is fully gitignored. Never commit credentials.
+The file is outside every repository. Never commit credentials.
 
 ### 4. Environment File
 
 Create `__dev__/.env.integration` with:
 
 ```
-AWS_ACCESS_KEY_ID=[from __dev__/secrets/sandbox.md]
-AWS_SECRET_ACCESS_KEY=[from __dev__/secrets/sandbox.md]
+AWS_ACCESS_KEY_ID=[SECRET: aws.sandbox.unit_tester_dynamodb.access_key_id]
+AWS_SECRET_ACCESS_KEY=[SECRET: aws.sandbox.unit_tester_dynamodb.secret_access_key]
 AWS_REGION=ap-south-1
 ```
 

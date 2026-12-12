@@ -79,4 +79,4 @@ environment:
 - Always use `SecureString` for passwords, keys, secrets, and tokens
 - `String` parameters are stored in plaintext - only use for non-sensitive config
 - Access to SSM parameters is controlled by IAM policies
-- Parameter values should be documented in the project `ops/` runbook, with actual secret values stored in `__dev__/secrets/`
+- Parameter values should be documented in the project `ops/` runbook, with actual secret values stored in `__dev__/secrets.json`

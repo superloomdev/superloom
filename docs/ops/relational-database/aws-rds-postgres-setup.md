@@ -47,4 +47,4 @@ Default local credentials:
 
 - Create dedicated application users with minimal privileges
 - Enforce SSL connections in production
-- Store all credentials in SSM Parameter Store, actual values in `__dev__/secrets/`
+- Store all credentials in SSM Parameter Store, actual values in `__dev__/secrets.json`

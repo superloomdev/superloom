@@ -9,6 +9,7 @@ How the Superloom project is divided across repositories and how they relate to 
 - [Naming Convention](#naming-convention)
 - [Local Workspace Layout](#local-workspace-layout)
 - [Personal Workspace (`__dev__/`)](#personal-workspace-dev)
+- [Agent Folders](#agent-folders)
 - [When to Create a New Repo](#when-to-create-a-new-repo)
 
 ---
@@ -82,21 +83,62 @@ The `superloom.code-workspace` file ties all repos together into a single IDE wi
 
 ## Personal Workspace (`__dev__/`)
 
-The `__dev__/` folder lives at the **workspace root** (`project-superloom/__dev__/`), one level above all repository clones. It is never committed to any repository.
+The `__dev__/` folder is at the **workspace root** (`project-superloom/__dev__/`), one level above all repository clones. It is never committed to a repository.
 
-This location was chosen deliberately: `__dev__/` spans all repos. Plans, secrets, and notes are not tied to any individual repository - they belong to the workspace as a whole.
+This location is deliberate. `__dev__/` spans all repositories. Plans, secrets and notes belong to the workspace as a whole, not to one repository.
+
+The block below is the one list of what `__dev__/` can hold. The layout check of the [planning system](planning.md#automation) reads it between its two markers. An entry that is not in the block is a layout failure, unless `TRACKER.md` lists it as an exception.
+
+<!-- dev-layout:start -->
+```
+__dev__/
+  ME.md
+  TRACKER.md
+  SUPERLOOM-MANAGER.md
+  secrets.json
+  .env.*
+  plans/
+    backlog.md
+    NNNN-<slug>.md
+    history/
+  execution/
+    NNNN/
+  playground/
+    downloaded-repos/
+    downloads/
+  _to-delete/
+```
+<!-- dev-layout:end -->
 
 | File / Folder | Purpose |
 |---|---|
-| `me.md` | Your GitHub username, SSH key name, local aliases, machine-specific notes |
-| `.env.dev` | Dev environment values (copied from `codebase-superloom/docs/dev/.env.dev.example`) |
-| `.env.integration` | Integration environment values (real cloud, sandbox account) |
-| `progress.md` | Current work, pending tasks, session notes |
-| `context.md` | Developer-specific AI context - your patterns, preferences, working notes |
-| `plans/` | Long-horizon plans and backlog. See [`planning.md`](planning.md) |
-| `secrets/` | Real credentials, API keys, sandbox passwords (never copied anywhere committed) |
+| `ME.md` | Your GitHub user name, SSH key name, local aliases, notes about this machine |
+| `TRACKER.md` | The entry point of each session: the last plan number, one row for each plan, the layout exceptions ([The Tracker](planning.md#the-tracker)) |
+| `SUPERLOOM-MANAGER.md` | The note of the planner for the next planner thread ([The Manager File](planning.md#the-manager-file)) |
+| `secrets.json` | Secret values. Only the secrets helper reads it ([Layer 3 - Secrets](../principles/operations-documentation.md#layer-3-secrets-dev-secrets-json)) |
+| `.env.dev`, `.env.integration`, `.env.production` | Environment values (copied from the templates in `codebase-superloom/docs/dev/`) |
+| `plans/` | The plan files, the backlog and the closed plans ([The Plans Folder](planning.md#the-plans-folder)) |
+| `execution/` | One folder for each running plan: its state, its tools, its evidence ([The Execution Folder of a Plan](planning.md#the-execution-folder-of-a-plan)) |
+| `playground/` | Experiments, probes and downloads. Volatile ([The Volatile Folders](planning.md#the-volatile-folders)) |
+| `_to-delete/` | What waits for deletion, grouped by the date of the move. Volatile |
 
-Because `__dev__/` lives outside any git repo, it does not need a `.gitignore` entry - it is simply never tracked.
+The three Markdown files at the root have names in capitals. Each file inside a folder has a lowercase name.
+
+`__dev__/` is outside each git repository, so it needs no `.gitignore` entry. Git never tracks it.
+
+---
+
+## Agent Folders
+
+Agent tools read skills, workflows and hooks from a `.devin/` folder. Each kind of content has one home:
+
+| Folder | Holds |
+|---|---|
+| `.devin/` of the Superloom repository | What each project can use: `skills/`, `workflows/`, `planning/` (the planning scripts) and `secrets/` (the secrets helper) |
+| `.devin/` of a project repository | The skills, workflows and hooks of that project only |
+| `.devin/` of the workspace root | Only the files that `setup-workspace.py` writes. Nobody edits them by hand |
+
+A skill is a short file that points to its workflow with a path relative to its own folder. A path in a skill or a workflow never names one machine.
 
 ---
 

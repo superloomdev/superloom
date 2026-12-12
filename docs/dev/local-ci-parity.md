@@ -168,6 +168,6 @@ A repository conforms when all of the following are true:
 - Tool settings are unconditional and match CI for every tool the repo uses.
 - Every historical failure mode has a fixture that was planted, fired, and restored.
 
-The workspace-level audit script `__dev__/audits/ci-parity-conformance.sh` checks all of the above. Run it against any repo to verify conformance.
+The audit script `.devin/planning/ci-parity-conformance.sh` of the Superloom repository checks all of the above. Run it against any repo to verify conformance.
 
 See [`pitfalls.md#ci-cd-publishing`](pitfalls.md#ci-cd-publishing) for the failure modes that taught these rules, and [`../languages/js/client/rn-testing.md`](../languages/js/client/rn-testing.md) for the application UI acceptance gates.

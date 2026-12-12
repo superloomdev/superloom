@@ -207,11 +207,11 @@ Generate the `[prefix]-publish.md` workflow file (the Publish archetype: release
 
 The generator verifies itself with a headless workshop against dummy modules. This phase is mandatory. If the workshop is skipped, the compile failed.
 
-1. **Create the workshop workspace** in `__dev__/workshop/`, outside each repository:
+1. **Create the workshop workspace** in `__dev__/playground/workshop/`, outside each repository:
    // turbo
    ```bash
    # Cwd = project-superloom (workspace root)
-   mkdir -p __dev__/workshop/dummy-modules
+   mkdir -p __dev__/playground/workshop/dummy-modules
    ```
 
 2. **Create three dummy modules** at different levels of complexity:

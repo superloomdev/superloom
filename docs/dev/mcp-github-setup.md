@@ -103,7 +103,7 @@ Replace `github_pat_xxx_YOUR_TOKEN_HERE` with your generated token.
 
 ### Step 3: Store Token Reference (Personal)
 
-Save your token name (not the token itself) to `__dev__/me.md` for your records:
+Save your token name (not the token itself) to `__dev__/ME.md` for your records:
 
 ```markdown
 # My Developer Context
@@ -143,7 +143,7 @@ If MCP reports insufficient permissions:
 ### Token Expired
 1. Generate new token with same permissions
 2. Update `mcp_config.json`
-3. Update `__dev__/me.md` with new token name
+3. Update `__dev__/ME.md` with new token name
 
 ## Limitations
 

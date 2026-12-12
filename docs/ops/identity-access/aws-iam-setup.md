@@ -59,4 +59,4 @@ IAM (Identity and Access Management) controls who can access what in your AWS ac
 - Rotate access keys regularly
 - Never share access keys between services or team members
 - Use IAM Access Analyzer to identify unused permissions
-- Store all access keys and secrets in `__dev__/secrets/`, never in code
+- Store all access keys and secrets in `__dev__/secrets.json` through the secrets helper, never in code

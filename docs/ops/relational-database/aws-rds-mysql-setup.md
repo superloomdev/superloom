@@ -52,4 +52,4 @@ For production, create a read replica to distribute read traffic:
 - Never use the master/admin user in application code
 - Enforce SSL connections
 - Rotate passwords periodically
-- Store all credentials in SSM Parameter Store, actual values in `__dev__/secrets/`
+- Store all credentials in SSM Parameter Store, actual values in `__dev__/secrets.json`

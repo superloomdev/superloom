@@ -49,9 +49,9 @@ The reason: a sidekick that authors makes the lead pay three times for one chang
 
 **Lean Fusion rules**, for when the owner names it because the reasoning tier's tokens are the scarce resource:
 
-- **The lead reads only** the pasted session prompt, the last lines of `PROGRESS.md`, and the sidekick's reports. It opens another file only when a report's decision line names it.
+- **The lead reads only** the pasted session prompt, the last lines of the `progress.md` of the plan, and the sidekick's reports. It opens another file only when a report's decision line names it.
 - **The lead does only:** one-line handoffs ("next unit" or "continue"); answers to decision lines in three lines or fewer, choosing one option; design no written plan settles; owner-level approvals; one review of the run's commits at the end.
-- **The sidekick does everything else:** reads the plan and briefs, edits, runs gates, commits and pushes to work branches, updates `PROGRESS.md`, writes the next session prompt.
+- **The sidekick does everything else:** reads the plan and briefs, edits, runs gates, commits and pushes to work branches. It updates the state files of the plan and writes the next session prompt.
 - **One handoff is one unit** under an hour, ending at a clean boundary with a report of at most fifteen lines: `UNIT`, `COMMITS`, `GATES`, `OUTSIDE-BRIEF`, `DECISION` (options with a recommendation, or "none"), `WARN`, `NEXT`.
 - **A sidekick that fails one unit twice** reports a decision line; the lead takes over hands-on work only when the sidekick fails the same unit twice more after the lead's answer.
 
@@ -110,7 +110,7 @@ A plan entry that cannot be executed without asking what it means is a defect of
 
 **Two sessions, switched by hand (when no sidekick is available).** A plan whose steps alternate between judgment and execution tags every step `[HIGH]` (reasoning) or `[LOW]` (execution), and the two tiers hand off through the progress file, not through conversation:
 
-- **`PROGRESS.md` carries a `TIER` field** beside the plan, part and step. It names the tier that owns the next step. Whoever finishes a step writes the next step's tier, prints exactly `>>> SWITCH TO LOW <<<` or `>>> SWITCH TO HIGH <<<`, and ends the turn. The owner switches the model and says "continue".
+- **`now.md` of the plan carries a `TIER` field** beside the plan, part and step. It names the tier that owns the next step. Whoever finishes a step writes the next step's tier, prints exactly `>>> SWITCH TO LOW <<<` or `>>> SWITCH TO HIGH <<<`, and ends the turn. The owner switches the model and says "continue".
 - **A tier switch is a hard stop.** Before starting any step, the session compares the step's tag with `TIER`. If they differ, it writes the step's tier, prints the switch line and stops - it never starts the step in the same turn, and never chains a step of the other tier because the owner said "continue". If the tier the owner announces does not match the file, the session says so instead of working. A hand-off that is skipped once is skipped silently, because the model that skipped it is the one that would have noticed.
 - **The boundary is mechanical, not a convention.** A tier guard runs before every commit and fails when `TIER` is `LOW` and any changed path is one the reasoning tier authors: tests, specs, API data, sample data, roster and icon data, `notes.md`, constitution docs, decision records, plan files. The execution tier may run, regenerate, commit and push; it may not author a decision, a test, a spec value, a fidelity classification or a numeric evidence value. Proof that the guard fires (a planted forbidden file rejected under `LOW`) is recorded before the guard is trusted.
 - **The reasoning tier reads a fixed briefing pack**, named in the plan: the decision record, the rows it is working on, the authoring guide, the behavior reference, one exemplar, the current defects list and the latest contact sheet. Never raw logs, never plan history, never the progress file beyond its header. What it needs to know is put into those files by the execution tier; the execution tier's numbers are written by scripts, never typed.

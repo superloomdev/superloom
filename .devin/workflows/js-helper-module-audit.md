@@ -320,11 +320,11 @@ Do not go to the report after a single pass. Run this phase again until **two pa
    - Did I use a summary, plan or memory in place of the source?
    - Did a rename leave stale tokens?
 
-2. **Re-anchor the plan.** Read `__dev__/RUNBOOK.md` if it exists, then the plan that it names `CURRENT`. If there is no `RUNBOOK.md`, read the most recent plan by modification time. State the plan and the step in progress. Make sure that they still match the work in focus.
+2. **Re-anchor the plan.** Read `__dev__/TRACKER.md`, then `now.md` of the running plan in `__dev__/execution/NNNN/`. State the plan and the unit in progress. Make sure that they still match the work in focus.
    // turbo
    ```bash
    # Cwd = project-superloom (workspace root, outside any repo)
-   ls -t __dev__/plans/*.md | head -5
+   cat __dev__/TRACKER.md
    ```
 
 3. **Self-improve hook.** Give the drift diagnosis of step 1 back to the framework. The diagnosis can show a rule or failure mode that is **not yet in `docs/`**. If it does, capture it with `/learn` in the correct pitfall file **before** any fix. Then run `/finalize-docs` in `codebase-superloom`. This follows the Golden Rule, and the framework does not have to learn the lesson again.

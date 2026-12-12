@@ -103,13 +103,12 @@ This prompts you to select `dev` or `integration` and loads the corresponding `_
 
 The `__dev__/` folder lives at the **workspace root** (the parent directory that contains all your repository clones, e.g. `project-superloom/__dev__/`). It is outside any git repository and is never committed. Use it for:
 
-- `me.md` - your GitHub username, SSH key name, local aliases
+- `ME.md` - your GitHub user name, SSH key name, local aliases
 - `.env.dev` - dev environment values (copied from [`.env.dev.example`](https://github.com/superloomdev/superloom/blob/main/docs/dev/.env.dev.example))
 - `.env.integration` - integration environment values (real cloud, sandbox account)
-- `progress.md` - current work, pending tasks, session notes
-- `context.md` - developer-specific AI context (your patterns, preferences, working notes)
-- `migration-changelog.md` - personal log of module migration changes
-- `secrets/` - real credentials, API keys, sandbox passwords (never copied anywhere committed)
+- `secrets.json` - real credentials, API keys, sandbox passwords. Only the secrets helper reads it ([Layer 3 - Secrets](../principles/operations-documentation.md#layer-3-secrets-dev-secrets-json))
+- `TRACKER.md`, `plans/` and `execution/` - the plans and their state ([Planning System](planning.md))
+- `playground/` - experiments and downloads that can be lost at any time
 
 See [Architectural Philosophy](../languages/js/project-structure.md#personal-workspace-dev) for the full convention and [Organization Structure](org-structure.md) for the workspace layout.
 

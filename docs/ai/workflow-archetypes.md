@@ -177,6 +177,8 @@ A set of workflow files in the implementation repository's `.devin/workflows/` d
 - Concrete commands with the repo's actual paths
 - The family's naming convention applied
 
+The compiled family belongs to the implementation repository, with the skills that point to it. The generic skills and workflows stay in `.devin/` of the Superloom repository. The workspace `.devin/` holds only the files that the setup script writes ([Agent Folders](../dev/org-structure.md#agent-folders)).
+
 ### Verification
 
 The compile workflow self-verifies by running a headless workshop: it generates the workflows, then executes them against dummy modules in a temporary workspace. The workshop checks:
@@ -185,7 +187,7 @@ The compile workflow self-verifies by running a headless workshop: it generates 
 - **Citations:** every rule in the embedded Standard cites a real doc path.
 - **No missing knowledge:** the embedded Standard covers every normative rule in the language docs that the workflow's phases check.
 
-A workshop verdict is written to the workspace. A failed verdict blocks propagation.
+A workshop verdict is written to `__dev__/playground/workshop/`, outside each repository. A failed verdict blocks propagation.
 
 ### When to Recompile
 
