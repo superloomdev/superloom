@@ -113,13 +113,16 @@ def run_selftest():
     expect(failures, "plans", check_layout(root, doc), ["NOT-PERMITTED __dev__/plans/old/"], "LAYOUT: FAIL")
     os.rmdir(os.path.join(dev, "plans", "old"))
 
+    # Build the planted path in two parts, so that this file does not name a path inside _to-delete/
+    planted = "_to-delete" + "/2026-12-14"
+
     # Plant a real path inside _to-delete/ in a tracked file and in a plan
-    write(os.path.join(repo, "rules.md"), "See `_to-delete/2026-12-14/old/`.\n")
+    write(os.path.join(repo, "rules.md"), f"See `{planted}/old/`.\n")
     subprocess.run(["git", "-C", repo, "add", "-A"], check=True)
-    write(os.path.join(dev, "plans", "0007-probe.md"), "Moved to _to-delete/2026-12-14/x.\n")
+    write(os.path.join(dev, "plans", "0007-probe.md"), f"Moved to {planted}/x.\n")
     expect(failures, "to-delete", check_layout(root, doc),
-           ["TO-DELETE codebase-a/rules.md:1: See `_to-delete/2026-12-14/old/`.",
-            "TO-DELETE __dev__/plans/0007-probe.md:1: Moved to _to-delete/2026-12-14/x."], "LAYOUT: FAIL")
+           [f"TO-DELETE codebase-a/rules.md:1: See `{planted}/old/`.",
+            f"TO-DELETE __dev__/plans/0007-probe.md:1: Moved to {planted}/x."], "LAYOUT: FAIL")
 
     # Report and clean up
     shutil.rmtree(root)

@@ -123,7 +123,7 @@ The folder exists while the plan is `running`. It can also exist for a `ready` p
 
 `playground/` holds experiments, probes and downloads. It has `downloaded-repos/` and `downloads/`. A file in it can be lost at any time. No plan and no tracked script depends on a file in it. One exception applies: a plan can name a path in `downloaded-repos/` as reading material.
 
-`_to-delete/` holds what waits for deletion. It can be emptied at any time. Entries are grouped by the date of the move, for example `_to-delete/2026-12-14/<name>/`. The plan that makes a move records it. No file in the workspace names a path inside `_to-delete/`. The folder has no README.
+`_to-delete/` holds what waits for deletion. It can be emptied at any time. Entries are grouped by the date of the move, in the form `_to-delete/YYYY-MM-DD/<name>/`. The plan that makes a move records it. No file in the workspace names a path inside `_to-delete/`. The folder has no README.
 
 ---
 
