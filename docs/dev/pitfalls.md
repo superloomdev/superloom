@@ -1331,7 +1331,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Lesson:** Workflows that apply to any repo with the Superloom module structure belong in the constitution repo (`codebase-superloom/.devin/workflows/`), not in a single dependent repo. Repo-specific workflows stay in their repo; repo-agnostic workflows move to the constitution. When a workflow is moved, its language must be generalized (Cwd references, module path examples) so it works from any repo root.
 
-**Update (2026-12):** a skill in `.devin/skills/` of any workspace folder can be invoked from each folder of the workspace. So the `js-helper-module` family now lives in the repository of the helper modules again, with its skills, and still runs against other repositories ([Agent Folders](org-structure.md#agent-folders)).
+**Update (2026-12):** the family lives in the repository of the helper modules again, with its skills ([Agent Folders](org-structure.md#agent-folders)). A skill in `.devin/skills/` of a workspace folder can be invoked from each folder of the workspace. The lesson stands in a stronger form. A rule that applies to more than one repository is checked by a gate in each repository. A workflow that a person must remember to run is not such a check. The component library checks these rules itself: its gate for the use of the `Lib.Utils` primitives, and the shared lint configuration. A second repository of helper modules gets its own family from `/compile-workflows-from-docs`, never from a copy made by hand.
 
 ### 26. JSDoc content indentation drifts to 4 spaces when the docs say 4 but reference modules use 0
 
