@@ -359,7 +359,7 @@ A dedicated serial Playwright project runs visual regression in a pinned browser
 
 #### Script lifecycle
 
-Permanent developer/CI commands with assertions go in committed `scripts/`. Product tests go in committed `e2e/`. Reusable cross-session audit tooling goes in the workspace `__dev__/audits/`. Disposable probes and output go in `__dev__/investigations/<date>-<topic>/`, never discovered by product test runners.
+Permanent developer/CI commands with assertions go in committed `scripts/`. Product tests go in committed `e2e/`. Audit tooling of one plan goes in `__dev__/execution/NNNN/tools/` of that plan, and its output in `__dev__/execution/NNNN/evidence/`. Neither is discovered by product test runners.
 
 ---
 

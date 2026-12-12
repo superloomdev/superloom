@@ -18,6 +18,8 @@ How AI agents are configured across the Superloom workspace: which files exist, 
 - [Owner Reports](#owner-reports)
 - [Commit and Attribution Policy](#commit-and-attribution-policy)
 - [Release Policy Is Repository-Local](#release-policy-is-repository-local)
+- [Hooks and Command Guards](#hooks-and-command-guards)
+  - [Command guards](#command-guards)
 - [Autonomous Execution](#autonomous-execution)
 
 ---
@@ -57,7 +59,7 @@ Even one-word fixes go through the source document. The compile is cheap; the dr
 | Code word | Mode | Working project | The agent |
 |---|---|---|---|
 | `start` | Use | Another project, with this folder added to its workspace | Follows the adoption workflow from [Adopting Superloom](../principles/adopting-superloom.md). Treats the JavaScript rules in `AGENTS.md` as a worked example to study, never as rules for the other project's code. Never edits Superloom files. Once the project has its own `AGENTS.md`, that file governs |
-| `dev mode` | Dev | Superloom itself | Runs the [session ritual](../dev/planning.md): `RUNBOOK.md`, `PROGRESS.md`, `ESCALATIONS.md`, then the current plan |
+| `dev mode` | Dev | Superloom itself | Runs the [session read order](../dev/planning.md#read-order): `TRACKER.md`, `now.md` of the named plan, the end of its `progress.md`, then the plan sections that `now.md` names |
 
 Rules:
 
@@ -162,7 +164,7 @@ How it relates to the other memory files:
 | File | Tracked | Scope | Holds | Updated |
 |---|---|---|---|---|
 | `MEMORY.md` | Yes | One adopted repository | Current state, reasons, measurements, pitfalls | Each session that changes the repository, in the same commit |
-| `__dev__/PROGRESS.md` | No | The Superloom workspace | Position in the running plan chain | After every gate ([Progress Journal](../dev/autonomous-execution.md#progress-journal)) |
+| `__dev__/execution/NNNN/now.md`, `progress.md` | No | One running plan of the Superloom workspace | The unit to do, the open items, one line for each closed unit | At each unit close ([Progress Journal](../dev/autonomous-execution.md#progress-journal)) |
 | Pitfall journals | Yes | One documentation domain of Superloom | Symptom, cause and lesson of a diagnosed failure | Before the fix ([Pitfall Journals](../principles/documentation-authoring.md#pitfall-journals)) |
 
 In an adopted project, the Pitfalls section of `MEMORY.md` is the project's only pitfall journal; a second journal would split one kind of knowledge across two homes. Superloom's own repositories carry no `MEMORY.md`: the constitution's knowledge goes to `docs/` by the Golden Rule, and plan state stays in `__dev__/`, outside every repository.
@@ -192,6 +194,10 @@ This rule overrides any AI tool's built-in or default commit template, including
 
 **No AI-generated contributor entries** in `package.json` `contributors` arrays or `author` fields. These fields list human contributors only.
 
+**A commit on `main` tells what was done.** The title is short and tells the change. The body lists the changes in plain words, one line each. A title that names only a milestone, a phase or a plan code is not permitted. Conventional Commits and the rule on attribution stay in force.
+
+The reason: a reader of the history of `main` does not have the plan files. A plan code means nothing to that reader, and a milestone name does not tell what changed.
+
 ## Release Policy Is Repository-Local
 
 The framework default is normal SemVer: a source change earns a new version number. The publish guard in [`../dev/cicd-publishing.md`](../dev/cicd-publishing.md#the-publish-guard-compares-content-not-version-presence) proves content equality by shasum and fails on a mismatch, but it does not choose the remedy. The remedy is the release policy of the repository being published, and that repository's own `AGENTS.md` declares it.
@@ -204,6 +210,37 @@ The framework default is normal SemVer: a source change earns a new version numb
 A repository choosing the second option states it in its own `AGENTS.md`, marks it as a transitional pre-release convenience rather than a framework rule, and states what removing it costs. Delete-then-push changes the artifact tarball checksum, so every consumer's committed `package-lock.json` must be regenerated after the republish. The working practice: delete the relevant `package-lock.json` and run `npm install` fresh before verifying the consumer.
 
 The constitution never records which policy a dependent repository currently runs. That is an internal detail of that repository ([Repository Independence](#repository-independence)).
+
+## Hooks and Command Guards
+
+> **A hook runs at an event of the agent tool. The Superloom workspace has one generic hook. A command guard is a rule of one project, and its hook lives in that project.**
+
+The generic hook is `.devin/planning/hook.py` of the Superloom repository. It does three things:
+
+| Event | The hook |
+|---|---|
+| Session start | Prints the read order of the [planning system](../dev/planning.md#read-order) and the roles |
+| After a compaction | Prints the same message again |
+| End of a turn | Blocks the first end of a turn one time with the stop test. A second end in a row passes |
+
+The stop test asks three questions. Is the ending one of `NEXT`, `OWNER ACTION:` and `ESCALATE:`? Are the state files written? Did the close check run when a unit closed? The hook is active only when `__dev__/execution/` holds a folder with a `now.md`. Each message starts with `SUPERLOOM HOOK`. The generic hook has no command guard.
+
+The workspace hook file `.devin/hooks.v1.json` is not written by hand. The script `setup-workspace.py` of the planning system writes it, with the entries of each project hook file.
+
+### Command guards
+
+A project can have a command that can harm the machine or the work, for example a test run that fills the memory. Such a project makes a guard with two parts:
+
+1. **A wrapper script** in the repository of the project. It runs the command inside limits.
+2. **A project hook** in `<repository>/.devin/hooks/`. It blocks the command when the command does not go through the wrapper.
+
+Rules for the hook:
+
+- **It reads a command as the shell reads it.** Text in a quoted string, in a comment or in a here-document body is not a command.
+- **It has a self-test with planted commands.** The self-test proves that the hook blocks each planted command and passes each safe one.
+- **It is registered by the tool.** The workspace setup script registers it, or the hook file of the repository does when the tool reads that file.
+
+Superloom gives the pattern, and recommends it for each project. Each project writes its own guard in its own language. The reason: the harmful command and its safe limits are facts of one project. A guard in the generic hook would block other projects for no reason.
 
 ## Autonomous Execution
 

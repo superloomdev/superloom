@@ -1,13 +1,13 @@
 # Operations Documentation
 
-How infrastructure and deployment documentation is organized across the framework and individual projects. The strategy is a **three-layer split** based on security, distribution, and audience: framework knowledge in `docs/ops/`, project runbook in the project's own `ops/`, and secrets in the developer's gitignored `__dev__/secrets/`.
+How infrastructure and deployment documentation is organized across the framework and individual projects. The strategy is a **three-layer split** based on security, distribution, and audience. Framework knowledge is in `docs/ops/`, the project runbook is in the project's own `ops/`, and secrets are in the developer's `__dev__/secrets.json`, outside every repository.
 
 ## On This Page
 
 - [Three-Layer Documentation Strategy](#three-layer-documentation-strategy)
 - [Layer 1 - Framework Knowledge (`docs/ops/`)](#layer-1-framework-knowledge-docs-ops)
 - [Layer 2 - Project Runbook (`ops/`)](#layer-2-project-runbook-ops)
-- [Layer 3 - Secrets (`__dev__/secrets/`)](#layer-3-secrets-dev-secrets)
+- [Layer 3 - Secrets (`__dev__/secrets.json`)](#layer-3-secrets-dev-secrets-json)
 - [Module-Level Testing Ops (`_test/ops/`)](#module-level-testing-ops-test-ops)
 - [Naming Conventions](#naming-conventions)
 - [Content Format](#content-format)
@@ -24,7 +24,7 @@ Operations documentation is split into three layers based on security, distribut
 | **Framework Knowledge** | `docs/ops/` | Yes | Generic how-to guides, no secrets | All framework users |
 | **Project Runbook** | `ops/` (project root) | Yes | Project-specific steps, config names, endpoints | Project team |
 | **CI/CD credentials** | `.env.production`, `.env.integration` | No | Access keys, tokens consumed by CI | Owner/Lead only |
-| **Runtime secrets** | `__dev__/secrets/` | No | Passwords, encryption keys used at runtime | Owner/Lead only |
+| **Runtime secrets** | `__dev__/secrets.json` | No | Passwords, encryption keys used at runtime | Owner/Lead only |
 
 ---
 
@@ -139,18 +139,37 @@ The number prefix ensures the runbook is followed in order. A developer setting 
 
 ---
 
-## Layer 3 - Secrets (`__dev__/secrets/`)
+## Layer 3 - Secrets (`__dev__/secrets.json`)
 
 Secret values are never written into runbook files. Where a value goes depends on how it is consumed:
 
 | Secret type | Where it lives | Reference format in runbook |
 |---|---|---|
 | CI/CD credentials (access keys, tokens) | `.env.production`, `.env.integration` | `From .env.production` |
-| Runtime config (DB passwords, encryption keys) | `__dev__/secrets/production.md` | `[SECRET → __dev__/secrets/production.md]` |
+| Runtime config (DB passwords, encryption keys) | `__dev__/secrets.json`, at a dotted path | `[SECRET: production.db.password]` |
+
+`__dev__/secrets.json` holds each value at a dotted path, for example `aws.sandbox.access_key`. A value that starts with `@` is a reference to another path. A doc refers to a secret as `[SECRET: <path>]`.
+
+The secrets helper is the only reader of the file. It is `.devin/secrets/secrets-helper.py` of the Superloom repository.
+
+| Command | Does |
+|---|---|
+| `run --env NAME=<path> ... -- <command>` | Runs the command with each named value in its environment |
+| `keys` | Prints each dotted path, with no value |
+| `gen <path>` | Makes a new value, stores it, and prints the path and the length |
+| `set <path>` | Reads a value from the terminal with no echo, and stores it |
+
+```bash
+# Cwd = the workspace root
+python3 codebase-superloom/.devin/secrets/secrets-helper.py keys
+python3 codebase-superloom/.devin/secrets/secrets-helper.py run --env DB_PASS=production.db.password -- npm run migrate
+```
 
 **Rules:**
 - `__dev__/` is fully gitignored. No partial exceptions
 - `.env.*` files are gitignored. Never commit them
+- An agent never opens `secrets.json` and never asks for a value. It asks the helper to run the command
+- No value goes to standard output, to an argument list, to a log, to a plan or to a chat. An environment is private to its process. An argument list is visible to other processes
 - Runbook files always use a reference, never the actual value
 - Handover of secrets happens through secure channels, not git
 
@@ -167,8 +186,8 @@ Secret values are never written into runbook files. Where a value goes depends o
 | Key | Description | Type | Value |
 |---|---|---|---|
 | CFG_STAGE | Deployment stage | String | dev |
-| CFG_DB_HOST | MySQL writer endpoint | SecureString | [SECRET → __dev__/secrets/production.md] |
-| CFG_DB_PASS | MySQL password | SecureString | [SECRET → __dev__/secrets/production.md] |
+| CFG_DB_HOST | MySQL writer endpoint | SecureString | [SECRET: production.db.host] |
+| CFG_DB_PASS | MySQL password | SecureString | [SECRET: production.db.password] |
 ```
 
 ---
@@ -243,7 +262,7 @@ Every setup file follows this structure:
 - Use `## Notes` only when there is something genuinely non-obvious. Omit it entirely if there is nothing to say.
 - No `## Verification` section. Ops runbooks record configuration, not test scripts. If something needs confirming, note it inline within the step.
 - No `> Reference:` line. The reader can consult `docs/ops/` directly if they need background.
-- Secret and token values are never written inline. Use `.env.production` / `.env.integration` for CI/CD credentials. Use `[SECRET → __dev__/secrets/production.md]` only for values that are not environment variables (e.g. database passwords used outside CI).
+- Secret and token values are never written inline. Use `.env.production` / `.env.integration` for CI/CD credentials. Use `[SECRET: <path>]` only for values that are not environment variables (e.g. database passwords used outside CI).
 - Keep language direct and minimal. Every sentence a reviewer has to read is overhead.
 
 ---
@@ -253,7 +272,7 @@ Every setup file follows this structure:
 When transferring project ownership:
 
 1. **Grant git access** - the new owner gets the full `ops/` runbook with all procedures, config names, and setup steps
-2. **Transfer secrets securely** - send `__dev__/secrets/` files through a secure channel (encrypted email, password manager, etc.)
+2. **Transfer secrets securely** - send `__dev__/secrets.json` through a secure channel (encrypted email, password manager, etc.)
 3. **Walk through the runbook** - the numbered sequence guides the new owner through the entire infrastructure
 
 The new owner can then follow the runbook from `00-domain/` to `16-scheduled-tasks/` to understand and manage every piece of the infrastructure.

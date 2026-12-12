@@ -230,12 +230,12 @@ _test/ops/01-integration-testing/
 Typical requirements:
 1. An AWS sandbox account (see the cloud-provider runbook in `ops/01-cloud-provider/` of the JS reference application)
 2. An IAM unit-tester user with restricted permissions (only `test_` prefixed resources)
-3. Credentials stored in `__dev__/secrets/sandbox.md` (never committed)
+3. Credentials stored in `__dev__/secrets.json` through the secrets helper (never committed)
 4. Environment loaded via `source init-env.sh` (select `integration`)
 
 ### Credentials
 
-Integration test credentials are **never committed**. They are stored in `__dev__/secrets/` (gitignored) and loaded via environment variables. The CI/CD pipeline does **not** run integration tests - only emulated tests.
+Integration test credentials are **never committed**. They are stored in `__dev__/secrets.json`, outside every repository, and reach a test only through its environment. The CI/CD pipeline does **not** run integration tests - only emulated tests.
 
 ## Test Loader Pattern
 

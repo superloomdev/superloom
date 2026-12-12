@@ -273,7 +273,7 @@ echo "path" | grep -oP 'src/helper-modules-[\w-]+/js-[\w-]+'
 | `README.md` | API table and usage examples |
 | `ROBOTS.md` | Function list |
 | `_test/test.js` | All function calls |
-| Migration log (`__dev__/migration-changelog.md`) | Before/after mapping |
+| Migration log (`__dev__/notes/migration-log.md`) | Before/after mapping |
 | `.github/workflows/ci-publish-helper-modules.yml` | Module references |
 
 ---
@@ -432,7 +432,7 @@ Before completing any migration:
 - [ ] All documentation files updated consistently
 - [ ] Tests work in both emulated and integration tiers
 - [ ] No old terminology remains in any tracked file (`git grep` is empty)
-- [ ] Migration log entry added with complete before/after mapping (`__dev__/migration-changelog.md`)
+- [ ] Migration log entry added with complete before/after mapping (`__dev__/notes/migration-log.md`)
 - [ ] **Module structure follows the createInterface pattern** (private AFTER public)
 - [ ] **`_test/loader.js` exists** for all server helper modules and any DI-using module
 - [ ] **Module added to CI/CD workflow** (both `test-*` and `publish-*` jobs for service-dependent modules)

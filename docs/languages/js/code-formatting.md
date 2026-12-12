@@ -590,7 +590,7 @@ Write comments as a teammate would explain the line, not as marketing or referen
 - **One idea per comment.** Split multi-idea sentences into separate lines or remove the redundant half
 - **State the why** when it is not obvious from the code; skip the comment when the code already says it
 - **No vendor-specific examples** in framework-level docs; vendor names belong in parenthetical clarifications only (e.g. `Serverless function (Lambda, Cloud Function)`)
-- **No migration breadcrumbs**, no "legacy" labels, no references to previous codebases - that context belongs in `__dev__/migration-changelog.md`
+- **No migration breadcrumbs**, no "legacy" labels, no references to previous codebases - that context belongs in `__dev__/notes/migration-log.md`
 
 ### Inline Step Comments Inside Functions
 

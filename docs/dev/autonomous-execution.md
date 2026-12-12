@@ -141,18 +141,21 @@ Worked example. A JSDoc indentation rule was enforced three times before it held
 
 ### The file
 
-`__dev__/ESCALATIONS.md`, appended to, never rewritten. One entry per blocked item:
+Each running plan has its own log: `__dev__/execution/NNNN/escalations.md` ([The Execution Folder of a Plan](planning.md#the-execution-folder-of-a-plan)). An entry is never rewritten. Only its status line changes. One entry for each blocked item:
 
 ```markdown
-## [ISO timestamp] [plan id] [target]
+## [date] [unit] [target]
 
 **Category:** unauthorized-action | oscillating-loop | undecided-convention | external-failure
+**Status:** OPEN | RESOLVED [date] ([the answer in one line])
 **What I was doing:**
 **What blocked me:**
 **Evidence:** exact command and output, or file and line
 **What I did instead:** the documented default I applied, or "skipped this target"
-**What I need from you:** the specific decision required
+**What I need from you:** the specific decision required, answerable by yes, no or one choice
 ```
+
+A plan does not close while an entry is `OPEN`. At the close, each resolved entry becomes one line of the decisions of the plan.
 
 ### Escalate, then keep going
 
@@ -181,30 +184,24 @@ An unattended run can exceed one context window. Without a durable journal, a fr
 
 ### The file
 
-`__dev__/PROGRESS.md`, updated after **every** gate, not at the end:
+Each running plan has two state files in `__dev__/execution/NNNN/`:
+
+| File | Holds | Written |
+|---|---|---|
+| `now.md` | The unit to do, the start state, the open items. Three sections: `## Start`, `## State`, `## Open`. 5 KB at most | Again at each unit close, and when the state changes |
+| `progress.md` | One line for each closed unit or event, appended | At each unit close, with the `CLOSE-CHECK: PASS` line |
+
+A progress line has this form:
 
 ```markdown
-# Progress Journal
-
-## Current position
-CURRENT:  <plan-file>
-STEP:     <part and step>
-CHAIN:    <plan -> plan -> plan>
-UPDATED:  <date>
-
-## Completed
-- <plan> <step>: <result> (<date>)
-
-## In flight
-- <what is currently being worked on>
-
-## Blocked
-See ESCALATIONS.md.
+[NNNN U<n>] YYYY-MM-DD - <what closed, the commits, the gates>. CLOSE-CHECK: PASS NNNN <repo>=<sha>. Next: U<n+1>.
 ```
+
+The files are written during the run, not at the end. A crash then loses one unit at most.
 
 ### Resume rule
 
-On starting any session, before any other action: read `RUNBOOK.md`, then `PROGRESS.md`, then `ESCALATIONS.md`, then the plan named as `CURRENT`. State the current position. Never begin work without doing this, and never trust a conversation summary over these files.
+At the start of each session, before any other action, read the files in the order of [Sessions](planning.md#read-order). Read `__dev__/TRACKER.md`, then `now.md` of the plan that the owner names, then the last two lines of `progress.md`. Then read only the plan sections that `now.md` names. State the current position. Never start work without this read, and never trust a conversation summary over these files.
 
 An agent cannot clear its own context, so a session boundary is not what makes a unit boundary safe. What makes it safe is that the unit's state lives in files and the next unit reads it again from them. Two units can share one session only behind a written continue test. The first unit closed inside its budget, added no open entry or escalation, and left the machine at normal pressure. The next unit then takes the read order again from the files. Give a unit that starts with a long run a session of its own, so that the run starts while the context is small.
 
@@ -258,7 +255,7 @@ A target is done when all of the following hold, each with named evidence:
 - [ ] Every enforcement grep passes and each was proven to fire first
 - [ ] The plan's own gate for that target passes, including any asserted count
 - [ ] Documentation for the target is complete, including `ROBOTS.md`
-- [ ] `PROGRESS.md` updated
+- [ ] `now.md` and `progress.md` of the plan written
 - [ ] Committed
 
 A target is **not** done because the code looks finished.
@@ -273,7 +270,7 @@ A target is **not** done because the code looks finished.
 4. **Publishing an adapter before its core is installable from the registry**
 5. **Using `file:../` for a sibling dependency**, which makes the test pass while the package is broken
 6. **Letting one oscillating module consume the whole run.** Cap at 5, escalate, move on
-7. **Not updating `PROGRESS.md`**, so a context reset re-does or undoes finished work
+7. **Not writing `now.md` and `progress.md`**, so a context reset re-does or undoes finished work
 8. **Adding a dependency to make a test pass.**
 9. **`--legacy-peer-deps` to force an install through**
 10. **Editing `AGENTS.md` directly** instead of `docs/` then `/finalize-docs`

@@ -52,4 +52,4 @@ Default local connection: `mongodb://localhost:27017/app_dev`
 - Create separate projects for sandbox and production
 - Use dedicated database users (not the admin account) for application access
 - Enable audit logging for production clusters
-- Store all credentials in SSM Parameter Store, actual values in `__dev__/secrets/`
+- Store all credentials in SSM Parameter Store, actual values in `__dev__/secrets.json`
