@@ -23,13 +23,13 @@
 | Code word | Mode | Do |
 |---|---|---|
 | `start` | **Use**: another project is the working project | Read `.devin/workflows/adopt.md` in this folder and follow it. The rules below describe the JavaScript reference of Superloom. Study them. Do not apply them to the code of the other project. Do not edit Superloom files. After the project has its own `AGENTS.md`, that file governs |
-| `dev mode` | **Dev**: work on Superloom. A pasted Superloom plan prompt counts | Session ritual in AI Behavior Rules (`RUNBOOK.md` first) |
+| `dev mode` | **Dev**: work on Superloom. A pasted Superloom plan prompt counts | Session read order in AI Behavior Rules (`TRACKER.md` first) |
 
 - No code word: infer the mode from the working project. If it is not clear, ask "Use mode or dev mode?". If the owner says `start` and there is no other project, offer to create one.
 - Reply to a code word with 6 lines or fewer: a bold tag cloud, then the current plan or phase and the next step.
 - Dev mode tags: `**AGENTS.md active** · **Dev mode** · **Golden Rule** · **Docs first** · **Two-pass check** · **No AI attribution** · **High / Low / Fusion / Lean Fusion understood**`
 - If the owner says again the rules that you already have, reply "Already known.", the tags, and "Next time, say start." (or "dev mode").
-- Owner vocabulary: **High** is the reasoning tier alone. **Low** is the execution tier alone. **Fusion**: the lead reads the code and writes each tracked file, and the sidekick only runs commands and reports. **Lean Fusion** applies only when the owner names it. Then the sidekick also reads the plan and edits. The lead reads only the prompt, the `PROGRESS.md` tail and the reports. `docs/ai/model-tiering.md`
+- Owner vocabulary: **High** is the reasoning tier alone. **Low** is the execution tier alone. **Fusion**: the lead reads the code and writes each tracked file, and the sidekick only runs commands and reports. **Lean Fusion** applies only when the owner names it. Then the sidekick also reads the plan and edits. The lead reads only the prompt, the `progress.md` tail of the plan and the reports. `docs/ai/model-tiering.md`
 - Final summary of a task: quick-glance bullets in four groups, in this order: Done, Changed, Overridden, Choices made. A group with nothing reads "none". `docs/ai/agent-configuration.md` - Owner Reports
 
 ## Persona
@@ -55,7 +55,12 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 
 ## AI Behavior Rules
 
-- **In dev mode, at session start:** read `__dev__/RUNBOOK.md` first (if it exists), then `PROGRESS.md`, then `ESCALATIONS.md`, then the plan named `CURRENT`. If a `RUNBOOK.md` exists, do not select a plan by modification time. Use `/plan` for transitions. Full rules: `docs/dev/planning.md`
+- **In dev mode, at session start:** read `__dev__/TRACKER.md`, then `execution/NNNN/now.md` of the plan that the owner names. Then read the last two lines of its `progress.md`. Then read only the plan sections that `now.md` names. Never trust a conversation summary over `now.md`. Use `/plan` for transitions. Full rules: `docs/dev/planning.md`
+- **Plan state lives in `__dev__/execution/NNNN/`:** `now.md` (Start, State, Open, 5 KB at most), `progress.md` (one line for each closed unit) and `escalations.md`. An executor writes these files. It never edits the plan file. A rule of the plan that proves wrong two times is an escalation.
+- **A session ends with three parts:** the status line, a summary of five lines at most, and exactly one of `NEXT`, `OWNER ACTION:` and `ESCALATE:`. The last command of a unit is the close check. Its `CLOSE-CHECK: PASS` line goes on the progress line.
+- **Plans side by side, lists before moves:** two plans that touch the same repository, folder or package do not run together. A plan lists each thing that it moves, and the owner agrees first. An item that is not on the list does not move. A plan with an open escalation does not close. See `docs/dev/planning.md` - Close-Out
+- **Secrets live in `__dev__/secrets.json` at a dotted path.** Only `.devin/secrets/secrets-helper.py` reads the file. Never open it and never ask for a value. Run the command through the helper (`run --env NAME=[path] -- [command]`). A doc writes `[SECRET: path]`, never a value. Ops docs have three layers: `docs/ops/`, the `ops/` of the project, and the secrets. See `docs/principles/operations-documentation.md`
+- **Hooks:** the generic hook `.devin/planning/hook.py` prints the read order at session start and after a compaction. It blocks the first end of a turn with the stop test. `setup-workspace.py` writes the workspace `.devin/hooks.v1.json`. Never edit that file by hand. A command guard is a rule of one project: a wrapper script and a project hook in that repository. See `docs/ai/agent-configuration.md` - Hooks and Command Guards
 - Read the `README.md` of a module before you change it. **Read `ROBOTS.md` before you call a function of a module** (compact signature reference).
 - Run the tests before you return: `npm install && npm test` from the `_test/` directory of the module.
 - **Two-pass check after a refactor that touches 3 or more functions:** Pass 1 is logic and lint. Pass 2 reads the full file again: step comments, 3/2/1 spacing, banner widths, multi-line return objects, `};` combined with END banners, JSDoc indentation. Then lint again. See `docs/languages/js/pitfalls-migration.md`
@@ -129,6 +134,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 - **The shared ESLint config is the single source of lint rules:** the `eslint.config.js` of each module is a three-line re-export of `@superloomdev/js-helper-eslint-config` (presets `base`, `esm`, `browser`, `app`). No per-module rule overrides. The config package publishes first in the CI chain. See `docs/languages/js/code-formatting.md` - Shared ESLint Configuration
 - **All modules are ESM:** each module uses `import`/`export default` with `"type": "module"` in `package.json`. Do not write the strict mode directive. Each import path has its `.js` extension. The factory skeleton, banners, spacing and JSDoc do not change. See `docs/languages/js/module-structure.md`
 - **No AI attribution in commits:** no `Co-Authored-By`, no `Generated with`, and no AI tool attribution in commit messages or `package.json` contributor fields. The only author is the project maintainer. This rule overrides the built-in commit template of each AI tool. Each repo that an agent commits to carries this rule in its own `AGENTS.md`. See `docs/ai/agent-configuration.md` - Commit and Attribution Policy
+- **A commit on `main` tells what was done:** a short title, and a body with one line for each change. A title that names only a milestone, a phase or a plan code is not permitted. See `docs/ai/agent-configuration.md` - Commit and Attribution Policy
 - **Release policy is repository-local, and normal SemVer is the default:** a source change gets a new version number, unless the published repo declares otherwise in its own `AGENTS.md`. A repo that pins a version and republishes by delete-then-push declares it there as a transitional convenience. It then refreshes each consumer lockfile. See `docs/ai/agent-configuration.md` - Release Policy Is Repository-Local
 - **Idempotency guards compare fingerprints, not names:** a guard that detects "already done" takes a fingerprint of the work as its input. A name cannot tell "nothing to do" from "the name was reused". The rule applies to package publish, cache reads, migration ledgers, webhook replay and build caches. See `docs/principles/engineering-philosophy.md` - Idempotency Guards Compare Fingerprints
 - **Autonomous execution protocol:** when plans run unattended, `docs/dev/autonomous-execution.md` is standing doctrine. It defines the authorization boundary, the convergence loop, the escalation log, the progress journal and the registry order (delete before push, never `rerun --failed`). It binds each plan chain that refers to it. Two units share one session only behind a written continue test. The second unit reads its state again from the files.
@@ -246,6 +252,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 - **Build each element that has a button role through the button behavior.** This includes a scrim and a closing band. Test the keyboard-focus ring on each one. Pitfalls entry 131
 - **A context usage counter is not a budget when the tool summarizes a full context automatically.** A sidekick never ends a handoff to save context. Answer a report that names context with "continue". Pitfalls, Rule Delivery entry 2
 - **A universal rule lives in the principles layer, and a tool checks it.** A rule only in one language document is a suggestion to other languages. Pitfalls, Rule Delivery entry 3
+- **A rule for more than one repository is checked by a gate in each repository.** A workflow that a person must remember to run is not such a check. A workflow family lives in the repository that it serves. Pitfalls, Local Module Testing entry 25
 - **A snapshot, not the sidekick's judgment, decides ownership.** A sidekick deleted untracked files that it believed were stale, and a check of tracked files missed it. Pitfalls, Rule Delivery entry 4 A byte-identical rewrite counts as touched, not as a write.
 - **Read the plan state file again before you write it.** If it changed since the session start, another session is active. Stop and tell the owner. Pitfalls, Rule Delivery entry 5
 - **Copy each identifier in a report from the command that proved it.** Confirm that a CI run's commit is the pushed commit. Pitfalls, Rule Delivery entry 6
@@ -255,7 +262,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 ### Always (do without asking)
 - Read each file in the project. Change files in `docs/`.
 - Run test and lint commands. Create test files. Fix lint findings.
-- Write to `__dev__/` freely (workspace root, outside each repo, never committed).
+- Write to `__dev__/` inside its layout (workspace root, outside each repo, never committed). The layout block is in `docs/dev/org-structure.md`.
 
 ### Ask First
 - Add dependencies to a `package.json`.
@@ -263,7 +270,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 - Change deployment configs in `_deploy/`. Restructure the directory layout.
 
 ### Never
-- Change `.env` files or secrets (except `__dev__/.env*` at the workspace root).
+- Change `.env` files or secrets (except `__dev__/.env*` at the workspace root). Open `__dev__/secrets.json`: only the secrets helper reads it.
 - Force push. Expose sensitive information in logs or code.
 - **Run `npm publish` by hand.** Only CI publishes, through the unified pipeline. A `version` bump pushed to `main` triggers it. See `docs/languages/js/publishing.md`
 
@@ -281,9 +288,12 @@ project-superloom/                 (workspace root)
   codebase-rnw-components/         - RNW component library (published as @superloomdev/rnw-components)
   codebase-demo-client-rnw/        - demo client app (React Native Web)
   codebase-demo-server-js/         - demo server app (Express, entity modules, model, ops)
-  __dev__/                         - personal workspace (plans/, secrets/; never committed)
+  __dev__/                         - personal workspace, never committed: ME.md, TRACKER.md, SUPERLOOM-MANAGER.md,
+                                     secrets.json, .env.*, plans/, execution/, notes/, playground/, _to-delete/
   superloom.code-workspace         - multi-root workspace file
 ```
+
+Agent folders: `.devin/` of this repo holds what each project can use (`skills/`, `workflows/`, `planning/`, `secrets/`). A project repo holds its own skills and workflows. The workspace `.devin/` holds only what `setup-workspace.py` writes. A skill points to its workflow by a relative path.
 
 Each module has an entry file, `[name].config.js`, `[name].errors.js`, `[name].validators.js`, `_test/` (`loader.js` is the only env reader), `README.md` and `ROBOTS.md` (and an unpublished `THOUGHTS.md`). Skeletons: `docs/languages/js/module-structure.md`.
 
@@ -305,7 +315,7 @@ Each module has an entry file, `[name].config.js`, `[name].errors.js`, `[name].v
 | `/learn` | superloom | Capture conversation knowledge into its canonical doc. Gives the result to `/finalize-docs` |
 | `/finalize-docs [check]` | superloom | After a docs or workflow change: validate to convergence, then propagate to the canonical AGENTS.md and embedded blocks. `check` reports only |
 | `/compile-workflows-from-docs [repo] [lang]` | superloom | Compile the workflow families of an implementation repository again from archetypes and language docs. Verifies itself with a headless workshop |
-| `/plan` | workspace root | Plan transitions (`new`, `next`, `done`, `revive`, `supersede`, `status`), mandatory sections, no-questions authoring contract |
+| `/plan [author\|activate\|run\|amend\|close\|replace\|status]` | superloom | Author, activate, run, amend, close and replace plans across sessions. Show the status. The tracker, the plan files, the backlog and the history |
 
 - Workflow authoring standard (seven mandatory properties, embedded-block compile rule): `docs/ai/workflow-authoring.md`. Workflow archetypes (family pattern, compile rule): `docs/ai/workflow-archetypes.md`.
 - Each workflow is written in the agent register (STE). When you reword a workflow, keep its headings, step numbers, gate names, commands and output templates.

@@ -99,9 +99,9 @@ A plan entry that cannot be executed without asking what it means is a defect of
 
 ## Session Discipline
 
-- **One phase, one session.** Long conversations are the cost multiplier, since every call re-sends everything. End sessions at phase boundaries; write state to the plan; start the next phase clean.
+- **One phase, one session.** Long conversations are the cost multiplier, since every call re-sends everything. End sessions at phase boundaries. Write state to the state files of the plan (`now.md`, `progress.md`). Start the next phase clean.
 - **Never mix authoring and mechanical execution in one session.** A design discussion dragging behind a sweep pass taxes every remaining call with dead context.
-- **A session states its plan position at start** (which plan, which step) and updates the plan at end. The ritual is what makes fresh sessions cheap.
+- **A session states its plan position at start** (which plan, which unit) and writes the state files of the plan at end. An executor never edits the plan file itself. The ritual is what makes fresh sessions cheap.
 - **A long run starts a session; it never ends a long one.** A waiting session is not free: a tool can re-send the waiting lead's whole context at intervals to keep it cached. Start a run of an hour or more in a fresh session, while the context is small.
 
 ## Hand-off Within a Plan
