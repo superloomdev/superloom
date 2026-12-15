@@ -39,11 +39,21 @@ The `superloom` repo is language-agnostic. It defines patterns, not implementati
 
 ### Repository Root Content
 
-The root of a `[lang]-helper-modules` repository contains **only**: `src/` (the module tiers), `.github/` (CI), tool-specific workflow folders, `.gitignore`, `README.md`, `LICENSE`, and the environment bootstrap script (`init-env.sh`). Nothing else. The canonical `AGENTS.md` remains in the constitution repository.
+Keep each repository root within its entry list. The common entries are `.git/`, `.gitignore`, `README.md`, `LICENSE`, a repository-local `AGENTS.md`, and, where used, `.devin/` and `.github/`. The compiled, canonical `AGENTS.md` stays in the constitution repository.
 
-In particular, the repo root never carries a `package.json`, a lockfile, or `node_modules/`. Every module is self-contained with its own `package.json` and lint config; repo-wide operations live in CI job definitions, which run per module with an explicit working directory. A root package has no consumer and drifts silently (see the orphaned-root-artifacts entry in [`pitfalls-migration.md`](../languages/js/pitfalls-migration.md)).
+| Repository type | Additional root entries |
+|---|---|
+| Constitution | `docs/`, `website/`, `public/`, `superloom.png` |
+| Helper modules | `src/`, `init-env.sh`, with catalog tests in `.github/catalog-tests/` |
+| Component library | `component/`, `behaviors/`, `data/`, `docs/`, `_test/`, `scripts/`, `components.js`, `all.js`, `catalog.js`, `ROBOTS.md`, `package.json`, `eslint.config.js` |
+| Application | `src/`, `hosts/`, `e2e/`, `_test/`, `scripts/`, `docs/`, `ops/`, `package.json`, `package-lock.json`, `eslint.config.js`, `playwright.config.js`, `PROJECT.md`, `CHANGELOG.md` |
+| Component library or application with local verification | `.ci-step-map.tsv`, `.ci-unreplicable.tsv`, `.githooks/`, `LESSONS.md`, `DECISIONS.md`, `CONTRACT-REQUESTS.md` |
 
-After any repo extraction or restructure, diff the resulting root against this list and delete anything not named here.
+Keep generated output such as `node_modules/`, `.verify-stamp`, `test-results/`, and `walk-out/` untracked. A component library that resolves dependencies afresh can also ignore its root lockfile.
+
+A helper-modules repository has no root package, lockfile, or `node_modules/`. Every module has its own manifest and lint configuration. Repository-wide operations belong in CI jobs that run in each module's working directory. See the orphaned-root-artifacts entry in [`pitfalls-migration.md`](../languages/js/pitfalls-migration.md).
+
+After a repository extraction or restructure, compare the resulting root against its entry list. Review any extra entry before removing it.
 
 ---
 

@@ -227,6 +227,10 @@ The stop test asks three questions. Is the ending one of `NEXT`, `OWNER ACTION:`
 
 The workspace hook file `.devin/hooks.v1.json` is not written by hand. The script `setup-workspace.py` of the planning system writes it, with the entries of each project hook file.
 
+The tool loads hook definitions when it creates an agent, not each time a session starts. To verify a hook change, run its self-test, call the configured command directly with representative events, and check the tool's hook discovery log. A new session alone does not prove that it loaded the change.
+
+Before moving or removing a hook script, check whether a live agent still calls it. If it does, leave a pass-through stub at the old path until that agent stops. A missing Python script exits with status 2, which this tool treats as a block.
+
 ### Command guards
 
 A project can have a command that can harm the machine or the work, for example a test run that fills the memory. Such a project makes a guard with two parts:

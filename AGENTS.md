@@ -57,10 +57,12 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 
 - **In dev mode, at session start:** read `__dev__/TRACKER.md`, then `execution/NNNN/now.md` of the plan that the owner names. Then read the last two lines of its `progress.md`. Then read only the plan sections that `now.md` names. Never trust a conversation summary over `now.md`. Use `/plan` for transitions. Full rules: `docs/dev/planning.md`
 - **Plan state lives in `__dev__/execution/NNNN/`:** `now.md` (Start, State, Open, 5 KB at most), `progress.md` (one line for each closed unit) and `escalations.md`. An executor writes these files. It never edits the plan file. A rule of the plan that proves wrong two times is an escalation.
+- **Plan modes:** Choose continuous if the work fits one session, with its waits. For split plans, state why each cut is necessary. The owner starts each session. See `docs/dev/planning.md` - Modes
 - **A session ends with three parts:** the status line, a summary of five lines at most, and exactly one of `NEXT`, `OWNER ACTION:` and `ESCALATE:`. The last command of a unit is the close check. Its `CLOSE-CHECK: PASS` line goes on the progress line.
 - **Plans side by side, lists before moves:** two plans that touch the same repository, folder or package do not run together. A plan lists each thing that it moves, and the owner agrees first. An item that is not on the list does not move. A plan with an open escalation does not close. See `docs/dev/planning.md` - Close-Out
 - **Secrets live in `__dev__/secrets.json` at a dotted path.** Only `.devin/secrets/secrets-helper.py` reads the file. Never open it and never ask for a value. Run the command through the helper (`run --env NAME=[path] -- [command]`). A doc writes `[SECRET: path]`, never a value. Ops docs have three layers: `docs/ops/`, the `ops/` of the project, and the secrets. See `docs/principles/operations-documentation.md`
 - **Hooks:** the generic hook `.devin/planning/hook.py` prints the read order at session start and after a compaction. It blocks the first end of a turn with the stop test. `setup-workspace.py` writes the workspace `.devin/hooks.v1.json`. Never edit that file by hand. A command guard is a rule of one project: a wrapper script and a project hook in that repository. See `docs/ai/agent-configuration.md` - Hooks and Command Guards
+- **Hook changes:** Run the hook self-test and call the configured command by hand. Check the hook discovery log. If a live agent calls a moved hook, keep a pass-through stub at the old path. See `docs/ai/agent-configuration.md`
 - Read the `README.md` of a module before you change it. **Read `ROBOTS.md` before you call a function of a module** (compact signature reference).
 - Run the tests before you return: `npm install && npm test` from the `_test/` directory of the module.
 - **Two-pass check after a refactor that touches 3 or more functions:** Pass 1 is logic and lint. Pass 2 reads the full file again: step comments, 3/2/1 spacing, banner widths, multi-line return objects, `};` combined with END banners, JSDoc indentation. Then lint again. See `docs/languages/js/pitfalls-migration.md`
@@ -231,6 +233,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 - **A memory guard reads footprint, not resident size:** under pressure the system compresses a runaway, and its resident size stays small. Pitfalls entry 106
 - **A lesson written twice becomes a mechanism:** a failure counts only when a named test failed. A kill or a dead test process is a broken row. Pitfalls entry 107
 - **A command guard parses commands as the shell does:** heredoc bodies, quoted text and comments are text. Decide each command by its own first word. Pitfalls entry A5
+- **New gates:** Run the check in the real workspace before making it a gate. Pitfalls entry V11
 - **Pin each reference package to an exact version, transitive copies through `overrides`:** a suite that deletes its lockfile resolves each range again. For an update, take a release older than seven days and pin the whole release. Pitfalls entry 108
 - **A script that blocks between writes writes synchronously:** on macOS `process.exit` drops queued pipe output. A run that starts guarded children keeps its own log. Pitfalls entries 109 and 110
 - **A mutation row proves only a valid plant that reaches the output:** a plant that does not parse is a broken row. A row never seen to fire can be dead. Pitfalls entries 111 and 112
@@ -278,6 +281,8 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 
 Full layout: `docs/dev/org-structure.md`.
 
+After a restructure, check the root against its repository type. Keep helper catalog tests under `.github/catalog-tests/`.
+
 ```
 project-superloom/                 (workspace root)
   codebase-superloom/              - framework constitution: docs/, website/, AGENTS.md
@@ -310,7 +315,7 @@ Each module has an entry file, `[name].config.js`, `[name].errors.js`, `[name].v
 | `/new-entity` | demo-server-js | Add a domain entity to the demo server application |
 | `/demo-client-rnw` | demo-client-rnw | Pre-commit protocol and code quality for the demo RNW client |
 | `/rnw-components` | rnw-components | Pre-commit protocol and code quality for the RNW component library |
-| `/rnw-component [verb] [Name]` | superloom | Build one component of the generic RNW component library from its roster row (add or fix). Then give the batch gates to the execution tier |
+| `/rnw-component [verb] [Name]` | rnw-components | Build one component of the generic RNW component library from its roster row (add or fix). Then give the batch gates to the execution tier |
 | `/project-docs [create\|update\|audit]` | any product repo | Create, update or audit the management layer (PROJECT.md, feature ledger, CHANGELOG.md) per `docs/principles/project-management.md` |
 | `/learn` | superloom | Capture conversation knowledge into its canonical doc. Gives the result to `/finalize-docs` |
 | `/finalize-docs [check]` | superloom | After a docs or workflow change: validate to convergence, then propagate to the canonical AGENTS.md and embedded blocks. `check` reports only |
