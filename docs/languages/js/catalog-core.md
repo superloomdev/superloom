@@ -55,6 +55,8 @@ This is the layer that everything else stands on. If a function would behave dif
 
 Module directory name: `js-helper-[module-name]`
 
+A module that holds only data is a data pack. Its directory name is `js-helper-data-[name]`, for example `js-helper-data-country`. See [Data Pack Modules](module-structure.md#data-pack-modules).
+
 In the JS implementation repository, core helper modules live under `helper-modules-core/`. The directory name makes the platform-agnostic intent visible at the path level.
 
 ---
@@ -92,6 +94,7 @@ Helpers may support configuration **optionally**, only via **explicit parameters
 | `[js\|py]-helper-debug` | `info`, `error`, `performanceAuditLog` |
 | `[js\|py]-helper-time` | Date/time math, timezone conversion, formatting |
 | `[js\|py]-helper-money` | `getCurrencySymbol`, `roundAmount`, `formatAmount`, `sum`, `toFractionalUnits` |
+| `js-helper-data-country` | A data pack: 252 countries, each with its ISO codes and its English name |
 
 ---
 

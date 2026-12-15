@@ -303,7 +303,7 @@ project-superloom/                 (workspace root)
 
 Agent folders: `.devin/` of this repo holds what each project can use (`skills/`, `workflows/`, `planning/`, `secrets/`). A project repo holds its own skills and workflows. The workspace `.devin/` holds only what `setup-workspace.py` writes. A skill points to its workflow by a relative path.
 
-Each module has an entry file, `[name].config.js`, `[name].errors.js`, `[name].validators.js`, `_test/` (`loader.js` is the only env reader), `README.md` and `ROBOTS.md` (and an unpublished `THOUGHTS.md`). Skeletons: `docs/languages/js/module-structure.md`.
+Each code module has an entry file, `[name].config.js`, `[name].errors.js`, `[name].validators.js`, `_test/` (`loader.js` is the only env reader), `README.md` and `ROBOTS.md` (and an unpublished `THOUGHTS.md`). For data packs, see `docs/languages/js/module-structure.md` - Data Pack Modules.
 
 **The modules-repo root has no `package.json`, lockfile or `node_modules/`.** Modules are self-contained. Repo-wide tooling lives in CI job definitions. Permitted root content: `docs/dev/org-structure.md` - Repository Root Content.
 
