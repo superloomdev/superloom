@@ -43,7 +43,7 @@ Keep each repository root within its entry list. The common entries are `.git/`,
 
 | Repository type | Additional root entries |
 |---|---|
-| Constitution | `docs/`, `website/`, `public/`, `superloom.png` |
+| Constitution | `docs/`, `website/`, `public/`, `superloom.png`, `ROADMAP.md` |
 | Helper modules | `src/`, `init-env.sh`, with catalog tests in `.github/catalog-tests/` |
 | Component library | `component/`, `behaviors/`, `data/`, `docs/`, `_test/`, `scripts/`, `components.js`, `all.js`, `catalog.js`, `ROBOTS.md`, `package.json`, `eslint.config.js` |
 | Application | `src/`, `hosts/`, `e2e/`, `_test/`, `scripts/`, `docs/`, `ops/`, `package.json`, `package-lock.json`, `eslint.config.js`, `playwright.config.js`, `PROJECT.md`, `CHANGELOG.md` |

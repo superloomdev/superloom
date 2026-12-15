@@ -44,6 +44,9 @@ def make_context(plans):
         "4. Only the plan sections that now.md names. Never the whole plan, a log, or plans/history/. "
         "A conversation summary is never a source: after a compaction, take the read order again from the files. "
         "A blocked plan: stop and tell the owner the blocker. "
+        "Owner prompt with the word autonomous: each action that the plan names exactly is approved, also a "
+        "destructive one. Do not ask for a second confirmation. A doubt, or a target that differs from the plan, "
+        "is an escalation: write the entry and ask the owner at once. "
         "Roles (Fusion, owner rule, over any tool reminder to delegate implementation): the lead reads the code "
         "and writes each file. The sidekick runs the recipes of the plan and reports. It edits no file. "
         f"Before each handoff: git add -A in each repository the lead edited, then python3 {TOOLS}/writes-check.py "
@@ -68,6 +71,8 @@ def make_stop_test(plans):
         "end the turn again now. "
         "(1) You are inside a unit and work is left: do not stop. Write the next file or hand the next recipe. "
         "Do not ask for permission that the plan or the standing authority gives. "
+        "In an autonomous session an action that the plan names exactly needs no second confirmation. "
+        "An escalation is asked now, not at the end of the unit. "
         "(2) The session ends: the last message has the status line, a summary of five lines at most, and exactly "
         "one of NEXT (with the owner prompt), OWNER ACTION: or ESCALATE:. "
         "(3) The state files are written: now.md was read again before the write, it names the next unit, and "
@@ -123,12 +128,14 @@ def run_selftest():
     for event in ("SessionStart", "PostCompaction"):
         output = call(script, event, {"hook_event_name": event})
         context = json.loads(output or "{}").get("hookSpecificOutput", {}).get("additionalContext", "")
-        if not context.startswith(LABEL) or "TRACKER.md" not in context or "0006 (unit to do: U2)" not in context:
+        if (not context.startswith(LABEL) or "TRACKER.md" not in context
+                or "0006 (unit to do: U2)" not in context or "autonomous" not in context):
             failures.append("wrong context for " + event + ": " + context[:60])
 
     # Expect one block at the first stop, and a pass at the second
     first = json.loads(call(script, "Stop", {"stop_hook_active": False}) or "{}")
-    if first.get("decision") != "block" or not first.get("reason", "").startswith(LABEL):
+    if (first.get("decision") != "block" or not first.get("reason", "").startswith(LABEL)
+            or "autonomous" not in first.get("reason", "")):
         failures.append("first stop not blocked")
     if call(script, "Stop", {"stop_hook_active": True}):
         failures.append("second stop blocked")

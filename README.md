@@ -32,6 +32,7 @@ This repository is the source of truth for the framework:
 |---|---|
 | [`docs/`](docs/) | The complete documentation: universal principles, per-language implementation guides, and AI-assisted development standards |
 | [`website/`](website/) | The VitePress source for [superloom.dev](https://superloom.dev), which renders `docs/` |
+| `ROADMAP.md` | Proposed framework additions and the trigger for each item |
 
 The documentation is organized in three layers:
 

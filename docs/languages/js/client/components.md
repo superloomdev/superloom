@@ -104,6 +104,8 @@ The library entry point is `createSystem(shared_libs, config, built, breakpoint,
 
 Consumers that use a bundler (Vite, Metro) import `createSystem` directly. The public barrel exposes named exports and no default export, so a bundler can tree-shake unused components and consumers import an explicit surface.
 
+A host that needs the whole roster imports the named factory map from `./all` and passes it to `createSystem` as `factories`. The map is data, not a second way to build the library. `createSystem` is the only build entry point. The library's CI gate fails if a package entry file declares a default export.
+
 ---
 
 ## Theme Token Contract

@@ -20,6 +20,7 @@ This document tells how a developer and an AI agent keep track of long work. The
 - [Modes](#modes)
 - [Sessions](#sessions)
   - [Read order](#read-order)
+  - [The autonomous word](#the-autonomous-word)
   - [The status line](#the-status-line)
   - [The closing message](#the-closing-message)
   - [When the conversation drifts off-topic](#when-the-conversation-drifts-off-topic)
@@ -33,6 +34,7 @@ This document tells how a developer and an AI agent keep track of long work. The
 - [The Manager File](#the-manager-file)
 - [Close-Out](#close-out)
 - [Backlog Format](#backlog-format)
+- [The Roadmap](#the-roadmap)
 - [How to Plan](#how-to-plan)
   - [Deciding whether something needs a plan](#deciding-whether-something-needs-a-plan)
   - [Writing a good purpose](#writing-a-good-purpose)
@@ -285,6 +287,18 @@ The session never reads the whole plan, a log, or `plans/history/`. A conversati
 
 A session that opens a `blocked` plan stops and tells the owner the blocker.
 
+### The autonomous word
+
+The owner can start a session with `dev mode, autonomous. Continue plan NNNN.` The word means that the owner does not watch the session. Each action that the plan names exactly is confirmed in advance, also an action that destroys something. [Authorization Boundary](autonomous-execution.md#authorization-boundary) has the four conditions.
+
+An autonomous session ends a turn for three things only:
+
+- An escalation. The session asks it at once, with one exact question. It does not wait for the end of the unit.
+- A decision that the plan lists as open for the owner.
+- A thing that only the owner can do, for example a login.
+
+An autonomous session never uses `OWNER ACTION:` to confirm an action that the plan names exactly. Without the word, the session asks one time before each action of the plan that destroys something.
+
 ### The status line
 
 Each report to the owner starts with the status line:
@@ -306,7 +320,7 @@ The last message of a session has three parts:
 | Ending | Means |
 |---|---|
 | `NEXT` | The next session can start. The owner prompt follows in a code block |
-| `OWNER ACTION:` | One line names the one thing that only the owner can do. The owner prompt follows |
+| `OWNER ACTION:` | One line names the one thing that only the owner can do, or one open decision of the owner. The owner prompt follows |
 | `ESCALATE:` | The reason in one line. The owner gives the conversation to a planner thread |
 
 A continuous session advances after the close check of each unit. In a split plan, one session does one run. A run of two units goes on to the second unit only when each line of the continue test of the plan is true. The owner starts each new session.
@@ -373,6 +387,8 @@ When the old plan was running, the first unit of the new plan takes what it need
 
 A plan that moves or removes existing things lists them first, in its ledger. The owner agrees to the list. Then the things move. An item that is not on the list does not move. Such an item is an escalation.
 
+The agreement of the owner to the list is the approval of each item on it ([The autonomous word](#the-autonomous-word)).
+
 ---
 
 ## Commits and Reports
@@ -403,7 +419,7 @@ A plan does not close while an escalation is open. The close-out has six steps:
 1. Each escalation is resolved and becomes one line of the decisions of the plan.
 2. The progress log becomes one line for each unit in `## Steps` and a short `## Outcome`. The outcome tells what shipped, with the commits, the versions and the run ids.
 3. The lessons go to the docs through `/learn`. The plan lists them.
-4. Unfinished work becomes backlog entries.
+4. Unfinished work becomes backlog entries. An idea for a future module or feature goes to the roadmap.
 5. A script that is worth reuse moves to `.devin/planning/` of the Superloom repository, or to the repository of its project.
 6. The plan file moves to `plans/history/`. Its row leaves the tracker. `execution/NNNN/` moves to `_to-delete/`.
 
@@ -438,12 +454,38 @@ Implement `createSchema` in `js-server-helper-nosql-mongodb` (currently returns 
 
 The text after the header is free. More context is better. A future session must be able to act on the item without the discovery work again.
 
-An item leaves the backlog in one of two ways:
+The backlog holds tasks only. Four kinds of item have a different home:
+
+| Kind | Home | How |
+|---|---|---|
+| A lesson, a rule or a gap of the docs | The docs | `/learn`, in the session that finds it or at the close of its plan |
+| An idea for a future module or feature of the framework | `ROADMAP.md` ([The Roadmap](#the-roadmap)) | A planner session adds the item |
+| A proposed feature of a product | The feature ledger of the product ([Project Management](../principles/project-management.md#the-feature-ledger)) | A `proposed` row |
+| A private fact that lasts | `notes/` ([The Notes Folder](#the-notes-folder)) | A note |
+
+A session that cannot write a lesson at once can put it into the backlog. The entry names the plan that writes it into the docs. That plan is the plan that found the lesson, or the next plan that edits the docs.
+
+An item leaves the backlog in one of four ways:
 
 1. A new plan takes it. Remove the item, and name it in the provenance of the plan.
-2. It becomes obsolete. Remove the item.
+2. It is done or obsolete. Remove the item.
+3. It is a lesson. `/learn` writes it into the docs. Remove the item.
+4. It is an idea, a proposed feature or a private fact. Move it to its home. Remove the item.
+
+A planner session reads the whole backlog before it writes a plan. Each item that is not a task leaves the backlog in that session.
 
 Sweep the backlog before it has more than about 30 items. A backlog that is too long is the same as no backlog.
+
+---
+
+## The Roadmap
+
+`ROADMAP.md` is at the root of the Superloom repository. It holds the shared intent of the framework: the modules and the features that are planned, and the event that starts each one. It is tracked and public. It is not a plan, and it has no dates.
+
+- Each item has a title, a `Trigger` line and a short text. The text holds the design notes that are settled and the questions that are open.
+- An item names no plan number, no date and no private project.
+- A plan that takes an item names it in its provenance. The item leaves the roadmap when the work ships. The docs and the module catalog then hold it.
+- A product does not use this file. A product records its proposed features in its feature ledger ([Project Management](../principles/project-management.md#the-feature-ledger)).
 
 ---
 
@@ -533,7 +575,8 @@ A workflow that nobody measures drifts silently. To measure it, audit one target
 | A plan with more than 30 open units | The plan is really an epic | Split it into plans with one purpose each |
 | No `## Out of scope` section | Drift is almost certain | Always write it, also when it holds "(none)" |
 | A move to `history/` with no status change | The status and the location disagree | Edit the file, then move it |
-| A product roadmap in this system | A roadmap belongs in `ROADMAP.md`, which is tracked and shared | Plans are working files. A roadmap is shared intent |
+| A product roadmap in this system | A roadmap belongs in `ROADMAP.md` ([The Roadmap](#the-roadmap)) | `ROADMAP.md` is for the framework. A product uses its feature ledger |
+| A lesson that stays in the backlog | Nobody reads it, and the next session repeats the failure | `/learn` writes it at the close of the plan that found it |
 | An executor that edits the plan | The plan no longer records what the planner decided | The executor escalates. A planner session amends |
 | A file in `__dev__/` that the layout does not permit | The next session cannot find the state | Move it by a plan ledger, or add a layout exception to the tracker |
 
