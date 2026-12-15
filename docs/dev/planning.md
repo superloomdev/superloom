@@ -264,7 +264,9 @@ The executor does not open a settled decision again. A decision that proves wron
 | `continuous` | One session runs the plan from the start to the end |
 | `split` | The plan is cut into runs. One session does one run |
 
-The header states the mode. A plan that fits in one session is continuous. The section `## Runs` of a split plan lists each run and the reason for each cut. A gate unit is alone in its run.
+The planner chooses the mode by the size of the work and records it in the header. The owner can change it. Choose `continuous` when the work fits in one session, including waits. Choose `split` when a long ledger of similar targets, substantial authoring between gates, or the number of gates makes one session impractical.
+
+In a split plan, `## Runs` lists each run and the reason for each cut. A gate unit is alone in its run. Proof or close-out work alone does not justify another cut. If a repair needs its own unit, append a letter to the preceding unit's code, such as `U3n`, without renumbering any existing unit.
 
 ---
 
@@ -307,7 +309,7 @@ The last message of a session has three parts:
 | `OWNER ACTION:` | One line names the one thing that only the owner can do. The owner prompt follows |
 | `ESCALATE:` | The reason in one line. The owner gives the conversation to a planner thread |
 
-One session does one run. A run of two units goes on to the second unit only when each line of the continue test of the plan is true.
+A continuous session advances after the close check of each unit. In a split plan, one session does one run. A run of two units goes on to the second unit only when each line of the continue test of the plan is true. The owner starts each new session.
 
 ### When the conversation drifts off-topic
 

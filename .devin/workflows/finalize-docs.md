@@ -460,7 +460,7 @@ The destination has one of three values (a closed set):
 | `docs/languages/js/pitfalls-migration.md` | AI Behavior Rules (two-pass check reference) |
 | `docs/languages/js/versioning/bump-checklist.md` | Boundaries / Never (publish is CI-only) + Safe Terminal Patterns (pre-publish gate) |
 | `docs/languages/js/versioning/dependency-management.md` | AI Behavior Rules (peer dependencies rule) |
-| `docs/ai/agent-configuration.md` | Golden Rule callout (size budget, repo-local `AGENTS.md`). Session Modes (code words, reply rules). AI Behavior Rules (repository independence, local release policy, `MEMORY.md`, owner reports) |
+| `docs/ai/agent-configuration.md` | Golden Rule callout (size budget, repo-local `AGENTS.md`). Session Modes (code words, reply rules). AI Behavior Rules (repository independence, local release policy, `MEMORY.md`, owner reports, hooks) |
 | `docs/ai/workflow-authoring.md` | Workflow Inventory (descriptions + authoring standard + workflows in the agent register) |
 | `docs/ai/workflow-archetypes.md` | Workflow Inventory (archetype family pointer line) |
 | `docs/ai/model-tiering.md` | Session Modes (owner vocabulary line) + Workflow Inventory (model-tier split line) |
@@ -468,7 +468,7 @@ The destination has one of three values (a closed set):
 | `docs/dev/testing-local-modules.md` | Safe Terminal Patterns (module testing contract) |
 | `docs/dev/cicd-publishing.md` | Safe Terminal Patterns (CI chained publishes) |
 | `docs/dev/local-ci-parity.md` | Safe Terminal Patterns (local CI parity contract) |
-| `docs/dev/planning.md` | AI Behavior Rules (at session start) |
+| `docs/dev/planning.md` | AI Behavior Rules (plan modes, session start and close) |
 | `docs/dev/autonomous-execution.md` | AI Behavior Rules (autonomous execution protocol) |
 | `docs/dev/org-structure.md` | Directory Map |
 | `docs/ops/**` | (referenced as "see ops/" - not embedded) |

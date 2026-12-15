@@ -491,6 +491,22 @@ Same root cause as S1. Always use `write_to_file` or `edit` instead.
 
 **Fix:** Parse the command line the way the shell does: heredoc bodies, quoted strings and comments are text; `bash -c`, `eval` and command substitutions are commands. Decide each command separately, by its own first word and whether that command itself runs inside the guard. Keep a self-test of known cases, and replay the hook over the commands of earlier sessions before trusting a rewrite: it must block the real unguarded runs and nothing else.
 
+#### A6. A new session ran an old hook
+
+**Symptom:** A session started after a hook edit but still ran the old hook.
+
+**Cause:** The tool loads hooks when it creates the agent. A later session can reuse that agent.
+
+**Fix:** Test the script directly and check the tool's hook discovery log. See [Hooks and Command Guards](../ai/agent-configuration.md#hooks-and-command-guards).
+
+#### A7. Removing a loaded hook script blocked the session
+
+**Symptom:** Shell commands and attempts to end the turn were blocked after a hook script moved.
+
+**Cause:** The running agent still called the old path. `python3` returned status 2 for the missing file, and the tool treated that status as a block.
+
+**Fix:** Keep the old path callable until the agents that loaded it have stopped. See [Hooks and Command Guards](../ai/agent-configuration.md#hooks-and-command-guards).
+
 ### Verification-integrity pitfalls
 
 Failures where the agent's *report* is wrong rather than its code. These are the most expensive class because they consume the user's trust in every other claim.
@@ -576,6 +592,14 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 **Cause:** The patterns used `\b` inside `git grep -E`. POSIX extended regular expressions do not define `\b`; some regex libraries accept it as a GNU extension and others treat it as a literal, so the same pattern matches on one machine and never on another, with no error.
 
 **Fix:** Write the boundary as a character class: `(^|[^A-Za-z0-9_$])require\(` instead of `\brequire\(`. Prove each sweep fires on a planted line on the machine that runs it before trusting an empty result.
+
+#### V11. A self-test passed but the new gate failed on the workspace
+
+**Symptom:** A layout check passed its self-test, then flagged its own fixture text and valid examples in the documentation.
+
+**Cause:** The fixtures tested the check's logic but did not cover everything it scanned in the real workspace.
+
+**Fix:** Run a new check against the real workspace before making it a gate. Use placeholders such as `YYYY-MM-DD` for dates in examples.
 
 ## Rule Delivery
 
