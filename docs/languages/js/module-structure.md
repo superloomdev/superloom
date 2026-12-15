@@ -102,17 +102,25 @@ Helper module directories live in their own implementation repository (see [`org
 
 ### Data Pack Modules
 
-A **data pack module** ships a frozen default export of theme values for the token contract. It has no loader, no factory, no runtime code, and no framework dependency. A reference theme package (`-template-[name]`) is a data pack.
+A **data pack module** ships frozen data and no logic. Its default export is the data. It has no loader, no factory, no runtime code, and no framework dependency. Two kinds exist:
+
+| Kind | Directory name | Example |
+|---|---|---|
+| Reference theme | `js-client-helper-themer-template-[name]` | `js-client-helper-themer-template-default` |
+| Reference data | `js-helper-data-[name]` | `js-helper-data-country` |
 
 | Property | Rule |
 |---|---|
-| Default export | `Object.freeze(...)` of the complete theme data |
+| Default export | `Object.freeze(...)` of the complete data |
 | Code | None. No `create*`, no loader, no adapter |
-| Generator | A script under `scripts/` that produces the data from the design system's source; excluded from the published tarball |
-| Test | A regeneration test that re-runs the generator and asserts the output equals the frozen export |
-| Peer dependencies | The Themer package only, for `validateContract` in the regeneration test |
+| Generator | A script under `scripts/` that produces the data from its source. It is excluded from the published tarball |
+| Source | A reference package at one exact version, as a development dependency |
+| Test | A regeneration test that runs the generator again and asserts that the output equals the frozen export |
+| Peer dependencies | A reference theme: the Themer package only, for `validateContract` in the regeneration test. Reference data: none |
 
-The frozen export guarantees a server-sent theme and a published theme are the same data. The generator script is the source of truth; the frozen export is the artifact. A drift between them is a defect caught by the regeneration test.
+The frozen export guarantees that each consumer reads the same data. The generator script is the source of truth, and the frozen export is the artifact. A drift between them is a defect that the regeneration test catches.
+
+A module that needs a list from a data pack generates its own table from the data pack. It does not take a second copy of the list from another source. Its own test compares the table with the data pack. Two modules that need the same list are not tested against each other.
 
 ---
 
