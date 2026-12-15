@@ -601,6 +601,14 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 **Fix:** Run a new check against the real workspace before making it a gate. Use placeholders such as `YYYY-MM-DD` for dates in examples.
 
+#### V12. False hits hid real findings in a sweep
+
+**Symptom:** A relative-import sweep meant to exclude paths ending in `.js'` flagged a JSON import with attributes. A sweep for British spelling stems flagged American words. Readers learned to skim the output and missed real findings.
+
+**Cause:** The sweeps were not tested against legitimate code and wording close to the violation. An empty match list also proves nothing when the target is outside a Git work tree.
+
+**Fix:** Before trusting a new sweep, prove that it reports a file with a violation and skips the nearest legitimate construct. Refuse a target outside a Git work tree before running `git grep`. See [S6](#s6-escaped-brackets-inside-a-regex-character-class-make-a-sweep-silently-match-nothing), [V10](#v10-a-word-boundary-escape-made-two-sweep-arms-match-nothing), [entry 35](#_35-git-grep-e-with-b-on-macos-matches-nothing) and [entry 36](#_36-a-scoped-sweep-must-be-proven-to-stay-in-scope).
+
 ## Rule Delivery
 
 ### 1. AI attribution trailers appear in commits despite a documented ban

@@ -31,6 +31,7 @@ All paths are relative to the workspace root.
 | `__dev__/TRACKER.md` | `Last plan number`, one row for each plan, the layout exceptions |
 | `__dev__/plans/NNNN-<slug>.md` | One plan |
 | `__dev__/plans/backlog.md` | Work that has no plan yet |
+| `codebase-superloom/ROADMAP.md` | The future modules and features of the framework |
 | `__dev__/plans/history/` | Closed and replaced plans |
 | `__dev__/execution/NNNN/now.md` | The unit to do, the start state, the open items |
 | `__dev__/execution/NNNN/progress.md` | One line for each closed unit or event |
@@ -55,14 +56,15 @@ The scripts are in `codebase-superloom/.devin/planning/`. Each script has a `sel
 ## Author
 
 1. Read `Last plan number` in `__dev__/TRACKER.md`. The new plan takes the next number.
-2. Write `__dev__/plans/NNNN-<slug>.md` in the format of `docs/dev/planning.md` - Plan File Format. Set `Status: draft`.
-3. Fill the header. `Touches` names each repository, folder and published package that the plan changes.
-4. When the plan can change a published package, ask the owner: the same version, or a bump. Write the answer in `Release policy`.
-5. When the plan moves or removes existing things, write the list in the ledger. The owner agrees to the list before the plan is final.
-6. Run each command of the recipes. Put the real output in the plan, or in `__dev__/execution/NNNN/evidence/` when it is long.
-7. Check the [No-Questions Authoring Contract](#the-no-questions-authoring-contract).
-8. Add the row of the plan to the tracker with the state `draft`. Set `Last plan number`.
-9. Give the plan to the owner for approval. After approval, set the state to `ready`.
+2. Read `__dev__/plans/backlog.md`. Take the items that the plan covers. Send each item that is not a task to its home (`docs/dev/planning.md` - Backlog Format).
+3. Write `__dev__/plans/NNNN-<slug>.md` in the format of `docs/dev/planning.md` - Plan File Format. Set `Status: draft`.
+4. Fill the header. `Touches` names each repository, folder and published package that the plan changes.
+5. When the plan can change a published package, ask the owner: the same version, or a bump. Write the answer in `Release policy`.
+6. When the plan moves or removes existing things, write the list in the ledger. The owner agrees to the list before the plan is final. Name each action that destroys something in the roles section of the plan, as one authority line.
+7. Run each command of the recipes. Put the real output in the plan, or in `__dev__/execution/NNNN/evidence/` when it is long.
+8. Check the [No-Questions Authoring Contract](#the-no-questions-authoring-contract).
+9. Add the row of the plan to the tracker with the state `draft`. Set `Last plan number`.
+10. Give the plan to the owner for approval. After approval, set the state to `ready`.
 
 ## Activate
 
@@ -71,7 +73,7 @@ The scripts are in `codebase-superloom/.devin/planning/`. Each script has a `sel
 3. Create `__dev__/execution/NNNN/` with `now.md`, `progress.md` and `escalations.md`.
 4. Write `now.md`: the first unit, the start state of each repository, and the plan sections to read.
 5. Create the work branches that the plan names.
-6. Add one line to `progress.md`. End with `NEXT` and the owner prompt `dev mode. Continue plan NNNN.`
+6. Add one line to `progress.md`. End with `NEXT` and the owner prompt `dev mode, autonomous. Continue plan NNNN.` Leave out `autonomous` when the owner wants to confirm each action that destroys something.
 
 ## Run
 
@@ -88,6 +90,8 @@ The scripts are in `codebase-superloom/.devin/planning/`. Each script has a `sel
 
 `status.py NNNN U<n> "<activity>"` prints the status line. The executor never rewrites the plan. A rule of the plan that proves wrong two times is an `ESCALATE:`.
 
+With the word `autonomous` in the owner prompt, the executor does each action that the plan names exactly. It asks for no second confirmation. It asks at once when it has an escalation (`docs/dev/planning.md` - The autonomous word).
+
 ## Amend
 
 Only a planner session amends a plan.
@@ -103,7 +107,7 @@ Only a planner session amends a plan.
 2. Write each resolved escalation as one line of the decisions of the plan.
 3. Write one line for each unit in `## Steps`. Add `## Outcome`: what shipped, the commits, the versions, the run ids.
 4. Send the lessons to the docs through `/learn`. List them in the plan.
-5. Write each item of unfinished work as a backlog entry.
+5. Write each item of unfinished work as a backlog entry. An idea for a future module or feature goes to `ROADMAP.md` of the Superloom repository.
 6. Move each script worth reuse to `codebase-superloom/.devin/planning/` or to its project repository.
 7. Set `Status: closed`. Move the plan file to `__dev__/plans/history/`. Remove its row from the tracker.
 8. Move `__dev__/execution/NNNN/` to `__dev__/_to-delete/<today>/`.
@@ -132,7 +136,7 @@ When a plan does not have all of these sections, it is not executable. Do not ha
 | Out of scope | The adjacent work that is not included |
 | Decisions | Four lists: settled by the owner, settled by the planner, open for the executor, open for the owner |
 | Locations | Each path that the plan uses |
-| Roles | Who writes, who runs, and the form of a handoff |
+| Roles | Who writes, who runs, the form of a handoff, and the authority line: each action of the plan that destroys something |
 | Units | A code, a plain name, the content and the exit test of each unit |
 | Runs | Split mode only: the units of each session |
 | Recipes | The exact commands of the execution tier |
@@ -155,6 +159,7 @@ The executor does not ask questions, and it improvises when the plan has a gap. 
 - [ ] Each read-only command was run, and its output is in the plan or in a named evidence file.
 - [ ] Each open question names the unit that answers it, and the rule or the owner that decides it.
 - [ ] Each move has a line in the ledger that the owner agreed to.
+- [ ] Each action that destroys something names its exact target, and a check runs before it.
 - [ ] Work over many targets has a ledger, so the progress stays after a crash.
 - [ ] The close-out applies the six steps.
 

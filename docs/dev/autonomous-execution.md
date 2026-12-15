@@ -7,6 +7,7 @@ How to let a lower-tier LLM execute plans unattended, with a self-correcting ver
 - [Why This Exists](#why-this-exists)
 - [Authorization Boundary](#authorization-boundary)
   - [Pre-authorized: proceed without asking](#pre-authorized-proceed-without-asking)
+  - [Authorized by the plan: named exactly](#authorized-by-the-plan-named-exactly)
   - [Never authorized: hard stop, write to the escalation log, move to other work](#never-authorized-hard-stop-write-to-the-escalation-log-move-to-other-work)
   - [The judgment rule](#the-judgment-rule)
 - [The Convergence Loop](#the-convergence-loop)
@@ -52,11 +53,31 @@ The module workflows contain hard-stop gates that require a human. They are corr
 - Journaling findings and running `/finalize-docs`
 - Adding a dependency the plan explicitly names
 
+### Authorized by the plan: named exactly
+
+The approval of a plan by the owner is the approval of each action that the plan names exactly. This is also true for an action that destroys something. In an autonomous session the executor does not ask for a second confirmation ([The autonomous word](planning.md#the-autonomous-word)).
+
+An action is named exactly when four things are true:
+
+1. The owner approved the plan, and the tracker shows it as `running`.
+2. A ledger row or a recipe names the target itself: one repository, one branch, one tag, one package version, one file or one folder. A pattern is not a name.
+3. The check that the recipe gives for the target passed in this run, and its output is in the evidence.
+4. The executor has no doubt about the target. A target that differs from the plan in a detail is a doubt.
+
+When one of the four is not true, the action is not authorized. The executor writes an escalation and asks the owner at once.
+
+A plan can name these actions in this way:
+
+- The deletion of a repository, a branch, a tag or a package version
+- The removal of a listed file or folder
+- A merge into `main`
+
 ### Never authorized: hard stop, write to the escalation log, move to other work
 
 These are not blocked by caution; they are blocked because they destroy work or are irreversible in a way that cannot be undone by a later commit.
 
-- `git push --force`, any history rewrite, branch deletion
+- `git push --force`, any history rewrite
+- The deletion of a repository, a branch or a tag that the plan does not name exactly
 - `git checkout` or `git reset --hard` over uncommitted changes
 - Deleting or unpublishing a published package version that the active plan does not name
   explicitly. Where the target repository's `AGENTS.md` declares delete-then-push as its release
@@ -71,7 +92,7 @@ These are not blocked by caution; they are blocked because they destroy work or 
 
 ### The judgment rule
 
-The boundary is: **forward progress is authorized; destroying or overwriting existing work is not.** When an action is not clearly on one side, treat it as unauthorized, log it, and continue with other work. Do not stall the whole run waiting on one blocked item.
+Forward progress is authorized. An action that destroys or overwrites existing work needs exact plan authority and must not be on the never-authorized list. When in doubt, log an escalation. [Escalate, then keep going](#escalate-then-keep-going) distinguishes a run with the owner from one without.
 
 ---
 
@@ -162,6 +183,8 @@ A plan does not close while an entry is `OPEN`. At the close, each resolved entr
 An escalation is not a halt. Log it, apply the documented default if the plan gives one, and continue with the next independent item. The run should end with as much done as possible plus a precise list of what needs a human.
 
 **The one exception:** if a dependency of the remaining work is blocked, the dependent work is also blocked. Skip the whole dependent subtree and say so in the entry. Do not attempt to publish an adapter whose core failed to publish.
+
+**In a session with the owner:** the session asks at once. It ends the turn with the one question of the entry. It does not hold the question until the end of the run. A run with no owner in the chat continues as this section says.
 
 ### Undecided conventions get a default, not a guess
 

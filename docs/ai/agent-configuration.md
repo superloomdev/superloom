@@ -65,6 +65,7 @@ Rules:
 
 - **No code word:** infer the mode from the working project. When it is unclear, ask one line: "Use mode or dev mode?"
 - **A pasted Superloom plan prompt counts as `dev mode`.**
+- **`autonomous` after `dev mode`** means that the owner does not watch the session. The owner confirms in advance each action that the plan names exactly, also an action that destroys something. The session ends a turn for three things only. They are an escalation, an open decision of the owner, and a thing that only the owner can do. Without the word, the session asks one time before each action of the plan that destroys something. See [The autonomous word](../dev/planning.md#the-autonomous-word).
 - **`start` with no other project in the workspace** offers to create one ([Starting a New Project](../principles/adopting-superloom.md#starting-a-new-project)).
 - **The reply to a code word is at most six lines:** a bold tag cloud of two or three words per tag, then one line naming the current plan or phase and the next step. Nothing else.
 - **Repeated instructions.** When the owner restates rules the agent already holds, the agent replies "Already known.", shows the tag cloud, and adds "Next time, say start." (or "dev mode"). It does not re-explain the rules back.
@@ -248,4 +249,4 @@ Superloom gives the pattern, and recommends it for each project. Each project wr
 
 ## Autonomous Execution
 
-When plans execute unattended through a lower-tier LLM, the autonomous execution protocol in `docs/dev/autonomous-execution.md` is standing doctrine. It defines the authorization boundary (what the executor may do without asking), the convergence loop (run, fix, re-run until two consecutive clean passes), the escalation log (park and continue, never halt), the progress journal (resume from file, not from memory), and the registry ordering rules (delete before push, never `rerun --failed`). The protocol is binding for any plan chain that references it.
+When plans execute unattended through a lower-tier LLM, `docs/dev/autonomous-execution.md` defines the protocol. It covers authorization, the convergence loop, escalation, the progress journal and registry ordering. A session with the owner asks about an escalation at once. A run without the owner logs the escalation and continues independent work. The protocol is binding for any plan chain that references it.
