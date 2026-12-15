@@ -18,6 +18,7 @@ This document defines:
   - [Required Section in README](#required-section-in-readme)
   - [Template](#template)
   - [Examples](#examples)
+- [Generated Data and Its Sources](#generated-data-and-its-sources)
 - [Review Cadence](#review-cadence)
 - [Related Documents](#related-documents)
 
@@ -122,6 +123,24 @@ A data-list dependency (knowledge-set carve-out):
 A vendor SDK dependency (required-to-exist carve-out):
 
 > **`@aws-sdk/client-dynamodb` and `@aws-sdk/lib-dynamodb`.** This module is the DynamoDB wrapper. The AWS SDK is the only supported mechanism for communicating with DynamoDB; there is no alternative and no in-house implementation is possible.
+
+---
+
+## Generated Data and Its Sources
+
+Some modules ship a table that a script generates from an outside package. Examples are a list of countries, the lengths of phone numbers and the patterns of postal codes. The outside package is the source of the table. It is a development dependency, and it is not in the bundle of an application.
+
+| Rule | Reason |
+|---|---|
+| The source has one exact version in the manifest of the module | A range gives a different table on a different day. An exact version gives the same table to each person who generates it |
+| The exact version is the latest version of the source that is older than seven days | The table follows the standard of the world. A version of the last days can be a mistake that its author takes back |
+| The docs of the module name the source, the exact version and the steps of an update | A frozen version does not move by itself. The reader must see that it is frozen, and how it moves |
+| A test of the module runs the generator again and compares the result with the shipped table | A table that is not the output of its source is a defect |
+| A module that takes a list from a data pack names the pack in its docs | A change of the pack can change each module that depends on it |
+| When a data pack changes, the tests of each module that depends on it run in the same pipeline run | The modules that depend on the pack learn of the change at once, not at their own next change |
+| A scheduled check compares each exact version with the latest version of its source and opens an issue when they differ | Nobody remembers to look. The check looks each month |
+
+A move to a newer version is one change with its own proof. Move the exact version, generate the table again and read each changed row. Run the tests of the module and of each module that depends on it. Then publish. A changed row can break a consumer. That is accepted, because a table that is behind the world is wrong for each consumer.
 
 ---
 
