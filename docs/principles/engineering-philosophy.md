@@ -1,6 +1,6 @@
 # Engineering Philosophy
 
-Superloom is a set of engineering convictions expressed as an enforceable house style. The framework holds one position above all others: **a codebase should look like it was written by one careful person on one calm day**, regardless of how many people, machines, or years actually produced it. Every rule in this documentation serves that position.
+Superloom expresses its engineering principles as an enforceable house style. The first principle is consistency. **A codebase should look like one careful person wrote it on one calm day.** This applies regardless of the people, machines, or years involved. Every rule in this documentation supports that principle.
 
 This document states the convictions. The documents beside it turn each conviction into concrete, checkable rules, and the `languages/` layer turns those rules into exact syntax for each implementation language.
 
@@ -26,7 +26,7 @@ This document states the convictions. The documents beside it turn each convicti
 | **Consistency is the product** | Two files of the same kind are structurally identical, byte for byte where the rules reach |
 | **Modules own one responsibility** | Adding or removing a feature touches a known set of files in a known order |
 | **External code is always wrapped** | A third-party library is imported in exactly one place, behind an interface the project owns |
-| **The same logic runs anywhere** | Business code never knows its transport, host, or vendor; only thin adapters at the edge do |
+| **The same logic runs anywhere** | Business code does not know its transport, host, or vendor. Only thin adapters at the edge do |
 | **Structure is written for review** | Every file is organized so a human or an AI can scan it, orient in seconds, and spot what is wrong |
 
 Each conviction has a home document where its rules live in full: [Code Readability](code-readability.md), [Module Design](module-design.md), [Third-Party Libraries](third-party-libraries.md), [Server Architecture](server-architecture.md), and [File Archetypes](file-archetypes.md).
@@ -43,17 +43,17 @@ This conviction is what makes the framework durable under high-volume AI-assiste
 
 ### Before Inventing, Search
 
-When a module needs a name, a config key, a return shape, or a testing approach for a problem another module has already solved, it adopts that module's answer. Searching for the precedent is part of writing the module, not an optional courtesy.
+If another module has solved the same problem, adopt its answer. This applies to names, config keys, return shapes, and testing approaches. Searching for the precedent is a necessary part of module development.
 
 When the existing answer is wrong, it is changed everywhere at once, and the new answer is recorded in the conventions registry. A module never ships a second answer to a settled question. "The old one is wrong" is a reason to run a migration, not a license to diverge.
 
-Two answers to one question is a defect of the same severity as a broken test, because it is the mechanism by which a codebase stops looking like one careful person wrote it.
+Two answers to one question are as serious as a broken test. They make the codebase look inconsistent.
 
 ### Reserved Vocabulary
 
-When a widely-standardized term exists for a concept, the framework does not reuse that term for a different concept. The collision is permanent: every reader who already knows the standard meaning will misread the framework's usage, and every reader who learns the framework's usage first will misread the standard. The cost is paid by every future reader, not just the one who made the decision.
+If a concept has a widely standardized term, do not reuse the term for a different concept. The conflict is permanent. Readers who know its standard meaning misread the framework's use. Readers who learn the framework's meaning first misread the standard. Every future reader pays the cost, not only the person who chose the term.
 
-`scope` is the standing example. RFC 6749 defines it as an OAuth permission set carried in a token. A module that uses `scope` to mean a tenancy boundary or a namespace segment forces every reader to unlearn the standard meaning in this one context, then relearn it everywhere else. The framework reserves the word and uses `tenant_id` for the isolation boundary and `namespace` for a composite-key segment with no domain meaning.
+`scope` is the standing example. RFC 6749 defines it as an OAuth permission set carried in a token. If a module uses `scope` for a tenancy boundary or namespace segment, readers must set aside the standard meaning in that context. They must then restore the standard meaning elsewhere. The framework reserves that term. Use `tenant_id` for the isolation boundary. Use `namespace` for a composite-key segment with no domain meaning.
 
 ---
 
@@ -61,13 +61,13 @@ When a widely-standardized term exists for a concept, the framework does not reu
 
 The rule: **every module has one responsibility, states its dependencies explicitly, and communicates through a stable published contract.**
 
-The reason is replaceability. A module that owns one job, receives its dependencies by injection, and speaks through a fixed interface can be rewritten, mocked, or swapped without its consumers noticing. A module that reaches into globals, imports its own dependencies ad hoc, or exposes its internals cannot.
+The reason is replaceability. A replaceable module owns one job, receives dependencies by injection, and uses a fixed interface. You can rewrite, mock, or swap it without affecting consumers. A module that uses globals, imports dependencies ad hoc, or exposes its internals does not have this property.
 
 Three rules carry the conviction:
 
 - **Single responsibility.** A module does one job. Collections of unrelated utility functions ("kitchen sinks") are split until each piece has one reason to change.
 - **Dependency injection.** A module receives its dependencies through its loader at initialization. It does not construct them, locate them, or import sibling modules directly. See [Module Design](module-design.md).
-- **DRY through delegation.** Before writing a utility inline, check whether a foundation module already provides it. Application code carries business logic and integrations; reusable mechanics belong in helper modules, written once and tested once.
+- **DRY through delegation.** Before you write a utility inline, check if a foundation module provides it. Application code contains business logic and integrations. Write reusable mechanics once in helper modules. Test them there once.
 
 ---
 
@@ -85,7 +85,7 @@ The default is stronger than wrapping: **a new module ships with zero runtime de
 
 The rule: **business logic is written once and runs unchanged in every deployment target. Only the adapter at the edge changes.**
 
-In the current JavaScript implementation, the same services run behind Express in a Docker container and behind AWS Lambda handlers, with no branching inside business code. The pattern generalizes: any host, any transport, any vendor is an adapter concern.
+In JavaScript, the same services run behind Express in a Docker container and behind AWS Lambda handlers. Business code does not branch by host or transport. Adapters handle all hosts, transports, and vendors.
 
 Two supporting rules:
 
@@ -98,9 +98,9 @@ The architecture itself is language-independent. The interface, controller, serv
 
 ## Idempotency Guards Compare Fingerprints
 
-The rule: **when a guard's job is to detect "already done", its input is a fingerprint of the work, never a name the work happens to carry.**
+**If a guard detects "already done", give it a fingerprint of the work.** Never use the name of the work as this input.
 
-A guard keyed on a name cannot distinguish two states that need opposite outcomes: "already done, nothing to do" and "not done, and the name was reused". Both present the same name, so the guard picks one answer and is silently wrong about the other. The failure is asymmetric in the worst direction, because the guard's whole purpose is to skip work, so being wrong means skipping work that was needed while reporting success.
+A guard keyed on a name cannot distinguish "already done, nothing to do" from "not done, and the name was reused". These states need opposite outcomes. The guard sees the same name in both states. It gives one answer, so it is silently wrong in the other state. This guard exists to skip work. Its dangerous failure is to skip necessary work and report success.
 
 A fingerprint carries the information the name lacks. Comparing a content hash, a normalized payload digest, or a version vector separates the two states. The guard can then fail loudly on the third case it previously could not see: the name matches but the content does not.
 
@@ -137,11 +137,11 @@ The documentation has three layers, separated by how the content varies:
 
 | Layer | Location | Varies by | Audience |
 |---|---|---|---|
-| **Principles** | `docs/principles/` | Never; universal rules and their reasoning | Architects, evaluators, language extenders |
-| **Language implementations** | `docs/languages/[lang]/` | Per language; exact syntax, spacing, tooling | Developers writing code |
-| **AI-assisted development** | `docs/ai/` | Per tooling generation; agent config and workflow standards | Developers using AI agents, and the agents themselves |
+| **Principles** | `docs/principles/` | Never. Universal rules and their reasons | Architects, evaluators, language extenders |
+| **Language implementations** | `docs/languages/[lang]/` | Per language. Exact syntax, spacing, and tools | Developers writing code |
+| **AI-assisted development** | `docs/ai/` | Per generation of tools. Agent config and workflow standards | Developers using AI agents, and the agents themselves |
 
-A developer working in one language reads that language's layer and nothing else; each language document is complete on its own. The principles layer exists for decisions that outlive any single language, and it is the contract a new language implementation must answer. The extension procedure lives in [Extending to a Language](extending-to-a-language.md).
+A developer working in one language reads only its layer. Each language document is complete on its own. The principles layer records decisions that outlive any one language. A new language implementation must meet that contract. [Extending to a Language](extending-to-a-language.md) gives the procedure.
 
 ---
 

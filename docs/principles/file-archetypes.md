@@ -1,6 +1,6 @@
 # File Archetypes
 
-Every source file in a Superloom codebase belongs to a named **archetype**: a fixed file shape with a defined skeleton, section order, and set of responsibilities. Two files of the same archetype are structurally identical; only their domain content differs. This document defines the concept. Each language layer publishes the concrete skeleton for every archetype it uses.
+Every source file in a Superloom codebase belongs to a named **archetype**. An archetype defines a fixed skeleton, section order, and set of responsibilities. Two files of the same archetype have the same structure. Only their domain content differs. Each language layer publishes the concrete skeleton for every archetype it uses.
 
 ## On This Page
 
@@ -25,9 +25,9 @@ The archetype is not a template to start from and then diverge. It is a standing
 
 **For AI agents:** pattern repetition is what agents do best, and structural invention is where they fail. A codebase whose files declare their archetype gives an agent an exact target: generate a file of shape X with content Y. Review then becomes a conformance check rather than an open-ended reading.
 
-**For review:** structural deviation is a bug signal. When a file of a known archetype has a missing section, a reordered region, or a nonstandard banner, something went wrong in the change that produced it, and the deviation is visible before any logic is read.
+**For review:** structural deviation signals a defect. A missing section, a reordered region, or a nonstandard banner shows a problem with the change to a file of a known archetype. A reviewer can see the deviation before reading any logic.
 
-This is the single most transferable lesson from the framework's own history: audits that diffed files against their archetype skeleton caught real defects that rule checklists and automated linting both missed.
+The framework's own history shows the value of this check. Audits that compared files with their skeleton caught real defects that rule checklists and automated linting missed.
 
 ## The Universal Archetype Set
 
@@ -40,41 +40,41 @@ The specific archetypes vary by language, but every implementation covers these 
 | **Error catalog** | The module's frozen set of operational error definitions |
 | **Validators** | Input and configuration validation, co-located with the module |
 | **Parts** | Internal implementation units too large for the entry file |
-| **Test loader** | The only file that reads the environment; builds the test dependency container |
+| **Test loader** | The only file that reads the environment. It builds the test dependency container |
 | **Test suite** | The tests, organized one description block per function |
 | **Domain model** | An entity's data shapes, builders, validation, and domain errors |
 | **Controller** | A thin adapter between transport and business logic |
 | **Service** | Business logic and orchestration for one entity |
 
-A language layer may add archetypes (a store adapter, a framework extension) but may not blur two archetypes into one file: one file, one archetype, always.
+A language layer can add archetypes, such as a store adapter or a framework extension. Each file belongs to exactly one archetype.
 
 ## Skeletons Are the Standard
 
-Each archetype is defined by a **skeleton**: a complete annotated file showing every region, banner, and fixed element, with placeholders where domain content goes. The skeleton is the normative artifact. Prose rules explain the skeleton; they do not replace it.
+A **skeleton** defines each archetype. It is a complete annotated file that shows every region, banner, and fixed element. Placeholders show where the domain content goes. The skeleton is normative. Prose rules explain the skeleton. They do not replace it.
 
 Rules for skeletons:
 
 - **One skeleton per archetype per language**, kept in that language's documentation. There is exactly one authoritative copy.
 - **Skeletons are complete files**, not fragments. Every fixed element appears, including the elements that are easy to forget (step comments in the loader, unused-but-reserved interface slots, closing banners).
-- **Real modules defer to the skeleton.** When a passing, published module and the skeleton disagree, the disagreement is resolved deliberately and recorded; neither side silently wins.
+- **Real modules defer to the skeleton.** If a passing, published module differs from the skeleton, decide how to resolve the difference. Record the decision. Neither side wins without a decision.
 
 ## Conformance
 
 A file conforms to its archetype when an element-by-element comparison against the skeleton finds every fixed element present, in order, in standard form. Conformance checking is a first-class review activity:
 
 - **On creation:** a new file is generated from the skeleton, never from memory or from copying a sibling that may itself have drifted.
-- **On review:** structural review means opening the skeleton beside the file and walking the elements. Linting and keyword search do not substitute; they cannot see a missing step comment or a reordered region.
+- **On review:** compare the skeleton with the file element by element. Linting and keyword search do not replace the review. They do not detect a missing step comment or a reordered region.
 - **On standard change:** when a skeleton changes, the change ships with a sweep plan covering every existing file of that archetype.
 
 ## Adding an Archetype
 
-A new archetype is warranted when a genuinely new file role appears; it is not warranted for a variation of an existing role. Before adding one, confirm:
+A new file role can require a new archetype. A variation of an existing role does not. Before you add an archetype, confirm these points:
 
-1. The role recurs. One file is a file; a shape earns a name when the third instance appears.
+1. The role recurs. A single file does not define a role. Name the shape when the third instance appears.
 2. No existing archetype covers it with a minor, documented variation.
 3. The skeleton can be written completely, including its banners, fixed slots, and section order.
 
-The new skeleton lands in the language layer, the archetype is added to that language's catalog, and any generation workflow that produces files of the new shape embeds the skeleton.
+Put the new skeleton in the language layer. Add the archetype to that language's catalog. Each workflow that generates a file of the new archetype embeds the skeleton.
 
 ---
 

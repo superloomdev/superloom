@@ -75,7 +75,7 @@ Before you write, examine each item against `docs/principles/documentation-autho
 - [ ] **DRY:** search, and make sure that no other file owns this rule. If a file owns it, write a cross-reference.
 - [ ] **Compact:** use a table or a bullet where possible. One rule is one line.
 - [ ] **No preamble:** do not start with "This section explains" or a similar opening.
-- [ ] **Register:** use the human register for `docs/` and the agent register (Simplified Technical English) for agent files (Two Registers).
+- [ ] **Register:** use the agent register (Simplified Technical English) for `docs/` and for agent files. Use the human register for each `README.md` and for the website business pages (Two Registers).
 - [ ] **Pitfall shape:** a journal entry is Symptom, Cause, Lesson or Fix. Append it. Do not rewrite old entries.
 
 ## Step 4 - Write

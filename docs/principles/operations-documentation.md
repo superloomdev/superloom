@@ -106,7 +106,7 @@ my-project/
 
 **Rules:**
 - Top-level entries are always numbered directories: `00-domain/`, `01-dns/`, etc.
-- Numbers define both **setup sequence and dependency order**. A step is numbered after everything it depends on. DNS comes before SSL because ACM validation requires a live hosted zone; SSL comes before CDN because CloudFront requires a certificate.
+- Numbers define both **setup sequence and dependency order**. Number a step after all its dependencies. DNS comes before SSL because ACM validation requires a live hosted zone. SSL comes before CDN because CloudFront requires a certificate.
 - Vendor-agnostic directory names, vendor-prefixed file names.
 - Files are named `{vendor}-{service}-setup.md`. A bare `setup.md` with no prefix is not acceptable.
 - Multiple services in the same category each get their own file (e.g. `aws-dynamodb-setup.md`, `mongodb-atlas-setup.md`).
@@ -258,7 +258,7 @@ Every setup file follows this structure:
 ```
 
 **Rules:**
-- Start Prerequisites with a plain sentence. Describe what must be ready, not which folder number to complete first. Folder numbers change; concepts don't.
+- Start Prerequisites with a plain sentence. Describe what must be ready, not which folder number to complete first. Folder numbers change, but the prerequisites do not.
 - Use `## Notes` only when there is something genuinely non-obvious. Omit it entirely if there is nothing to say.
 - No `## Verification` section. Ops runbooks record configuration, not test scripts. If something needs confirming, note it inline within the step.
 - No `> Reference:` line. The reader can consult `docs/ops/` directly if they need background.

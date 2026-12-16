@@ -1,6 +1,6 @@
 # Project Management
 
-How a product built on the framework records what it is, what it does, and how it changes. This layer exists so that a product owner, a product manager, a new engineer, or an AI agent can understand a project in minutes and can maintain it without inventing structure. Everything here is language-agnostic and applies to any product repository.
+Product documentation records what the product is, what it does, and how it changes. A product owner, product manager, new engineer, or AI agent can understand the project in minutes. They can maintain its documentation without inventing a structure. These rules apply to any product repository and do not depend on a language.
 
 ## On This Page
 
@@ -20,7 +20,7 @@ How a product built on the framework records what it is, what it does, and how i
 
 Every product has exactly one management entry point: **`PROJECT.md` at the root of the product's main repository**. The main repository is the one that owns the domain - usually the server repository. Client repositories, SDK packages, and other satellites link to it from their `README.md` and never duplicate its content.
 
-`PROJECT.md` is the product owner's view. It answers, in order: what problem exists, what the solution is, who uses it, what applications and services compose it, what features exist and in what state, and how the system is shaped at the top level. It is not engineering documentation; it links to engineering documentation.
+`PROJECT.md` is the product owner's view. It gives the problem, solution, and users in that order. It then gives the applications and services, the features and their states, and the top-level architecture. It links to engineering documentation without duplicating it.
 
 Two companions are standard files with standard names, because tooling and readers expect them:
 
@@ -37,7 +37,7 @@ Fixed section order. A section that does not apply is kept with the line "Not ap
 1. **Identity.** Product name, one-line description, the problem in two or three sentences, the solution in two or three sentences. A reader who stops here still knows what the product is.
 2. **Actors.** Who touches the system, one row per actor: role, what they want, which application serves them.
 3. **Applications.** One row per application: name, audience, purpose, status. For a super-app, every shape is a row, and the launcher is a row. This table is the definition of the product surface.
-4. **Services.** One row per deployable server: name, entities it owns, transport. A product with one server has one row. A product composed of several connected servers lists each; the table is what makes a multi-server product legible.
+4. **Services.** Give one row per deployable server: name, owned entities, and transport. A product with one server has one row. For several connected servers, list each server. This table makes a multi-server product legible.
 5. **Common thread.** One short paragraph stating what binds the applications into one product: shared account, shared tenancy, shared data, shared pass, whatever the binding is. A super-app without a stated common thread is a bundle, not a product.
 6. **Scale assumptions.** The numbers the architecture is designed against: tenants, daily active users, peak concurrent operations, data volume, retention. Numbers may be illustrative but must be internally consistent and labeled as assumptions. They exist because architecture choices are otherwise unjustifiable - a queue, a cache, or a read replica is only explainable against a number.
 7. **Architecture overview.** The map of the territory: layers, stores, service boundaries, and the system invariants that must not be violated. Describe boundaries and responsibilities, not file trees. Link to deeper documentation for everything below the top level.
@@ -67,23 +67,23 @@ Rules:
 - **IDs are permanent.** Never reused, never renumbered. A retired feature keeps its ID forever
 - **Status vocabulary is closed:** `proposed`, `approved`, `building`, `shipped`, `retired`. Nothing else
 - **Retired features record an outcome:** `succeeded` (served its purpose, superseded or sunset), `failed` (did not achieve its goal), each with a one-line reason. This is how the ledger answers which features worked and which did not - retirement without a recorded outcome loses the only knowledge retirement produces
-- **Every feature names at least one application, one entity, and one module.** An entry that names none of these is a wish, and wishes do not enter the ledger; they stay in planning
-- **`proposed` rows are cheap and welcome.** The ledger is also the intake for what needs to be added; a product manager reads the `proposed` rows as the backlog summary
+- **Every feature names at least one application, one entity, and one module.** An entry that names none of them is a wish. Keep wishes in planning, not in the ledger
+- **`proposed` rows are cheap and welcome.** Use the ledger to record what needs to be added. The product manager reads the `proposed` rows as the backlog summary
 
 ## The Changelog
 
-`CHANGELOG.md` in the main repository, following the Keep a Changelog convention, because it is the most widely adopted open-source format and both humans and tools parse it:
+Put `CHANGELOG.md` in the main repository. Follow Keep a Changelog, the most widely adopted open-source format. People and tools can both parse it:
 
 - One `## [version] - date` section per release, newest first, with an `## [Unreleased]` section on top
 - Entries grouped under `### Added`, `### Changed`, `### Fixed`, `### Removed`, `### Deprecated`, `### Security`
 - Entries cite feature IDs where a feature is involved: `Added booking hold countdown (F-012)`
 - Versions follow Semantic Versioning as applied to the product's public surface
 
-The product changelog records product-level change. Module and package changelogs are a separate concern with their own conventions under the language documentation; the product changelog links to them rather than absorbing them.
+The product changelog records product-level change. Module and package changelogs follow their own conventions in the language documentation. Link to them from the product changelog instead of including their contents.
 
 ## The Decision Log
 
-Major decisions - the ones a future maintainer would otherwise re-litigate - get a short dated record: context in one or two sentences, the decision, the reason, and what was rejected. Keep them as a table or short list inside `PROJECT.md` until they outgrow it, then move to one file per decision under `docs/decisions/` with the table remaining as an index.
+Give each major decision a short dated record so future maintainers do not need to decide it again. Give the context in one or two sentences. Record the decision, the reason, and the rejected options. Keep a table or short list in `PROJECT.md`. If it becomes too large, move each decision to its own file under `docs/decisions/`. Keep the table as an index.
 
 A decision belongs in the log when reversing it would be expensive or when the reasoning would be invisible from the code. Store choices, service boundaries, protocol choices, and buy-versus-build calls qualify. Formatting preferences do not.
 
@@ -106,28 +106,28 @@ The rule that makes this work: **a change that alters the product surface is inc
 
 `PROJECT.md` targets 300 lines with a hard ceiling of 400. At the ceiling, overflow in this order:
 
-1. Feature ledger moves to `FEATURES.md`; `PROJECT.md` keeps a five-line summary (counts by status) and the link
-2. Architecture overview moves to `ARCHITECTURE.md`; `PROJECT.md` keeps the invariants and the link
-3. Decision log moves to `docs/decisions/`; `PROJECT.md` keeps the index table
+1. Move the feature ledger to `FEATURES.md`. Keep a five-line summary (counts by status) and the link in `PROJECT.md`
+2. Move the architecture overview to `ARCHITECTURE.md`. Keep the invariants and the link in `PROJECT.md`
+3. Move the decision log to `docs/decisions/`. Keep the index table in `PROJECT.md`
 
 Identity, actors, applications, services, common thread, and scale assumptions never move out. If those alone breach the budget, the product description is bloated, not the format.
 
 ## Multi-Repo Products
 
-The main repository owns `PROJECT.md`. Every satellite repository's `README.md` carries a line identifying which product it belongs to and linking to the main repository's `PROJECT.md`. Satellites never carry their own feature ledgers or product changelogs; they carry only their own package-level changelogs where the language conventions require them.
+The main repository owns `PROJECT.md`. Each satellite repository's `README.md` identifies its product and links to the main repository's `PROJECT.md`. Satellites do not have feature ledgers or product changelogs. They only have package changelogs where the language conventions require them.
 
 The applications table in `PROJECT.md` names the repository each application lives in, so the file is also the map of the product's repositories.
 
 ## Provenance Neutrality
 
-Product documentation never names other projects, clients, or products that informed its design - neither predecessors, nor inspirations, nor prior work the team has access to. This holds for `PROJECT.md`, feature descriptions, code comments, sample data, and naming inside the product. Domain vocabulary is chosen fresh for the product at hand.
+Do not name other projects, clients, or products that informed the design. This includes predecessors, inspirations, and prior work the team can access. The rule applies to `PROJECT.md`, feature descriptions, code comments, sample data, and names inside the product. Choose domain vocabulary for the current product.
 
-The reasons: prior work may be owned by or associated with other parties who never agreed to be referenced; and a product defined by reference to another product is illegible to anyone who does not know the referent. Knowledge transfers; names do not.
+Other parties can own prior work or be associated with it without having agreed to a reference. A product described through another product is also unclear to readers who do not know the other product. Transfer knowledge, not names.
 
 ## Why These Formats
 
 Chosen for three properties simultaneously:
 
-- **Open-source native.** `CHANGELOG.md` with Keep a Changelog, SemVer, and a root-level project file are conventions readers and tools already know. Nothing here requires proprietary tooling; everything is plain Markdown in the repository, versioned with the code it describes
-- **AI-executable.** Fixed section orders, closed status vocabularies, stable IDs, and defined update triggers mean an agent can create, update, and audit these documents without judgment calls about structure. Judgment is spent on content
-- **Human-sufficient.** A product owner reads `PROJECT.md` top to bottom and knows the product; a product manager reads the ledger's `proposed` and `retired` rows and knows the backlog and the lessons; an engineer reads the architecture overview and knows the boundaries. Each audience has one place to look
+- **Open-source native.** Readers and tools already know `CHANGELOG.md` with Keep a Changelog, SemVer, and a root-level project file. No proprietary tools are necessary. Plain Markdown in the repository is versioned with the code it describes
+- **AI-executable.** Fixed section orders, closed status vocabularies, stable IDs, and defined update triggers specify the structure. An agent can create, update, and audit the documents. It uses judgment for the content, not the structure
+- **Human-sufficient.** The product owner reads `PROJECT.md` to understand the product. The product manager reads the ledger's `proposed` and `retired` rows for the backlog and lessons. An engineer reads the architecture overview for the boundaries. Each audience has one place to look

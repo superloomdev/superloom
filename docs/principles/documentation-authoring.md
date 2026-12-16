@@ -1,6 +1,6 @@
 # Documentation Authoring
 
-This is the contract for writing and maintaining Superloom documentation itself: the voice, the prose mechanics, the placement rules, and the rituals that keep eighty documents coherent over years of change. Every file under `docs/`, every module README, every agent-facing file, and every workflow follows it. It applies to prose inside source files (comments, error messages) as much as to standalone documents.
+This contract sets the voice, prose mechanics, placement rules, and maintenance procedures for Superloom documentation. They keep eighty documents coherent over years of change. Every file under `docs/`, every module README, every agent-facing file, and every workflow follows this contract. It also applies to prose in source files, such as comments and error messages.
 
 ## On This Page
 
@@ -24,7 +24,7 @@ This is the contract for writing and maintaining Superloom documentation itself:
 
 The documentation speaks as a senior practitioner dictating house style: declarative, specific, calm. It states positions and stands behind them with reasons. It does not hedge, does not sell, and does not apologize for being opinionated.
 
-- **Prescriptive over prohibitive.** State what to do. Negative lists ("do not do X, Y, Z") are unbounded; positive rules are finite and checkable. One short "common mistake" callout is acceptable when a specific error genuinely recurs.
+- **Prescriptive over prohibitive.** State what to do. Negative lists ("do not do X, Y, Z") are unbounded. Positive rules are finite and checkable. If a specific error recurs, one short "common mistake" callout is acceptable.
 - **Third person for reference prose.** Describe the module, the rule, the system, not the reader. "The loader validates configuration at initialization", not "you should validate your configuration". A bare imperative is reserved for genuine command steps in a procedure.
 - **Confidence with mechanism.** Every strong claim carries its reasoning in the same breath. A claim without an adjacent mechanism is marketing, and marketing is out of scope.
 - **Generic over specific.** Framework rules use placeholders (`[module]`, `[entity]`, `[lang]`), never real module or project names. Specific examples belong in the specific module's own documentation.
@@ -49,26 +49,28 @@ The agent register applies the writing rules of ASD-STE100, the controlled langu
 | Short sentences | An instruction has 20 words or fewer. A descriptive sentence has 25 words or fewer. A code name, a path, or a number with its unit counts as one word |
 | One instruction per sentence | Two actions share a sentence only when they happen at the same time |
 | Condition first | "If the build fails, stop the run." Never the command first and the condition after it |
-| Imperative and active | Instructions use the imperative; descriptions use the active voice and the simple present tense |
+| Imperative and active | Instructions use the imperative. Descriptions use the active voice and the simple present tense |
 | No omitted words | Keep the subject, the verb and the articles. No contractions. No semicolons: split the sentence |
 | One word, one meaning | The same technical name every time. A noun cluster has three words or fewer |
 | Structure over paragraphs | Numbered steps, tables and vertical lists. A paragraph has one topic and six sentences or fewer |
 
 Superloom applies the STE writing rules, not the STE dictionary. The one-term-per-concept rule and the banned vocabulary list below take the dictionary's place.
 
-The reason: an agent reads its files at the start of every session, so each extra word costs on every run, and an ambiguous sentence produces a confident wrong action. Short, regular sentences have one reading. People read the human-register files, where a full explanation is worth its length.
+An agent reads its files at the start of each session. Each extra word costs on every run. An ambiguous sentence can cause the agent to act incorrectly with confidence. Short, regular sentences have one reading. Human-register files are for people, for whom a full explanation is worth its length.
 
-Example. Human register: "A sidekick never ends a handoff to save context where the tool summarizes a full context automatically." Agent register: "Do not end a handoff to save context. The tool summarizes a full context automatically."
+**Human register example:** "A sidekick never ends a handoff to save context where the tool summarizes a full context automatically."
+
+**Agent register example:** "Do not end a handoff to save context. The tool summarizes a full context automatically."
 
 ## The Rule, Reason, Example Pattern
 
 Every normative section follows the same internal order:
 
 1. **The rule**, in one or two sentences, stated so a reader could enforce it without reading further.
-2. **The reason**, in one short paragraph. Rules without recorded reasons get relitigated forever; the reason is what makes the rule durable.
+2. **The reason**, in one short paragraph. If the document has no reason for a rule, readers question it again. The reason makes the rule durable.
 3. **The example**, only when the rule cannot be fully understood from text, and then minimal and real.
 
-This order is deliberate. A returning reader retrieves the rule instantly; a first-time reader continues into the reason; nobody wades through motivation to find the instruction.
+A returning reader can find the rule at once. A first-time reader can continue to the reason. Neither reader must read the motivation to find the instruction.
 
 ## Prose Mechanics
 
@@ -77,12 +79,12 @@ This order is deliberate. A returning reader retrieves the rule instantly; a fir
 - **No em dashes.** Not in any file, of any format. Use a comma, a period, or a plain hyphen surrounded by spaces where a break is genuinely needed. Restructure the sentence only when it reads better restructured.
 - **American English.** `initialize`, `behavior`, `license`, `organization`, in prose and code alike.
 - **Table cells do not end with periods.** Cells are fragments, not sentences.
-- **Tables and lists over paragraphs for rules.** Prose is for reasoning; structure is for rules. One rule, one line, where possible.
+- **Tables and lists over paragraphs for rules.** Give reasons in prose. Give rules in tables or lists. Use one line per rule where possible.
 - **No preamble.** Delete "this section explains", "it is important to note", and every equivalent. Start with the content.
 - **No emoji, no exclamation marks, no rhetorical questions** in reference material.
-- **Placeholders in prose use square brackets** (`[module]`, `[entity]`). Angle-bracket placeholders outside backticks break the site build's HTML parsing; curly braces collide with template syntax. In fenced template blocks, uppercase angle-bracket placeholders (`<PACKAGE_NAME>`) are the convention, with the block language set to plain text.
+- **Placeholders in prose use square brackets** (`[module]`, `[entity]`). Angle brackets outside backticks break HTML parsing in the site build. Curly braces collide with template syntax. In fenced template blocks, use uppercase angle-bracket placeholders (`<PACKAGE_NAME>`). Set the block language to plain text.
 - **Code blocks contain only real comments.** Instructional labels ("correct", "wrong") live in the prose above the block, never inside it as fake comments.
-- **One term per concept.** The documentation says loader, config, returns, required. It does not rotate synonyms for variety; variety in terminology is ambiguity.
+- **One term per concept.** Use loader, config, returns, and required. Do not vary the terms for variety. Different terms make the meaning ambiguous.
 
 ## Banned Vocabulary
 
@@ -106,7 +108,7 @@ Every piece of knowledge has exactly one canonical home. When new knowledge arri
 | Project-specific runbook step | The project's own `ops/` directory |
 | A failure that was diagnosed and fixed | The pitfall journal beside the domain it belongs to |
 
-If a piece of knowledge spans categories, split it: each piece goes to its home and the others cross-reference. If the right home is genuinely unclear, stop and decide deliberately; a rule filed in the wrong place is a rule nobody finds.
+If a piece of knowledge spans categories, split it. Put each part in its canonical home and cross-reference it from the other documents. If the correct home is unclear, stop to make a deliberate decision. Readers cannot find a misplaced rule.
 
 ## The Three-Layer Structure
 
@@ -116,7 +118,7 @@ The documentation is organized in three layers, and the layering carries mainten
 - **`languages/[lang]/`** holds one language's complete, self-sufficient implementation of the principles. Each document opens by naming the principle it implements. A developer in that language never needs the principles layer for daily work.
 - **`ai/`** holds the standards for AI-assisted development: agent configuration, workflow authoring, model tiering.
 
-**Extending a language never edits a principles file** beyond adding one row to its implementations table. This is the property that keeps the core stable while the ecosystem grows; the full procedure is in [Extending to a Language](extending-to-a-language.md).
+**Extending a language never edits a principles file** beyond adding one row to its implementations table. This keeps the core stable as the ecosystem grows. See [Extending to a Language](extending-to-a-language.md) for the full procedure.
 
 When language treatments of one concept are structurally similar, the principles document may show short parallel fragments in tabbed code groups. When they differ structurally, each language document handles the concept its own way, and the principles document stays at the concept level. Never force parallel structure where the languages genuinely diverge.
 
@@ -126,11 +128,15 @@ Some files are **compiled from** the documentation rather than authored directly
 
 > **Never edit a derived artifact directly. Change the source document, then recompile.**
 
-Editing a derived file creates two versions of the truth, and the divergence surfaces as an agent confidently following a rule the documentation no longer states. The compile and verification workflows exist to make the correct path cheaper than the shortcut. The full mechanism is in [`ai/agent-configuration.md`](../ai/agent-configuration.md) and [`ai/workflow-authoring.md`](../ai/workflow-authoring.md).
+Editing a derived file creates two versions of the truth. An agent can confidently follow a rule the documentation no longer states. The compile and verification workflows make the correct path cheaper than the shortcut. See [`ai/agent-configuration.md`](../ai/agent-configuration.md) and [`ai/workflow-authoring.md`](../ai/workflow-authoring.md) for the full mechanism.
 
-**The dependency is one-way.** Workflows are compiled from and reference documentation; documentation never references a workflow. A rule stated in a document is complete on its own - it never defers its authority, its enforcement, or any of its steps to a workflow. Workflows are renamed, renumbered, and retired freely; a document that points at one inherits that churn as dead references. The `ai/` layer is the single exception: it documents the workflow system itself as subject matter.
+**The dependency is one-way.** Workflows are compiled from documentation and refer to it. Documentation does not refer to workflows. A rule in a document is complete on its own. It does not defer authority, enforcement, or any step to a workflow. Workflows can change names or numbers, or be retired. References to them in documents can break.
 
-**Documentation never references plans.** Plans (`__dev__/plans/`) are ephemeral working artifacts outside every repository; plan numbers mean nothing to a reader of the documentation and go stale the moment a plan is archived. A document never cites a plan number, tracks work "per plan NNNN", or keeps a planned-module roster - catalogs list shipped modules used as reference examples, nothing else. When a plan produces a durable decision, the decision itself is written into the documentation with its reasoning, standing on its own without the plan as provenance. The single exception mirrors the workflow rule: the document that defines the planning system itself may describe `__dev__/plans/` as subject matter, and placement tables may name it as the home for open questions - but never a specific plan.
+The `ai/` layer is the only exception because it documents the workflow system itself.
+
+**Documentation never references plans.** Plans (`__dev__/plans/`) are temporary working files outside every repository. Plan numbers mean nothing to a reader and go stale when the plan is archived. Never cite a plan number, track work "per plan NNNN", or keep a roster of planned modules in a document. Catalogs list only shipped modules used as examples. If a plan produces a durable decision, document the decision and its reason. It must stand on its own without the plan as provenance.
+
+The planning system document can describe `__dev__/plans/` as its subject. Placement tables can name it as the home for open questions. Neither can name a specific plan.
 
 ## Cross-Reference Integrity
 
@@ -138,14 +144,14 @@ Whenever a rule is added, moved, renamed, or reworded:
 
 1. Search all repositories for the old terminology and update every reference in the same change.
 2. Recompile derived artifacts (agent files, embedded workflow blocks).
-3. Align any code comments that quote the rule; a quoted rule matches its source verbatim.
-4. Keep published heading anchors stable; external references rely on them. Renaming a published heading requires sweeping its inbound links.
+3. Align any code comments that quote the rule. A quoted rule matches its source verbatim.
+4. Keep published heading anchors stable because external references rely on them. If you rename a published heading, check all inbound links.
 
 ### Anchor Targets Use the Site Form
 
 Anchor targets in markdown links (the `#anchor` fragment of a `[text](path)` link) are written in the **site's generated form**, not GitHub's. The two slugifiers disagree on punctuation, and the site is the surface the public reads. Obtain anchors from the built HTML (`website/DIST/**/*.html`) or the audit script (`website/scripts/anchor-audit.py`), never from GitHub's "copy link to heading" button, which yields the GitHub form.
 
-VitePress does not validate heading fragments. `ignoreDeadLinks: []` being strict is not evidence that anchors are sound; it checks that linked files exist, not that the `#fragment` resolves. The anchor audit gate catches what the build cannot.
+VitePress does not validate heading fragments. A strict `ignoreDeadLinks: []` setting checks that linked files exist. It does not prove that the `#fragment` resolves. The anchor audit gate checks fragments that the build does not validate.
 
 ### On This Page Blocks Are Generated
 
@@ -157,14 +163,14 @@ Documentation is read on every contributor's machine and rendered on the public 
 
 - **Never write an absolute local path** - anything rooted at `/Users/...`, `/home/...`, `C:\...`, or a specific machine or user name. These are release-blocking defects: they break on every other machine and leak the author's environment.
 - **Use repository-relative paths** for anything inside a repo (`docs/languages/js/index.md`, `src/helper-modules-core/...`), and **home-relative paths** (`~/.npmrc`, `~/.ssh/config`) or documented environment variables (`%USERPROFILE%`) for user-specific locations that are genuinely portable.
-- **Links between documents are relative**; external sites and package pages use full `https://` URLs.
+- **Links between documents are relative.** Use full `https://` URLs for external sites and package pages.
 - Generated build artifacts that embed absolute paths (for example a rendering tool's cache) are never committed - they belong in `.gitignore`.
 
 ## Pitfall Journals
 
-Failures that were diagnosed and fixed are recorded in **pitfall journals**: append-only files of Symptom, Cause, Lesson entries, kept beside the domain they belong to (one journal per documentation folder that needs one).
+Record diagnosed and fixed failures in **pitfall journals**. A journal is an append-only file with Symptom, Cause, and Lesson entries. Keep it beside the documents for its domain. Use one journal per documentation folder that needs one.
 
-- Journals hold the negatives; rule documents hold only positive rules. When a failure teaches a durable rule, the rule goes to its canonical document and the story stays in the journal.
+- Journals hold failures. Rule documents hold only positive rules. If a failure teaches a durable rule, put the rule in its canonical document. Keep the story in the journal.
 - A new failure mode is journaled **before** it is fixed. The entry is cheapest to write while the diagnosis is fresh, and the discipline is what makes the same lesson never need re-learning.
 - Journal entries are never rewritten for style. They are evidence, not literature.
 

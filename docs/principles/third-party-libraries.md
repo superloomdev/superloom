@@ -1,6 +1,6 @@
 # Third-Party Library Policy
 
-The project's default position is **self-contained code**. Every npm dependency is a long-term liability: supply-chain risk, version churn, license drift, abandoned maintainership, and divergence between what the library does and what we actually need. Most "utility" libraries can and should be replaced by a few lines of in-house code that lives next to the calling site and is reviewed under the same standards as the rest of the codebase.
+The project's default is **self-contained code**. Each npm dependency introduces long-term risks: supply-chain compromise, version churn, license drift, or abandoned maintenance. Its behavior can also diverge from our needs. For most utility libraries, write a few lines of in-house code instead. Put the code next to the caller. Review it under the same standards as other code.
 
 This document defines:
 
@@ -27,9 +27,9 @@ This document defines:
 
 > **A new helper module should ship with zero npm `dependencies` unless every criterion in the next section is satisfied.**
 
-For most utility-shaped problems (string manipulation, date math, basic crypto wrappers, simple parsers), the right answer is to write 20-50 lines of in-house code, place it in a `parts/` file or a Class A core helper, and own it.
+For most utility problems, write 20-50 lines of in-house code. Examples are string manipulation, date math, basic crypto wrappers, and simple parsers. Put the code in a `parts/` file or a Class A core helper. Take responsibility for it.
 
-This default is not a frugality posture. It is a correctness and longevity posture. Code we wrote, we can read; code we wrote, we can debug at 2am; code we wrote, no supply-chain attacker can replace under our feet.
+This default is about correctness and longevity, not cost. We can read the code we wrote. We can debug it at 2am. No supply-chain attacker can replace it through a dependency.
 
 When in doubt, **fall back to self-contained**. It is always safe to *add* a dependency later if real evidence accumulates that we cannot maintain the in-house version. It is much harder to *remove* a dependency once it has spread.
 
@@ -41,9 +41,9 @@ A third-party dependency is acceptable **only** when **all** of the following ar
 
 | Criterion | Why it matters |
 |---|---|
-| **The surface is specialized, not generic.** The library encodes domain knowledge we would otherwise have to re-derive (an RFC grammar, a public-suffix list, a cryptographic primitive, a vendor SDK contract). Generic utility functions (`isEmpty`, `flatten`, `debounce`) do not qualify | Specialized knowledge ages well in a maintained library; we age badly tracking it |
+| **The surface is specialized, not generic.** The library encodes domain knowledge we would otherwise have to derive again. Examples are an RFC grammar, a public-suffix list, a cryptographic primitive, or a vendor SDK contract. Generic utility functions (`isEmpty`, `flatten`, `debounce`) do not qualify | A maintained library keeps specialized knowledge current. Tracking that knowledge ourselves is costly |
 | **The library has zero runtime dependencies.** Indirect deps multiply supply-chain surface area and version-conflict pain | Each transitive dep is a separately-trusted party |
-| **The library is the de-facto standard for its problem.** Measured by weekly npm downloads in the top 1% for its category, broad reverse-dependent count (1000+ packages), and presence as a transitive dep of major frameworks | A library used by Express, Fastify, Koa, and Hono simultaneously has been battle-tested by every Node ecosystem actor; a niche library has not |
+| **The library is the de-facto standard for its problem.** Check weekly npm downloads in the top 1% for its category. Check for broad reverse dependence (1000+ packages) and use as a transitive dependency of major frameworks | A library that Express, Fastify, Koa, and Hono all use has wide practical exposure in the Node ecosystem. A niche library does not |
 | **The maintainer is a recognized org with multiple active maintainers**, not a single hobbyist account | Solo-maintained packages are the canonical supply-chain attack vector (cf. `event-stream`, `colors.js`, `node-ipc`) |
 | **The license is MIT, ISC, BSD-2/3, or Apache-2.0**, with no copyleft (GPL family) reach | License compatibility with downstream commercial use |
 | **The bundle size is small** (typically under 10 KB minified) | Cold-start cost on AWS Lambda, build-time cost on the client |
@@ -59,10 +59,10 @@ Even within an accepted third-party dependency, the `import` is confined to spec
 | Layer | Allowed to import third-party code directly? |
 |---|---|
 | **Helper module wrappers** (`parts/*.js` inside any helper module) | **Yes** - this is the only layer where a third-party `import` belongs. The whole reason the library exists in this codebase is to be wrapped here |
-| **Helper module loaders / validators / config / errors** | No - these files compose the wrapper; they must not reach around it |
+| **Helper module loaders / validators / config / errors** | No. These files compose the wrapper. They do not bypass it |
 | **Adapter packages** (e.g. `js-server-helper-http-gateway-adapter-aws-apigateway`) | **Yes**, but only for the runtime SDK the adapter targets (e.g. AWS SDK for the AWS adapter, `express` for the Express adapter). Not for cross-cutting utilities |
 | **Application service / controller / model layers** | No - application code consumes wrappers via `Lib.*`, never imports a third-party package directly |
-| **Test fixtures** (`_test/**/*.js`) | No, with rare exception. Tests should reflect production import patterns; if a test needs functionality, the production wrapper should expose it |
+| **Test fixtures** (`_test/**/*.js`) | No, with rare exceptions. Tests should reflect production import patterns. If a test needs functionality, the production wrapper should expose it |
 
 ---
 
@@ -70,7 +70,7 @@ Even within an accepted third-party dependency, the `import` is confined to spec
 
 **Every helper module that declares a runtime `dependency` in its `package.json` must document that dependency in its `README.md`.**
 
-This rule exists because the decision to use a third-party library is not obvious from reading `package.json`. The README is the first file a new developer or reviewer reads. It must make the dependency visible, justify it, and explain what security concerns it addresses, so the decision does not have to be re-litigated from scratch every time someone sees the dependency.
+The reason to use a third-party library is not obvious from `package.json`. The README is the first file a new developer or reviewer reads. It must identify the dependency, give the reason for it, and state which security concerns it addresses. Then readers do not need to revisit the entire decision.
 
 This applies equally to all dependency categories:
 
@@ -81,7 +81,7 @@ This applies equally to all dependency categories:
 
 ### Required Section in README
 
-Every module README that has at least one runtime dependency must contain a **"Third-Party Dependencies"** section, placed **after the configuration reference and before the unit tests section**.
+If a module has at least one runtime dependency, its README must have a **"Third-Party Dependencies"** section. Place it **after the configuration reference and before the unit tests section**.
 
 The section must cover each dependency listed in the module's `package.json` `dependencies` field (not `devDependencies`, not `peerDependencies`). For each dependency, document:
 
@@ -114,15 +114,15 @@ exist at all.]
 
 A cookie codec dependency (security-driven carve-out):
 
-> **`cookie` (jshttp).** Used for RFC 6265-compliant cookie string serialization (`stringifySetCookie`) and request header parsing (`parseCookie`). In-house code is not used because cookie handling contains several non-obvious security pitfalls: attribute injection via unencoded values, prototype pollution via hostile `__proto__=...` Cookie headers (CVE-2024-47764 class), and percent-decode crashes on malformed sequences. The library encapsulates 13 years of fixes to these pitfalls and tracks ongoing RFC 6265bis grammar revisions. The SameSite=None browser-quirk detection is handled in-house in `parts/cookies.js` because it is a product decision based on a historical browser bug list, not part of any RFC.
+> **`cookie` (jshttp).** The library provides RFC 6265-compliant cookie string serialization (`stringifySetCookie`) and request header parsing (`parseCookie`). Cookie handling has security risks that make in-house code unsuitable. These include attribute injection via unencoded values, prototype pollution via hostile `__proto__=...` Cookie headers (CVE-2024-47764 class), and percent-decode crashes on malformed sequences. The library includes 13 years of fixes to these problems. It tracks RFC 6265bis grammar revisions. In-house code in `parts/cookies.js` handles SameSite=None browser-quirk detection. It is a product decision based on past browser bugs, not part of an RFC.
 
 A data-list dependency (knowledge-set carve-out):
 
-> **`tldts`.** Used to split a hostname into its registrable domain and public suffix via the Mozilla Public Suffix List. In-house code is not used because the Public Suffix List has thousands of entries, changes monthly with new ccTLDs and private suffixes, and cannot be approximated by any programmatic rule (there is no algorithm that determines `.co.uk` is a public suffix without the list).
+> **`tldts`.** The library uses the Mozilla Public Suffix List to split a hostname into its registrable domain and public suffix. The list has thousands of entries. It changes monthly with new ccTLDs and private suffixes. An in-house rule cannot approximate the list. No algorithm can determine that `.co.uk` is a public suffix without the list.
 
 A vendor SDK dependency (required-to-exist carve-out):
 
-> **`@aws-sdk/client-dynamodb` and `@aws-sdk/lib-dynamodb`.** This module is the DynamoDB wrapper. The AWS SDK is the only supported mechanism for communicating with DynamoDB; there is no alternative and no in-house implementation is possible.
+> **`@aws-sdk/client-dynamodb` and `@aws-sdk/lib-dynamodb`.** This module is the DynamoDB wrapper. The AWS SDK is the only supported mechanism for communicating with DynamoDB. No alternative is available and an in-house implementation is not possible.
 
 ---
 
@@ -150,14 +150,14 @@ Every accepted dependency is re-evaluated under two triggers:
 
 1. **Every new helper module.** When a new module's `package.json` declares a runtime `dependency`, the PR must include a "Third-Party Dependencies" section in that module's README as described above. Any dependency not matching a prior category must additionally justify against the eight criteria in this document.
 
-2. **Annually.** Once per calendar year, each dependency across all modules is re-checked: is the library still maintained, has a CVE been disclosed, has a better alternative emerged, has the in-house cost-of-reimplementation changed (e.g., Node added a native API that subsumes the library).
+2. **Annually.** Once per calendar year, check every dependency across all modules. Check maintenance status, disclosed CVEs, better alternatives, and the cost of replacing it with in-house code. For example, Node might add a native API that replaces the library.
 
-A dependency can be *removed* (replaced with in-house code) at any time if the trade-off has shifted. New ones are added through the README documentation requirement - no central registry is needed; the READMEs are the inventory.
+If the trade-off changes, a dependency can be *removed* at any time and replaced with in-house code. To add a dependency, follow the README documentation requirement. The READMEs are the inventory, so no central registry is necessary.
 
 ---
 
 ## Related Documents
 
-- [Architectural Philosophy](../languages/js/project-structure.md) - "All external libraries wrapped" is one of the four coding-practice rules; this document is the detailed implementation of that rule
+- [Architectural Philosophy](../languages/js/project-structure.md) - "All external libraries wrapped" is one of the four coding-practice rules. This document gives its implementation details
 - [Error Handling](error-handling.md) - third-party libraries that throw exceptions are normalized at the wrapper boundary into the framework's error envelope
 - [Module Categorization](../languages/js/module-classes.md) - which module classes are allowed to declare runtime dependencies

@@ -1,6 +1,6 @@
 # Error Handling
 
-Error handling in this framework is a design contract, not a defensive habit. Every error belongs to one of three categories, each category has exactly one delivery mechanism, and every public operation reports failure in the same envelope shape. A consumer who has handled one module's errors has handled them all. This document states the contract; the language layers fix the exact shapes and syntax.
+Error handling is a design contract, not a defensive habit. Every error belongs to one of three categories. Each category has exactly one delivery mechanism. Every public operation reports failure in the same envelope shape. A consumer can handle errors from all modules in the same way. The language layers specify the exact shapes and syntax for this contract.
 
 ## On This Page
 
@@ -25,12 +25,12 @@ The category decides everything downstream: how the error travels, who handles i
 
 ## The Throw versus Return Boundary
 
-The rule: **operational errors are returned; programmer errors are thrown.** The line between them is bright:
+**Return operational errors. Throw programmer errors.** Use this distinction:
 
 - If a correctly built system could hit the failure in production, it is operational. The caller must be able to handle it in normal control flow, so it arrives as data.
-- If the failure means the system was assembled wrong, it is a programmer error. There is nothing meaningful a caller can do at runtime; the right outcome is an immediate, loud stop during development, ideally at initialization before any traffic flows.
+- If the failure comes from incorrect system assembly, it is a programmer error. The caller cannot correct it at runtime. Stop immediately and make the failure visible during development, ideally at initialization before any traffic flows.
 
-This split is why module loaders validate configuration eagerly and throw on violations: a misconfigured module must fail the deploy, not limp into production and return errors on every call. And it is why business operations never throw for foreseeable conditions: exceptions as control flow scatter the handling logic and break the uniform envelope.
+Module loaders validate configuration eagerly and throw on violations. A misconfigured module must fail deployment, not return errors on each production call. Business operations never throw for foreseeable conditions. Exceptions used as control flow scatter the handling logic and break the uniform envelope.
 
 ## The Response Envelope
 
@@ -49,11 +49,11 @@ Rules that keep the envelope trustworthy:
 
 ## Frozen Error Catalogs
 
-Every module that can fail operationally ships an error catalog: the complete, enumerable set of its operational errors, defined in one companion file and frozen against mutation at load time.
+Every module that can fail operationally ships an error catalog. The catalog lists all its operational errors in one companion file. The module freezes it at load time.
 
 - **Each entry has a stable type identifier**, namespaced by the module, that consumers match on. Matching on message text is never supported.
 - **Every entry is reachable.** An error defined but never returned by any code path is removed. The catalog documents reality, not intention.
-- **Feature modules own the catalog for their adapter family.** An adapter implementing a feature's storage contract receives the parent's catalog by injection and returns the parent's error types, plus only the adapter-specific entries it genuinely adds. Consumers of the feature see one coherent error surface regardless of the backend.
+- **Feature modules own the catalog for their adapter family.** An adapter that implements a feature's storage contract receives the parent catalog by injection. It returns the parent's error types and only the adapter-specific entries it adds. Consumers see one coherent error surface regardless of the backend.
 - **Freezing is enforced**, not conventional: the catalog object is made immutable so no code path can alter an error definition at runtime.
 
 ## Error Messages
@@ -61,13 +61,13 @@ Every module that can fail operationally ships an error catalog: the complete, e
 Two audiences, two message disciplines:
 
 - **Operational error messages** are written for the consuming developer handling the failure: plain, specific, stating what happened. They contain no internal file paths and no stack details.
-- **Programmer error messages** are written for the developer who made the wiring mistake: they name the module (by its alias, in a fixed prefix format), the exact violated expectation, and what to provide instead. A good programmer error message is a one-line fix instruction.
+- **Programmer error messages** address the developer who made the wiring mistake. Use a fixed prefix format with the module alias. Name the exact expectation and what the developer must provide instead. A good message gives the fix in one line.
 
 Both follow the writing contract in [Documentation Authoring](documentation-authoring.md): American English, plain sentences, no filler.
 
 ## Errors at the Wrapper Boundary
 
-Third-party libraries throw their own exception types with their own shapes. That behavior stops at the wrapper module: the wrapper catches the library's exceptions, logs the technical detail with context, and returns the framework envelope with an entry from its own catalog. No library exception type ever crosses a module boundary. This is a load-bearing part of the wrap-everything rule in [Third-Party Libraries](third-party-libraries.md): consumers depend on the wrapper's error contract, so replacing the library later cannot change what consumers see.
+Third-party libraries throw their own exception types with their own shapes. The wrapper module catches these exceptions. It logs the technical detail with context. It returns the framework envelope with an entry from its own catalog. No library exception type crosses a module boundary. This is essential to the wrapper rule in [Third-Party Libraries](third-party-libraries.md). Consumers depend on the wrapper's error contract. Replacing the library cannot change the errors consumers see.
 
 ---
 
