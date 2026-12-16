@@ -80,7 +80,7 @@ The scripts are in `codebase-superloom/.devin/planning/`. Each script has a `sel
 1. Read `__dev__/TRACKER.md`. When the plan is `blocked`, stop and tell the owner the blocker.
 2. Read `__dev__/execution/NNNN/now.md`.
 3. Read the last two lines of `__dev__/execution/NNNN/progress.md`.
-4. Read only the plan sections that `now.md` names. Do not read the whole plan, a log, or `plans/history/`.
+4. Read only the plan sections that `now.md` names. Do not read the whole plan, the logs of a plan, or `plans/history/`.
 5. Do the units of the run. A conversation summary is never a source.
 6. Before you write `now.md` or `progress.md`, read `now.md` again. When it changed, another session is active. Stop and tell the owner.
 7. Close each unit: push the last commit, write `now.md` for the next unit, and add one line to `progress.md`.
@@ -111,7 +111,8 @@ Only a planner session amends a plan.
 6. Move each script worth reuse to `codebase-superloom/.devin/planning/` or to its project repository.
 7. Set `Status: closed`. Move the plan file to `__dev__/plans/history/`. Remove its row from the tracker.
 8. Move `__dev__/execution/NNNN/` to `__dev__/_to-delete/<today>/`.
-9. End with `NEXT` and tell the owner that the plan is closed.
+9. From the workspace root, run `python3 codebase-superloom/.devin/planning/layout-check.py` after the last close-out edit. Require `LAYOUT: PASS`. If it fails, fix the finding and run the check again before you report closure.
+10. End with `NEXT` and tell the owner that the plan is closed.
 
 ## Replace
 
@@ -162,6 +163,11 @@ The executor does not ask questions, and it improvises when the plan has a gap. 
 - [ ] Each action that destroys something names its exact target, and a check runs before it.
 - [ ] Work over many targets has a ledger, so the progress stays after a crash.
 - [ ] The close-out applies the six steps.
+- [ ] Before a recipe deletes a remote branch, check that the branch exists on that remote. If it is absent, skip the delete.
+- [ ] When a recipe deletes the only version of a package, accept the exact `404 Package not found` as evidence of absence. Other errors do not establish absence.
+- [ ] List each shipped file that a plan rule can change in the changed-file ledger. Do not list only the entry files.
+- [ ] When the plan changes a language document, name each workflow file compiled from that document.
+- [ ] When a planned change makes a check invalid, remove the check before you make the change.
 
 ## Anti-Patterns to Reject at Authoring Time
 

@@ -41,7 +41,7 @@ def make_context(plans):
         "Read order (docs/dev/planning.md - Sessions): 1. __dev__/TRACKER.md. "
         "2. __dev__/execution/NNNN/now.md of the plan that the owner names. "
         "3. The last two lines of __dev__/execution/NNNN/progress.md. "
-        "4. Only the plan sections that now.md names. Never the whole plan, a log, or plans/history/. "
+        "4. Only the plan sections that now.md names. Never the whole plan, the logs of a plan, or plans/history/. "
         "A conversation summary is never a source: after a compaction, take the read order again from the files. "
         "A blocked plan: stop and tell the owner the blocker. "
         "Owner prompt with the word autonomous: each action that the plan names exactly is approved, also a "

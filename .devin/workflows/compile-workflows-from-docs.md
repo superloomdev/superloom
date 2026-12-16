@@ -208,7 +208,6 @@ Generate the `[prefix]-publish.md` workflow file (the Publish archetype: release
 The generator verifies itself with a headless workshop against dummy modules. This phase is mandatory. If the workshop is skipped, the compile failed.
 
 1. **Create the workshop workspace** in `__dev__/playground/workshop/`, outside each repository:
-   // turbo
    ```bash
    # Cwd = project-superloom (workspace root)
    mkdir -p __dev__/playground/workshop/dummy-modules
@@ -233,6 +232,7 @@ The generator verifies itself with a headless workshop against dummy modules. Th
    - Verify that the run converges.
 
 5. **Check the citations.** Each rule in the embedded Standard block must cite a real `docs/` path. Run:
+   In the commands of steps 5 and 8, use an absolute `[target-repo]` path or a path relative to `codebase-superloom`.
    // turbo
    ```bash
    # Cwd = codebase-superloom

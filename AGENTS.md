@@ -56,7 +56,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 
 ## AI Behavior Rules
 
-- **In dev mode, at session start:** read `__dev__/TRACKER.md`, then `execution/NNNN/now.md` of the plan that the owner names. Then read the last two lines of its `progress.md`. Then read only the plan sections that `now.md` names. Never trust a conversation summary over `now.md`. Use `/plan` for transitions. Full rules: `docs/dev/planning.md`
+- **In dev mode, at session start:** read `__dev__/TRACKER.md`, then `execution/NNNN/now.md` of the plan that the owner names. Then read the last two lines of its `progress.md`. Then read only the plan sections that `now.md` names. Do not read the whole plan, the logs of a plan, or `plans/history/`. Never trust a conversation summary over `now.md`. Use `/plan` for transitions. Full rules: `docs/dev/planning.md`
 - **Plan state lives in `__dev__/execution/NNNN/`:** `now.md` (Start, State, Open, 5 KB at most), `progress.md` (one line for each closed unit) and `escalations.md`. An executor writes these files. It never edits the plan file. A rule of the plan that proves wrong two times is an escalation.
 - **Plan modes:** Choose continuous if the work fits one session, with its waits. For split plans, state why each cut is necessary. The owner starts each session. See `docs/dev/planning.md` - Modes
 - **A session ends with three parts:** the status line, a summary of five lines at most, and exactly one of `NEXT`, `OWNER ACTION:` and `ESCALATE:`. The last command of a unit is the close check. Its `CLOSE-CHECK: PASS` line goes on the progress line.
@@ -316,7 +316,7 @@ Each code module has an entry file, `[name].config.js`, `[name].errors.js`, `[na
 | `/js-helper-module [create\|fix] [path]` | js-helper-modules | Build new modules and fix existing ones, one module per run. `fix` is also the retrofit verb after a docs change |
 | `/js-helper-module-audit [path]` | js-helper-modules | Read-only deep audit with creator-diff and three-bucket drift classification. Gives the findings to `/js-helper-module fix` |
 | `/js-helper-module-publish [path]` | js-helper-modules | Pre-publish gate, CI registration, version bump and release |
-| `/new-entity` | demo-server-js | Add a domain entity to the demo server application |
+| `/new-entity` | demo-server-js | Inactive while the demo server is architecture-only |
 | `/demo-client-rnw` | demo-client-rnw | Pre-commit protocol and code quality for the demo RNW client |
 | `/rnw-components` | rnw-components | Pre-commit protocol and code quality for the RNW component library |
 | `/rnw-component [verb] [Name]` | rnw-components | Build one component of the generic RNW component library from its roster row (add or fix). Then give the batch gates to the execution tier |
