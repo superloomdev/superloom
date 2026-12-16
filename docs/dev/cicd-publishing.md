@@ -2,7 +2,7 @@
 
 > **Language:** JavaScript
 
-How helper modules are tested on every push and published to GitHub Packages. The framework uses a single unified workflow at `.github/workflows/ci-publish-helper-modules.yml`. This guide is the canonical reference for that pipeline. Every positive rule below exists because a real failure taught it; those failures are journaled in [`pitfalls.md`](pitfalls.md#ci-cd-publishing). For the local verification contract that mirrors this pipeline, see [`local-ci-parity.md`](local-ci-parity.md).
+This guide explains how the pipeline tests helper modules on every push and publishes them to GitHub Packages. The framework uses one workflow at `.github/workflows/ci-publish-helper-modules.yml`. This guide is the canonical reference for that pipeline. Each rule comes from a real failure. [`pitfalls.md`](pitfalls.md#ci-cd-publishing) records those failures. For the local verification contract that mirrors this pipeline, see [`local-ci-parity.md`](local-ci-parity.md).
 
 ## On This Page
 
@@ -40,7 +40,7 @@ A single unified workflow (`.github/workflows/ci-publish-helper-modules.yml`) ha
 1. **`detect`** - inspects the commit and the registry to decide which modules need testing and which need publishing
 2. **`test-eslint-config`** and **`publish-eslint-config`** - run first, ahead of all other test/publish jobs, because every module's `eslint.config.js` resolves `@superloomdev/js-helper-eslint-config` at install time. If the config package is missing from the registry, every downstream `npm ci` fails with a checksum mismatch
 3. **`test-*`** (per-module) - runs lint and tests on every push and PR for any module the detect job marks
-4. **`publish-*`** (per-module) - runs only on `main` pushes for modules the detect job marks as needing publish; includes a content guard that skips when the packed shasum matches the published one and fails when they differ ([The Publish Guard Compares Content, Not Version Presence](#the-publish-guard-compares-content-not-version-presence))
+4. **`publish-*`** (per-module) - Runs only on `main` pushes for modules the detect job marks for publishing. The content guard skips publishing if the packed and published shasums match. If they differ, the guard fails the job ([The Publish Guard Compares Content, Not Version Presence](#the-publish-guard-compares-content-not-version-presence)).
 
 No manual tokens are required. The `GITHUB_TOKEN` is created automatically by GitHub Actions for every workflow run and expires when the workflow finishes.
 
@@ -64,7 +64,7 @@ The detect job answers two questions:
 - **Fresh-state recovery** - if the registry has been wiped (or never populated), every module's current version is "not published" and all of them get republished
 - **Source changed at an existing version** - the shasums differ, so the module is marked and its publish job fails, naming both shasums and the remedy for the repository's release policy
 
-The publish job re-runs the content guard immediately before `npm publish`, so a redundant publish attempt (for example after a transient registry error during detect) never overwrites a real version. Both gates compare shasums rather than version names; the reasoning is in [The Publish Guard Compares Content, Not Version Presence](#the-publish-guard-compares-content-not-version-presence).
+The publish job runs the content guard again immediately before `npm publish`. A redundant attempt cannot overwrite a published version, even after a transient registry error during detection. Both gates compare shasums, not version names. See [The Publish Guard Compares Content, Not Version Presence](#the-publish-guard-compares-content-not-version-presence).
 
 ### What Gets Published When
 
@@ -94,13 +94,13 @@ The pipeline must work the very first time, when nothing has been published yet,
 2. Make sure each module's `publishConfig.registry` is `https://npm.pkg.github.com` and the package name uses the correct scope
 3. Push to `main`
 
-The detect job will list every module whose `<name>@<version>` is not yet on the registry, schedule its test job, and (on success) schedule its publish job. The content guard inside each publish job protects against accidentally republishing identical content and fails loudly when the source changed at an existing version.
+The detect job lists every module whose `<name>@<version>` is not yet on the registry. It schedules the test job. If the test job passes, it schedules the publish job. The content guard prevents accidental republishing of identical content. If the source changed at an existing version, the guard fails and reports the mismatch.
 
 ### Important guidelines
 
 - **Publishing is CI-only.** Always use the pipeline rather than `npm publish` directly. The pipeline ensures tests pass before publishing and keeps version-vs-source tracking consistent.
 - **Version numbers move forward only** in normal operation. Even when restoring an old build, bump the version forward. Downstream consumers rely on `^x.y.z` resolution working predictably.
-- **Same-version republish after a registry wipe is the one sanctioned exception.** GitHub Packages accepts a previously-used version name once the version is deleted, so a deliberate re-baseline (wipe all packages, push to `main`, let detect republish everything at unchanged versions) works end to end. Deletion mechanics and the confirmed behavior: [pitfalls entry 16](pitfalls.md#ci-cd-publishing).
+- **Same-version republish after a registry wipe is the one sanctioned exception.** GitHub Packages accepts a version name again after deletion. This makes a deliberate registry re-baseline possible. The sequence is a full package wipe, a push to `main`, and republication at unchanged versions through detection. See [pitfalls entry 16](pitfalls.md#ci-cd-publishing) for deletion mechanics and confirmed behavior.
 
 ## The Publish Guard Compares Content, Not Version Presence
 
@@ -125,11 +125,11 @@ A shasum mismatch always fails the run. What fixes it depends on which release p
 | **Normal SemVer (the default)** | **Bump the version.** The source changed, so it is a new release. The mismatch is the pipeline catching a forgotten bump |
 | Deliberate same-version republish (explicitly flagged) | Delete the registry version, then push. Only valid where the repository documents same-version republishing as its release mechanism |
 
-Under normal SemVer the guard earns its cost by catching a forgotten bump, which is the far more common mistake. Never resolve a mismatch by deleting a version in a repository that bumps normally: a consumer may already have resolved that version, and deleting it breaks their lockfile.
+Under normal SemVer, the guard catches a forgotten bump, which is the far more common mistake. If a repository bumps versions normally, never delete a version to resolve a mismatch. A consumer may already have resolved that version. Deleting it breaks the consumer's lockfile.
 
 **The rule binds both gates.** The detect job decides which modules get a `publish-*` job, and each publish job re-checks immediately before `npm publish`. A content comparison in the publish job alone never runs in the failure case it targets. A detect job filtering on version presence drops the module before its publish job is ever scheduled, so both layers compare shasums.
 
-The same comparison is the only honest post-publish verification. A version appearing in the registry listing does not prove the new content shipped; the published shasum must match what was packed. A consumer-side `E409 ... Package file checksum mismatch` during `npm ci` is a different failure with a different remedy ([pitfalls entry 24](pitfalls.md#ci-cd-publishing)).
+The same comparison is the only reliable post-publish verification. A version in the registry listing does not prove that the new content shipped. The published shasum must match the packed shasum. A consumer-side `E409 ... Package file checksum mismatch` during `npm ci` is a different failure with a different remedy ([pitfalls entry 24](pitfalls.md#ci-cd-publishing)).
 
 ## Why a Single Workflow
 
@@ -203,7 +203,9 @@ When adding a module to the pipeline:
 2. **Place it in the correct group** based on its directory (`helper-modules-core/`, `helper-modules-server/`, or `helper-modules-client/`)
 3. **Position within group** based on its dependencies - if Module B imports Module A, Module A must come first
 4. **Add both `test-*` and `publish-*` jobs** - they run sequentially per module
-5. **Chain a dependent module's test job after its dependency's `publish-*` job, never its `test-*` job.** If the new module's `_test/package.json` installs another in-repo package from the registry (extension modules, store adapters), its test job must `needs` that package's publish job so the package exists on the registry before `npm install` runs. Wrong chaining passes in steady state and only fails during bootstrap or a registry re-baseline ([pitfalls entry 23](pitfalls.md#ci-cd-publishing))
+5. **Chain a dependent module's test job after its dependency's `publish-*` job, never its `test-*` job.** Extension modules and store adapters can install another package from the same repository through `_test/package.json`. If they install it from the registry, use `needs` to make their test job wait for its publish job. This makes the package available before `npm install` runs.
+
+   Incorrect chaining passes in steady state. It fails only during bootstrap or a registry re-baseline ([pitfalls entry 23](pitfalls.md#ci-cd-publishing)).
 
 The workflow file groups jobs visually with comment banners showing the group boundaries. Maintain this structure when adding new modules.
 
@@ -217,13 +219,13 @@ The workflow file groups jobs visually with comment banners showing the group bo
 
 ## Publishing a New Version
 
-The step-by-step bump procedure (SemVer classification, commit format, multi-module bumps, post-publish verification) lives in [`../languages/js/versioning/bump-checklist.md`](../languages/js/versioning/bump-checklist.md). This page covers the **pipeline mechanics**; the checklist covers **the contributor's procedure**.
+The bump procedure covers SemVer classification, commit format, multi-module bumps, and post-publish verification. See [`../languages/js/versioning/bump-checklist.md`](../languages/js/versioning/bump-checklist.md). This page covers the **pipeline mechanics**. The checklist covers **the contributor's procedure**.
 
 **Before pushing:** the [Pre-Commit Protocol](testing-local-modules.md#pre-commit-protocol-all-repos) must pass locally (fresh install, lint, tests). CI is the second line of defense, not the first. A CI run that fails on something testable locally is wasted pipeline time and a polluted git log.
 
 ## Workflow Maintenance - External Action Versions
 
-Active workflows use each external action's current stable major, verified from the action's official release API. Align every active workflow in one pass when a new major is stable; do not leave one repo on a stale major while others move. Exclude archived references (workflows outside active repositories) and vendored dependencies (`node_modules`) from the alignment scope. Do not encode a permanent numeric major in doctrine: the rule names the policy (current stable major), not a specific version number.
+Active workflows use each external action's current stable major. Verify that major through the action's official release API. When a new major is stable, align all active workflows in one pass. Do not leave an active repository on an earlier major. Exclude archived references (workflows outside active repositories) and vendored dependencies (`node_modules`) from the alignment. State the policy in the rule, not a permanent numeric major. The policy is to use the current stable major.
 
 ## GITHUB_TOKEN Permissions
 
@@ -263,7 +265,7 @@ This allows `GITHUB_TOKEN` to be granted write permissions by individual jobs.
 
 Every CI symptom, root cause, and durable fix this pipeline has ever uncovered is journaled in [`pitfalls.md` → CI/CD Publishing](pitfalls.md#ci-cd-publishing).
 
-When you hit a new CI failure: reproduce it, confirm the root cause, then add an entry to `pitfalls.md` under *CI/CD Publishing* (Symptom → Cause → Lesson). Do **not** add it here. This file is for positive rules only. If the rule is small enough to live in `AGENTS.md`, recompile the compact one-liner into it (`AGENTS.md` is a derived artifact, never edited directly).
+If you find a new CI failure, reproduce it. Confirm its root cause. Add an entry to `pitfalls.md` under *CI/CD Publishing* (Symptom → Cause → Lesson). Do **not** add it here. This file is for positive rules only. If the rule fits in `AGENTS.md`, recompile the compact one-line rule into it. Never edit the derived `AGENTS.md` directly.
 
 ---
 
@@ -279,7 +281,7 @@ When you hit a new CI failure: reproduce it, confirm the root cause, then add an
 - **Identical content already on registry.** The detect job's content guard found the packed shasum equal to the published `dist.shasum`, so the module was excluded from `publish_modules`. The guard log inside the publish job (when triggered through other paths) reads `<name>@<version> already serves this exact content - skipping`. This is normal
 - **Version is the empty string or missing.** `package.json` must have a non-empty `version` field
 
-A skip is only correct when the shasums match. A skip on version presence alone is the failure mode described in [The Publish Guard Compares Content, Not Version Presence](#the-publish-guard-compares-content-not-version-presence): the run goes green and ships nothing.
+A skip is correct only if the shasums match. If the job skips only because the version exists, the run passes and ships nothing. See [The Publish Guard Compares Content, Not Version Presence](#the-publish-guard-compares-content-not-version-presence).
 
 ### 403 Forbidden on Publish
 

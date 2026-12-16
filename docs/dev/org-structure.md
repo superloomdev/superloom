@@ -31,7 +31,7 @@ superloomdev/
 |---|---|---|
 | `superloom` | The constitution | `docs/`, `website/`, framework conventions, architectural philosophy, this file |
 | `js-helper-modules` | JS implementation | `src/helper-modules-core/`, `src/helper-modules-server/`, `src/helper-modules-client/`, CI/CD publish pipeline |
-| `rnw-components` | RNW component library | Shared React Native Web components, theme tokens, accessibility layer; published as `@superloomdev/rnw-components` |
+| `rnw-components` | RNW component library | Shared React Native Web components, theme tokens, and accessibility layer. Published as `@superloomdev/rnw-components` |
 | `demo-client-rnw` | Demo client app | React Native Web client consuming helper modules and the component library |
 | `demo-server-js` | Demo server app | Express server with entity modules, model, ops runbook |
 

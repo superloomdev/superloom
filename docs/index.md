@@ -2,17 +2,17 @@
 
 > One way to structure data, one way to inject dependencies, one way to handle errors. A modular application framework and an engineering reference, built for human and AI development together.
 
-Modern development has a new pressure: AI agents generate code faster than humans can review it. Without structure, the result is drift; every feature adds a slightly different way of doing the same thing, and six months later nobody, human or machine, can say what the house style is.
+AI agents generate code faster than people can review it. Without structure, the code drifts. Each feature adds a different way to do the same thing. Six months later, neither people nor agents can identify the house style.
 
-Superloom is the opposite bet. It is an opinionated engineering standard expressed as documentation, precise enough to build production modules and applications from. The same business logic runs unchanged on Docker (Express) and AWS Lambda; only the transport adapter at the edge changes. The architecture is language-independent; JavaScript is the current reference implementation.
+Superloom addresses this drift with an opinionated engineering standard. Its documentation is precise enough to build production modules and applications. The same business logic runs unchanged on Docker (Express) and AWS Lambda. Only the transport adapter at the edge changes. The architecture does not depend on a language. JavaScript is the current reference implementation.
 
 ---
 
 ## Why Superloom
 
-- **Build once, reuse on every project.** Every module ships pre-tested with a stable contract, so the next codebase, and the AI agent helping build it, relies on the wrapper instead of re-discovering the plumbing.
+- **Build once, reuse on every project.** Each module ships with a stable contract and passes its tests before release. The next project and its AI agent can use the wrapper instead of working out the same mechanics again.
 
-- **Designed for review of AI output.** Section banners, strict vertical rhythm, step comments, and a single response envelope let a reviewer read any module top to bottom and spot what an AI got wrong, without getting lost in dense logic.
+- **Designed for review of AI output.** Each module has section banners, strict vertical rhythm, step comments, and a single response envelope. A reviewer can read any module from top to bottom and spot AI errors without getting lost in dense logic.
 
 - **Opinionated enough that AI cannot drift.** One loader shape, one validation contract, one error envelope, one skeleton per file archetype. Every contributor stays on the same rails, so a six-month-old codebase still looks like a six-day-old one.
 
@@ -100,7 +100,7 @@ The spacing is a structural reading aid: a reader tells section boundaries from 
 
 ### AI configuration next to the code
 
-Every repository ships an `AGENTS.md` at the root and every module ships a `ROBOTS.md` beside its source: compact rule files an agent reads first, so AI-assisted work starts from the rules, not a guess. The standard is in [Agent Configuration](ai/agent-configuration).
+Every repository ships an `AGENTS.md` at its root. Every module ships a `ROBOTS.md` beside its source. An agent reads these compact rule files first. AI-assisted work starts from rules, not guesses. See [Agent Configuration](ai/agent-configuration) for the standard.
 
 ---
 

@@ -48,5 +48,5 @@ and bootstraps the same layout from zero.
 
 ## Working on Superloom itself
 
-When the project is Superloom itself, this guide does not apply. Say `dev mode` instead; the contributor ritual in
+If the project is Superloom itself, this guide does not apply. Say `dev mode` instead. The contributor ritual in
 `docs/dev/` takes over from there.

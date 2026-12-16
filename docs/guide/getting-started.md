@@ -210,7 +210,7 @@ my-project/
     client/                         # Reserved for future client applications
 ```
 
-All personal secrets, environment files, and AI session notes live in `__dev__/` at the workspace root (the parent directory that contains all your repo clones) - never committed to any repository.
+Keep all personal secrets, environment files, and AI session notes in `__dev__/` at the workspace root. The workspace root is the parent directory of all your repository clones. Never commit those files to a repository.
 
 ---
 

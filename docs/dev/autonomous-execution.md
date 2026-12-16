@@ -35,7 +35,7 @@ How to let a lower-tier LLM execute plans unattended, with a self-correcting ver
 ---
 ## Why This Exists
 
-The module workflows contain hard-stop gates that require a human. They are correct for interactive use and they make unattended execution impossible. This protocol names exactly which of those are pre-authorized and which remain hard stops. It does not remove the gates from the workflow files. The workflows stay correct for interactive use; this protocol is an explicit, bounded authorization that applies while executing a plan chain.
+The module workflows contain hard-stop gates that require a human. They are correct for interactive use and make unattended execution impossible. This protocol names exactly which gates have prior authorization and which remain hard stops. It does not remove the gates from the workflow files. The workflows stay correct for interactive use. This limited authorization applies only during execution of a plan chain.
 
 ---
 
@@ -74,7 +74,7 @@ A plan can name these actions in this way:
 
 ### Never authorized: hard stop, write to the escalation log, move to other work
 
-These are not blocked by caution; they are blocked because they destroy work or are irreversible in a way that cannot be undone by a later commit.
+These actions destroy work or cause changes that a later commit cannot undo. That is why they are blocked.
 
 - `git push --force`, any history rewrite
 - The deletion of a repository, a branch or a tag that the plan does not name exactly
@@ -150,11 +150,13 @@ For every gate, the run must be able to name the command it executed and quote t
 
 ### Prove every check fires before trusting an empty result
 
-An enforcement grep that has never produced a hit has not been shown capable of producing one. For each new grep: introduce a deliberate violation in a scratch file, confirm the grep matches it, delete the scratch file, then run the grep for real.
+An enforcement grep without a known hit is unproven. For each new grep, plant a violation in a scratch file. Confirm that the grep matches it. Delete the scratch file, then run the grep on the actual files.
 
-**A check must be able to see what it is checking.** When a rule depends on context - block nesting, enclosing indentation, scope, or multi-line structure - a line-oriented `grep` cannot enforce it, and neither can an `awk` with a hardcoded column. Choose a check that reads the enclosing context, and prove it fires on a planted violation before trusting an empty result.
+**A check must be able to see what it is checking.** Some rules depend on block nesting, enclosing indentation, scope, or multi-line structure. Neither a line-oriented `grep` nor an `awk` with a fixed column can enforce such a rule. Choose a check that reads the enclosing context. Before you trust an empty result, confirm that the check finds a planted violation.
 
-Worked example. A JSDoc indentation rule was enforced three times before it held. First with `grep -nE "^    @param|^    @return"`, which cannot see description prose because prose does not start with `@`. Then with an `awk` matching exactly four leading spaces, which over-stripped blocks nested at column two, missed content at column eight, and silently corrupted a reference module. Only the third attempt, an `awk` that records the `/*` column for each block and compares every content line and the closer against it, was correct. The rule was always relative to the delimiter column; two implementations assumed it was absolute.
+Worked example. A JSDoc indentation rule took three attempts to enforce. The first used `grep -nE "^    @param|^    @return"`. It missed description prose because prose does not start with `@`. The second used an `awk` that matched exactly four leading spaces. It removed too much from blocks at column two, missed content at column eight, and silently corrupted a reference module.
+
+Only the third attempt was correct. Its `awk` records the `/*` column for each block. It compares each content line and the closer against that column. The rule was always relative to the delimiter column. Two implementations assumed an absolute column.
 
 ---
 
@@ -226,7 +228,9 @@ The files are written during the run, not at the end. A crash then loses one uni
 
 At the start of each session, before any other action, read the files in the order of [Sessions](planning.md#read-order). Read `__dev__/TRACKER.md`, then `now.md` of the plan that the owner names, then the last two lines of `progress.md`. Then read only the plan sections that `now.md` names. State the current position. Never start work without this read, and never trust a conversation summary over these files.
 
-An agent cannot clear its own context, so a session boundary is not what makes a unit boundary safe. What makes it safe is that the unit's state lives in files and the next unit reads it again from them. Two units can share one session only behind a written continue test. The first unit closed inside its budget, added no open entry or escalation, and left the machine at normal pressure. The next unit then takes the read order again from the files. Give a unit that starts with a long run a session of its own, so that the run starts while the context is small.
+An agent cannot clear its own context. A session boundary does not make a unit boundary safe. A unit stores its state in files, and the next unit reads those files again.
+
+Two units can share one session only if they pass a written continue test. The first unit closed inside its budget, added no open entry or escalation, and left the machine at normal pressure. The next unit then follows the read order again. If a unit starts with a long run, give it its own session. This starts the long run with a small context.
 
 ---
 
@@ -236,7 +240,7 @@ An agent cannot clear its own context, so a session boundary is not what makes a
 
 A package cannot be installed by a consumer until it is on the registry. So a core must publish before its adapter's `_test/` can install it, and the shared ESLint config must publish before anything that lints.
 
-**Only the module under test uses `file:../` in `_test/package.json`.** Every sibling dependency uses a registry semver range. This is not a style preference: a `file:` link to a sibling means the test never exercises the published artifact, and a broken publish passes its own tests.
+**Only the module under test uses `file:../` in `_test/package.json`.** Every sibling dependency uses a registry semver range. A `file:` link to a sibling bypasses the published artifact. The tests can then pass even if the publish is broken.
 
 ### Verify the publish actually landed
 
@@ -252,7 +256,7 @@ Only then is the next package unblocked.
 
 ### Registry transients are expected
 
-`E409` and checksum mismatches from GitHub Packages are transient. Wait 30 to 60 seconds and clean install again. Retry up to 3 times. **Never pass `--legacy-peer-deps`** to make an install succeed; that hides a real peer conflict. After 3 failures, escalate with `external-failure`.
+`E409` and checksum mismatches from GitHub Packages are transient. Wait 30 to 60 seconds and clean install again. Retry up to 3 times. **Never pass `--legacy-peer-deps`** to make an install succeed. That hides a real peer conflict. After 3 failures, escalate with `external-failure`.
 
 ---
 

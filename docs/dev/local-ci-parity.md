@@ -22,13 +22,13 @@ A local verification runner exists so a push does not fail in CI for a reason th
 
 CI catches broken code, but only after it reaches GitHub. A local runner catches the same failures before the push, in seconds, without a public red build. The local runner is not a replacement for CI. It is a structural mirror that fails locally when CI would fail remotely.
 
-The gap this closes is not "CI is slow." The gap is "the documented pre-push command was skipped, and nothing enforced it." Two red CI runs were caused by running `npm run lint` instead of `npm run verify`. Lint is a subset of verify. The subset passed, the push went up, and CI caught the real failure minutes later. A local runner with a pre-push gate makes that mistake mechanically impossible.
+CI speed is not the problem. The problem is that nothing enforced the documented pre-push command. Two CI runs failed because contributors ran `npm run lint` instead of `npm run verify`. Lint is a subset of verify. Lint passed, the push went through, and CI found the failure minutes later. A local runner with a pre-push gate prevents that mistake.
 
 See [`cicd-publishing.md`](cicd-publishing.md) for the CI pipeline itself, and [`testing-local-modules.md`](testing-local-modules.md) for the module test tier.
 
 ## The Contract
 
-A conforming repository ships five artifacts. Each satisfies one property. The implementation is repo-specific; the property is universal.
+A conforming repository ships five artifacts. Each satisfies one property. The property applies to every repository. Each repository implements it in its own way.
 
 1. A **step map** that enumerates every CI step and classifies each as replayed, unreplicable, or unmapped.
 2. An **install-scope isolation** mechanism for any CI job that installs a subset of what the workstation has.
@@ -78,7 +78,7 @@ The unreplicable rows live in `.ci-unreplicable.tsv` at the repository root. Eac
 
 ## Isolate the Install Scope
 
-A CI job that installs only a subset of the repository can fail when a local run passes, because the workstation has sibling installs the CI job never performs. This actually broke CI: a test read `hosts/web/node_modules/...`, passed locally, and failed in CI where `hosts/web` was never installed.
+A CI job can install only part of a repository. A local run can pass because the workstation has sibling installs that the CI job does not have. This broke CI when a test read `hosts/web/node_modules/...`. The test passed locally but failed in CI because the job did not install `hosts/web`.
 
 The isolation mechanism snapshots the working tree as git sees it: tracked files plus untracked non-ignored files, nothing else. The snapshot excludes installed trees and other ignored content. The CI job replays from the snapshot, so a test reading a sibling install fails locally the same way it fails in CI.
 
@@ -143,8 +143,8 @@ Each fixture is planted in the working tree, run, observed failing, restored byt
 
 A plant proves only what it changes:
 
-- **The planted source is valid.** A plant changes one behavior and leaves code that loads. Only a named test's failing assertion counts as the proof; a file that fails to load and a process the guard or the system killed are broken rows ([pitfall 112](pitfalls.md#_112-a-planted-mutation-that-did-not-parse-counted-as-a-caught-mutation)).
-- **The planted value reaches the output.** A row that a full run has never seen fail is unproven. A row that does not fail shows a defect in the code: a second source for the same output, or a value that is read and never drawn. The code is fixed, not the row ([pitfall 111](pitfalls.md#_111-mutation-rows-that-could-not-fail)).
+- **The planted source is valid.** A plant changes one behavior and leaves code that loads. Only a failing assertion in a named test proves the plant works. If the file does not load, the row is broken. If the guard or system kills the process, the row is also broken ([pitfall 112](pitfalls.md#_112-a-planted-mutation-that-did-not-parse-counted-as-a-caught-mutation)).
+- **The planted value reaches the output.** A row is unproven until it fails in a full run. If a row does not fail, the code has a defect. It can have a second source for the same output, or it can read a value without ever drawing it. Fix the code, not the row ([pitfall 111](pitfalls.md#_111-mutation-rows-that-could-not-fail)).
 - **A long run keeps its own log.** A runner that starts guarded children writes its output to its own log, so that no child overwrites it ([pitfall 110](pitfalls.md#_110-nested-guards-truncated-one-shared-log)).
 
 ## A Repository Without Playwright

@@ -2,7 +2,7 @@
 
 ## Overview
 
-MongoDB Atlas is a managed MongoDB service. It is an alternative to DynamoDB for projects requiring a document database with rich query capabilities, aggregation pipelines, or when a project needs to remain cloud-agnostic.
+MongoDB Atlas is a managed MongoDB service. It is an alternative to DynamoDB if a project needs a document database with rich queries or aggregation pipelines. It is also an alternative if the project needs to remain independent of its cloud provider.
 
 ## Atlas Project Structure
 
