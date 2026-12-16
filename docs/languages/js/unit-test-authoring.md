@@ -215,7 +215,7 @@ assert.equal(container.querySelector('[role="menu"]') === null, true, 'the menu 
 assert.equal(document.activeElement === button, true, 'the trigger holds focus');
 ```
 
-A test host that renders (a component library, an application's `_test/`) loads an assertion guard before the tests. The guard replaces a live operand by a short label, so an operand that slips through costs a few words. It has a mode that refuses live operands outright; that mode is the default once a suite has none. See [Testing](../../principles/testing.md#test-structure-and-naming) and the [pitfalls journal](../../dev/pitfalls.md), entries 99 and 107.
+A test host that renders (a component library, an application's `_test/`) loads an assertion guard before the tests. The guard replaces a live operand with a short label. An operand that slips through costs only a few words. The guard can also refuse live operands outright. That mode is the default once the suite has no live operands. See [Testing](../../principles/testing.md#test-structure-and-naming) and the [pitfalls journal](../../dev/pitfalls.md), entries 99 and 107.
 
 ---
 
@@ -267,7 +267,7 @@ Each function is a suite. Each `it()` is a test. All results are visible in the 
 
 ## Test Double Patterns: memory-store vs stub-adapter vs engine-stub vs emitter-stub
 
-When a module under test depends on an external contract (a storage backend, a runtime adapter, a third-party driver, or a storage engine), its own tests must not hit the real thing. Instead, a **test double** is placed in `_test/` that satisfies the contract interface with minimal in-process code. Four named patterns exist in this project. They are **not mutually exclusive** - a module can use several if it has different kinds of dependency.
+If a module depends on an external contract, its own tests must not call the real dependency. Examples are a storage backend, runtime adapter, third-party driver, or storage engine. Put a **test double** in `_test/` that satisfies the contract interface with minimal in-process code. The project has four named patterns. A module can use several if it has different kinds of dependency.
 
 ---
 
@@ -311,7 +311,7 @@ export default function createMemoryStore () {
 
 The key property: **state persists across calls within the same test**. A `setSession` followed by a `getSession` in the same test returns the record that was set.
 
-A `memory-store` mirrors the semantics of the adapters it stands in for, not merely their method signatures. If the real adapter derives an expiry timestamp from `instance['time']`, the fake derives it the same way. A fake that reads a different clock than the adapter it replaces produces green tests that prove nothing about production, and it hides the divergence behind a passing suite.
+A `memory-store` mirrors the behavior of the adapters it replaces, not only their method signatures. If the real adapter derives an expiry timestamp from `instance['time']`, the fake derives it the same way. A fake that reads a different clock can pass tests without proving anything about production. The passing suite hides the difference.
 
 ---
 
@@ -319,7 +319,7 @@ A `memory-store` mirrors the semantics of the adapters it stands in for, not mer
 
 **File name:** `_test/stub-adapter.js`
 
-**What it is:** A minimal, stateless implementation of an adapter contract that returns valid-shaped dummy output for every call. It does not simulate any real system's internal behavior - it exists purely to satisfy the function signatures so the module under test can execute its own code paths.
+**What it is:** A minimal, stateless implementation of an adapter contract that returns dummy output of the correct shape for every call. It does not simulate the real system's internal behavior. It satisfies the function signatures so the module under test can run its own code paths.
 
 **Industry term:** *Stub* - a test double that satisfies an interface with hardcoded or trivially computed responses, with no real logic.
 
@@ -327,7 +327,7 @@ A `memory-store` mirrors the semantics of the adapters it stands in for, not mer
 
 - The module under test depends on a **runtime adapter** or **driver** (an HTTP runtime like API Gateway or Express, a queue client, a cloud SDK).
 - The adapter contract is not stateful in the way a database is - there are no reads that must see prior writes.
-- The module's own logic (request normalization, response building, header merging, cookie handling) is what is being tested, and the adapter is just the delivery channel underneath it.
+- The test covers the module's own logic (request normalization, response building, header merging, cookie handling). The adapter is only the delivery channel.
 - The real adapter cannot be replicated in memory without reimplementing the actual runtime (Lambda event parsing, Express middleware), which is out of scope.
 
 **Real examples in this project:**
@@ -417,13 +417,13 @@ const Module = ModuleName(Lib, {
 });
 ```
 
-When adding a new module, identify each external dependency, classify it as "stateful storage", "transport/runtime", or "engine dependency", and create the appropriate test double (or several).
+When adding a module, identify each external dependency. Classify it as "stateful storage", "transport/runtime", or "engine dependency". Create one or more test doubles according to the dependency types.
 
 ---
 
 ### ESM Interop in Test Loaders
 
-A test loader imports helper packages with `import`, never `createRequire`. A required peer dependency is never wrapped in `try/catch` - absence is a setup error and must fail loudly. `require()` of an ESM package returns a module namespace object, not the default export; calling it as a function throws.
+A test loader imports helper packages with `import`, never `createRequire`. Do not wrap a required peer dependency in `try/catch`. A missing required peer dependency must fail visibly as a setup error. `require()` of an ESM package returns a module namespace object, not the default export. Calling it as a function throws.
 
 ---
 
@@ -431,13 +431,13 @@ A test loader imports helper packages with `import`, never `createRequire`. A re
 
 **File name:** `_test/[engine]-stub.js` (e.g. `mmkv-stub.js`, `web-storage-stub.js`)
 
-**What it is:** A working in-memory implementation of a storage engine's native interface (not a store contract), injected via `shared_libs` so the module under test constructs or resolves it as it would the real engine. The stub has state: writes are readable, deletes are observable, key enumeration works.
+**What it is:** A working in-memory implementation of a storage engine's native interface, not a store contract. Inject it through `shared_libs`. The module under test constructs or resolves it in the same way as the real engine. The stub has state. The test can read writes, observe deletes, and enumerate keys.
 
-**Industry term:** *Fake* - same as `memory-store`, but the interface being faked is the engine's native API (MMKV's `getString`/`set`/`delete`/`contains`/`getAllKeys`/`clearAll`, or Web Storage's `getItem`/`setItem`/`removeItem`/`key`/`length`), not a Superloom store contract.
+**Industry term:** *Fake*, as for `memory-store`. This fake implements the engine's native API, not a Superloom store contract. Examples are MMKV's `getString`/`set`/`delete`/`contains`/`getAllKeys`/`clearAll` and Web Storage's `getItem`/`setItem`/`removeItem`/`key`/`length`.
 
 **When to use it:**
-- The module is a Class C driver wrapper that receives the engine via `shared_libs` (the engine class for construction-based wrappers like MMKV, or the engine instance for resolution-based wrappers like Web Storage)
-- The engine cannot load in the test runtime (MMKV requires the RN runtime + JSI; `localStorage` requires a browser)
+- The module is a Class C driver wrapper that receives the engine through `shared_libs`. Construction-based wrappers like MMKV receive the engine class. Resolution-based wrappers like Web Storage receive the engine instance.
+- The engine cannot load in the test runtime. MMKV requires the RN runtime + JSI. `localStorage` requires a browser.
 - The test needs to assert on stored values, key existence, and namespace isolation
 
 | Module | File | What it fakes |
@@ -566,7 +566,7 @@ const device = Device({
 4. A stub whose optional slot is absent from `shared_libs` exercises the module's degraded path - assert the exact error envelope or documented fallback value.
 5. A listener registered after an emit still receives the next emit (no stale-listener bug).
 
-**Key difference from `stub-adapter`:** A `stub-adapter` records what the module sent out. An `emitter-stub` lets the test push values into the module through the same subscription surface the real API uses. Use `stub-adapter` for outbound calls; use `emitter-stub` for inbound events.
+**Key difference from `stub-adapter`:** A `stub-adapter` records what the module sends out. An `emitter-stub` lets the test push values into the module through the same subscription surface the real API uses. Use `stub-adapter` for outbound calls. Use `emitter-stub` for inbound events.
 
 ---
 
@@ -587,11 +587,11 @@ Every loader function takes a `config` argument that is merged with module defau
 
 ### The core challenge: CONFIG is private
 
-Every loader captures `CONFIG` in a closure; the returned interface does not expose it. Tests must observe the merge **indirectly** through module behavior. Three strategies are available - choose based on what the module exposes. Strategy numbers mirror the exemption category numbers (Category 3 has no strategy because it uses a partial block, not a full contract):
+Every loader captures `CONFIG` in a closure. The returned interface does not expose it. Tests must observe the merge **indirectly** through module behavior. Choose one of the three strategies based on what the module exposes. Strategy numbers match the exemption category numbers. Category 3 has no strategy because it uses a partial block, not a full contract:
 
 | Strategy | When to use | How it works |
 |---|---|---|
-| **1 - Validation throws** | Module validates CONFIG at load time and throws on bad values (Archetype A: auth, verify, logger, http-gateway) | Override a key with an invalid value → assert it throws; override with a valid but distinct value → assert it does not. The throw proves the override reached the effective config. |
+| **1 - Validation throws** | Module validates CONFIG at load time and throws on bad values (Archetype A: auth, verify, logger, http-gateway) | Override a key with an invalid value. Assert that it throws. Override it with a valid but distinct value. Assert that it does not throw. The throw proves the override reached the effective config. |
 | **2 - Behavioral** | Module has a config key whose value changes observable output of a public function without a backend (Archetype B: money, time, crypto, http, instance) | Call the function with a known override → assert the output reflects the override (and the default produces the other behavior). |
 | **4 - Integration tier** | Module keys only manifest against a live backend (Archetype C: DB, storage, queue) | Connection keys are already covered implicitly by Docker integration tests. The null-override assertion and any non-connection keys go in the integration suite if the key is observable there, otherwise they are documented as deferred. |
 
@@ -610,10 +610,10 @@ For each module:
 
 ### What to assert (keep it to 3–5 `it` blocks)
 
-- **(a) override-wins** - pass an override that flips a validation outcome or observable behavior; prove it was absorbed.
-- **(b) omission-keeps-default** - omit an optional key with a non-null default; prove the module still constructs without error.
-- **(c) null-honored** (the 0032 canary) - explicitly pass `null` for a key whose default is a non-null object/value; prove `null` was seen as `null`, not silently replaced by the default. This is the single assertion that would have caught the 0032 regression in every module.
-- **(d) shallow-merge** (optional, Archetype A) - pass a partial nested override; prove sibling keys in the nested default are dropped (not deep-merged).
+- **(a) override-wins** - Pass an override that reverses a validation outcome or observable behavior. Prove that the module uses it.
+- **(b) omission-keeps-default** - Omit an optional key with a non-null default. Prove that the module still constructs without error.
+- **(c) null-honored** (the 0032 canary) - Pass `null` explicitly for a key that defaults to a non-null object or value. Prove that the module uses `null` as `null` instead of substituting the default. This one assertion would have caught the 0032 regression in every module.
+- **(d) shallow-merge** (optional, Archetype A) - Pass a partial nested override. Prove that the module drops sibling keys from the nested default instead of merging them.
 - **(e) factory-independence** (optional, universal) - two loader calls with different configs produce independent instances.
 
 Do **not** assert every key. Target the minimum set that catches a merge-semantics regression.
@@ -622,7 +622,7 @@ Do **not** assert every key. Target the minimum set that catches a merge-semanti
 
 `null` must be meaningful for the chosen key - i.e., the key has a **non-null default** and `null` is a distinct, observable state. Examples per module:
 
-- `auth`: `JWT` (default is a plain object; `null` + `ENABLE_JWT: true` must throw)
+- `auth`: `JWT` defaults to a plain object. `null` + `ENABLE_JWT: true` must throw.
 - `auth`: `LIMITS.by_form_factor_max` (default `null`, not useful for this test), `COOKIE_PREFIX` (default `null`, not useful)
 - `logger`: `IP_ENCRYPT_KEY` (default `null` in most configs - confirm the module's own default)
 - `verify`: confirm with the module's `.config.js`
@@ -631,7 +631,7 @@ If no null-meaningful key exists in a module, document that explicitly in a comm
 
 ### `validBaseConfig()` helper
 
-Every `config absorption contract` block must use a `validBaseConfig()` factory helper that returns a **fresh, complete, valid config object on each call** (so tests do not share references). If the module's test file already has a base-config object, convert it to a function.
+Use a `validBaseConfig()` factory helper in every `config absorption contract` block. It must return a **fresh, complete, valid config object on each call**. This prevents tests from sharing references. If the module's test file already has a base-config object, convert it to a function.
 
 ```javascript
 function validBaseConfig () {
@@ -644,7 +644,7 @@ function validBaseConfig () {
 }
 ```
 
-`CONFIG.Store` is a ready-to-use store object (here the in-memory fixture). The parent receives it directly; it does not call a store factory or pass a separate store-config object.
+`CONFIG.Store` is a ready-to-use store object (here the in-memory fixture). The parent receives it directly. It does not call a store factory or pass a separate store-config object.
 
 ### Template 1 - Validation-throw (Archetype A)
 
@@ -735,19 +735,19 @@ The `.config.js` file defines no keys (`export default {}`). The merge succeeds 
 Examples: `js-server-helper-instance` (empty config), any future module before its first configurable key is added.
 
 **Category 3 - All defaults are null with no observable null-override**
-Every CONFIG key defaults to `null`. Overriding with `null` is indistinguishable from the default, and the only non-null overrides require a backend to observe. Add the override-wins and omission-keeps-default assertions if a non-null override is observable without a backend; document the null-honored promise as deferred if not.
+Every CONFIG key defaults to `null`. An override of `null` looks the same as the default. The only non-null overrides require a backend to observe. If a test can observe a non-null override without a backend, add the override-wins and omission-keeps-default assertions. Otherwise, document the null-honored promise as deferred.
 
 Examples: `js-server-helper-logger` (all defaults null - covered with behavioral IP override-wins only).
 
 **Category 4 - Backend-coupled (Strategy 4 - integration tier)**
-Every meaningful CONFIG key (connection strings, table names, bucket names, pool sizes) only manifests its effect through a live backend call (DynamoDB, MongoDB, MySQL, Postgres, SQLite, S3, SQS, etc.). Unit tests cannot observe whether the override reached CONFIG without the backend.
+Every meaningful CONFIG key (connection strings, table names, bucket names, pool sizes) only has an observable effect during a live backend call. Backends include DynamoDB, MongoDB, MySQL, Postgres, SQLite, S3, and SQS. Unit tests cannot tell whether the override reached CONFIG without the backend.
 
 These modules are fully exempt at the unit tier. Do **not** add an exempt comment to the test file - the policy is documented here. Verification belongs in the module's Docker integration tests.
 
 All modules in Category 4 are exempt at the unit tier. Do not list individual modules.
 
 **When to document exemption in the test file vs here**
-Only add an in-file comment (`// config absorption contract: exempt - ...`) when the exemption is **non-obvious from the category** - for example when CONFIG is accepted but silently ignored (Category 1/2), so future developers don't add a test block before checking. For Category 4 (backend-coupled), the exemption is clear from the module's purpose; no in-file comment is needed.
+When the category does not make the exemption clear, add an in-file comment (`// config absorption contract: exempt - ...`). For example, a module can accept CONFIG but ignore it silently (Category 1/2). The comment tells future developers to check before adding a test block. For Category 4 (backend-coupled), the module's purpose makes the exemption clear. Do not add an in-file comment.
 
 ---
 

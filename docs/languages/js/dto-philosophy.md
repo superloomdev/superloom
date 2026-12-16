@@ -2,7 +2,7 @@
 
 > **Language:** [JavaScript](dto-philosophy.md)
 
-This document explains why every entity has exactly **one** canonical data builder, why absent keys are not added to the result, and why public DTOs are derived from internal ones rather than rebuilt from scratch. Read this before adding a new entity, and especially before suggesting a `createUserUpdate` or `createUserResponse` builder - we do not have those, and this page explains why.
+This document explains why every entity has exactly **one** canonical data builder. It explains why the builder omits absent keys. It also explains why public DTOs come from internal DTOs rather than from separate builders. Read this before you add an entity or propose a `createUserUpdate` or `createUserResponse` builder. Superloom does not use those builders.
 
 ## On This Page
 
@@ -52,7 +52,7 @@ Keys whose values are `undefined` are simply **not added** to the resulting obje
 // Note: email, phone, role are NOT in the object (not set to null or undefined)
 ```
 
-**Why?** This makes it trivial to distinguish "field not provided" from "field set to null." When updating a database record, you only want to update fields that were explicitly sent - not overwrite everything with null.
+**Why?** This distinguishes "field not provided" from "field set to null." When you update a database record, update only the fields the caller sends. Do not overwrite every field with null.
 
 ---
 

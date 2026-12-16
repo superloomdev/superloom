@@ -1,6 +1,6 @@
 # Server Helper Modules
 
-`catalog-server` are reusable functions that depend on **server-side technologies** - database drivers, cloud SDKs, the filesystem. They run only in a Node.js or Python server runtime and they are wrappers around the third-party libraries the rest of the application code is forbidden from importing directly.
+`catalog-server` lists reusable functions that depend on **server-side technologies**: database drivers, cloud SDKs, and the filesystem. The functions run only in a Node.js or Python server runtime. They wrap third-party libraries. Other application code must not import those libraries directly.
 
 ## On This Page
 

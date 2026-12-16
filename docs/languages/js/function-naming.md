@@ -4,7 +4,7 @@
 
 Every exported function in a Superloom module begins with a verb from the catalog below. The verb determines what the function does and what it returns. A function whose name does not begin with a cataloged verb is a defect, unless an Exceptions row in [`conventions-registry.md`](conventions-registry.md) names it and records why.
 
-This document is the single source of truth for function naming. The registry carries the settled rows; this page carries the reasoning and the full verb catalog. Module naming, parameter naming, and public field naming live in [`code-formatting.md`](code-formatting.md); this page covers function verbs and return shapes only.
+This document is the single source of truth for function naming. The registry carries the settled rows. This page explains the reasons and defines the full verb catalog. This page covers function verbs and return shapes only. See [`code-formatting.md`](code-formatting.md) for module names, parameter names, and public field names.
 
 ## On This Page
 
@@ -39,15 +39,15 @@ This document is the single source of truth for function naming. The registry ca
 
 Every exported function begins with a verb from the catalog. The verb is chosen by what the function does, not by what it returns. Two functions that do the same thing begin with the same verb, even if one returns a String and the other returns an Object. Two functions that do different things begin with different verbs, even if both return an Object.
 
-**Exception: React component factories.** A React component factory is PascalCase and noun-named, because the framework's own contract requires it (JSX requires a capitalized identifier to distinguish a component from an HTML tag). The verb rule applies to non-component exported functions. A component library's PascalCase exports are exempt by design, not by registry row.
+**Exception: React component factories.** Use a PascalCase noun for a React component factory to satisfy the framework contract. JSX uses the capitalized identifier to distinguish a component from an HTML tag. The verb rule applies to non-component exported functions. A component library's PascalCase exports are exempt by design, not by registry row.
 
-When naming a new function, search the catalog for the verb that matches the operation. If no cataloged verb fits, the operation may be two operations in one function, and the fix is to split the function, not to invent a verb. If the operation is genuinely new, add it to the catalog here and to the registry, with evidence, before using it.
+When you name a new function, search the catalog for a verb that matches the operation. If none fits, the function may do two operations. In that case, split the function instead of inventing a verb. If the operation is new, add it to this catalog and the registry with evidence before use.
 
 ---
 
 ## Verb Catalog
 
-Each row names the verb, what it does, what it returns, one real example from a shipped module, and the verb it is most often confused with.
+Each row names a verb, its operation, and its return shape. It gives one real example from a shipped module and the verb most often confused with it.
 
 | Verb | Does | Returns | Example | Confused with |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ Each row names the verb, what it does, what it returns, one real example from a 
 | `format` | Renders one logical value into a different notation of that same value | Always a String, carrying the same information as the input | `money.formatCurrency(amount, code)` | `build` (one value versus many parts), `parse` (reverse direction) |
 | `parse` | Reads a notation back into its structured form | The structured form, or `null`/envelope on failure | `auth.parseAuthId(id)` returns an Object | `format` (reverse direction), `disjoin` (no build direction) |
 | `disjoin` | Decomposes an external format that has no build direction | The decomposed parts | `utils.disjoinUrl(url)` | `parse` (has a build direction) |
-| `get` | Reads a value from a source that can fail (I/O, engine, external state) | Envelope `{ success, data, error }` when I/O can fail; bare value when it cannot | `mongodb.getRecord(instance, collection, filter)` returns an envelope | `list` (plural), `load` (bulk into memory) |
+| `get` | Reads a value from a source that can fail (I/O, engine, external state) | Envelope `{ success, data, error }` when I/O can fail. Bare value when it cannot. | `mongodb.getRecord(instance, collection, filter)` returns an envelope | `list` (plural), `load` (bulk into memory) |
 | `list` | Reads a collection of values from a source that can fail | Envelope with a plural payload (`records`, `keys`, `values`, `results`) | `mongodb.query(instance, collection, filter, options)` | `get` (singular) |
 | `load` | Reads a bulk resource into memory for later use | Envelope, or bare value when the load cannot fail | `font.loadManifest(manifest)` | `get` (single value) |
 | `set` | Writes a value to a slot, overwriting whatever was there | Envelope | `mongodb.setRecord(instance, collection, record, options)` | `update` (partial mutation), `write` (synonym in some domains) |
@@ -68,10 +68,10 @@ Each row names the verb, what it does, what it returns, one real example from a 
 | `remove` | Takes an item out of an in-memory collection, not a persistent store | Envelope with a `removed_count` field, or bare when in-memory only | `idle.removeIdleHandlers()` | `delete` (persistent), `clear` (all items) |
 | `clear` | Wipes an entire collection or registry, leaving the container intact | Envelope with a `cleared_count` field | `localstorage.clear()` | `delete` (one record), `cleanup` (selective) |
 | `cleanup` | Removes expired or stale items from a collection | Envelope with a `cleaned_count` or `deleted_count` field | `auth.cleanupExpiredSessions(instance)` | `clear` (all items), `delete` (specific record) |
-| `is` | Answers a yes-or-no question about a value or state | Bare Boolean. Bad input throws `TypeError`; an operation that can fail at runtime is `get`, not `is` | `utils.isNumber(arg)` returns `true` or `false` | `has` (existence), `validate` (returns errors) |
+| `is` | Answers a yes-or-no question about a value or state | Bare Boolean. Bad input throws `TypeError`. An operation that can fail at runtime is `get`, not `is`. | `utils.isNumber(arg)` returns `true` or `false` | `has` (existence), `validate` (returns errors) |
 | `has` | Answers whether a key or slot exists, as a pure in-memory check that cannot fail | Bare Boolean. Same throw rule as `is` | `registry.hasToken(token)` returns `true` or `false` | `is` (state of a value), `get` (existence check that can fail) |
 | `validate` | Checks config or an adapter contract at load time, throwing on failure | `false` on success, `Error[]` on failure (the model-layer convention), or throws at load time for config | `font.validators.validateConfig(config)` | `assert` (throws on programmer error), `check` (domain logic) |
-| `assert` | Throws `TypeError` on a programmer error, synchronously, never returns an envelope | Never returns; throws or falls through | `auth.validators.assertOptionsObject(options)` | `validate` (returns errors), `check` (domain logic) |
+| `assert` | Throws `TypeError` on a programmer error, synchronously, never returns an envelope | No return value. Throws or falls through. | `auth.validators.assertOptionsObject(options)` | `validate` (returns errors), `check` (domain logic) |
 | `check` | Runs a domain-specific check that returns a Boolean or a result object, not an error array | Boolean or a domain result object | `policy.checkTotal(instance, options)` | `validate` (error array), `assert` (throws) |
 | `run` | Executes a command or a prepared operation against an engine | Envelope | `dynamodb.runQueryCommand(command)` | `build` (constructs the command) |
 | `send` | Dispatches a message to an external service for delivery | Envelope with provider response fields | `email.sendEmail(instance, message)` | `write` (no persistence), `run` (not an engine command) |
@@ -80,11 +80,11 @@ Each row names the verb, what it does, what it returns, one real example from a 
 
 ### The `Sync` suffix
 
-A function that has both an asynchronous and a synchronous variant carries the `Sync` suffix on the synchronous one. The asynchronous variant has no suffix. The suffix is used only when both variants exist for the same operation; a synchronous-only function never carries it.
+If an operation has both asynchronous and synchronous variants, use the `Sync` suffix on the synchronous variant. The asynchronous variant has no suffix. A synchronous-only function never carries the suffix.
 
 | Variant | Name | When used |
 |---|---|---|
-| Async | `getRecord(key)` | Default; returns a Promise |
+| Async | `getRecord(key)` | Default. Returns a Promise. |
 | Sync | `getRecordSync(key)` | First-render reads where awaiting is not possible |
 
 ---
@@ -124,7 +124,7 @@ hasRecord(key) -> { success, exists, error }
 
 ### Getters: `get`, `list`, `load`
 
-A `get` returns a bare value when the call cannot fail for any reason other than "not found", and an envelope when it can fail for an operational reason (I/O, driver, engine):
+A `get` returns a bare value when the only possible failure is "not found". It returns an envelope when an operational failure is possible (I/O, driver, engine):
 
 | Situation | Return shape | Example |
 |---|---|---|
@@ -143,14 +143,14 @@ The count field in a mutator envelope is the **past participle of that operation
 
 ### Constructors: `build`, `create`, `generate`
 
-These return the constructed artifact directly, never an envelope. They are pure functions of their inputs; they have no operational error to report. Bad input throws `TypeError`.
+These return the constructed artifact directly, never an envelope. They are pure functions of their inputs. They have no operational error to report. Bad input throws `TypeError`.
 
 ### Validators: `validate`, `assert`, `check`
 
 | Verb | Returns | Throws |
 |---|---|---|
-| `validate` | `false` on success, `Error[]` on failure (model layer); or throws at load time (config and adapter contracts) | Only on internal misuse |
-| `assert` | Nothing; throws `TypeError` on programmer error | Yes, always, on bad input |
+| `validate` | `false` on success, `Error[]` on failure (model layer). Or throws at load time (config and adapter contracts). | Only on internal misuse |
+| `assert` | No return value. Throws `TypeError` on programmer error. | Yes, always, on bad input |
 | `check` | A Boolean or a domain result object | No |
 
 The split is semantic and already consistent across the catalog. `validate` is for config and contract validation at load time. `assert` is for programmer-error guards at call time. `check` is for domain-specific logic that does not fit either mold.
@@ -160,9 +160,9 @@ The split is semantic and already consistent across the catalog. `validate` is f
 | Verb | Returns | Throws |
 |---|---|---|
 | `sign` | Envelope `{ success, token, error }` | `TypeError` on bad input (non-string, empty) or missing secret |
-| `verify` | Envelope `{ success, data, error }` on failure; `{ success, data, error: null }` on success | `TypeError` on bad input (non-string, empty) or missing secret |
+| `verify` | Envelope `{ success, data, error }` on failure. `{ success, data, error: null }` on success. | `TypeError` on bad input (non-string, empty) or missing secret |
 
-`sign` produces a cryptographic signature or signed token from a value. `verify` checks a cryptographic signature or token and extracts the original value. Both return envelopes because they depend on a secret that may be misconfigured at runtime. Bad input (non-string, empty token) throws `TypeError` synchronously; a missing or empty secret throws `TypeError` because it is a configuration error the caller must fix before calling.
+`sign` produces a cryptographic signature or signed token from a value. `verify` checks a cryptographic signature or token and extracts the original value. Both return envelopes because they depend on a secret that may be misconfigured at runtime. Bad input (non-string, empty token) throws `TypeError` synchronously. A missing or empty secret throws `TypeError`. The caller must fix that configuration error before calling.
 
 ---
 
@@ -189,7 +189,7 @@ If removing one input argument still leaves a meaningful operation, it is `build
 
 - `is` answers a yes-or-no question about the **state of a value**. `isReady()` asks "is the loader ready?"
 - `has` answers whether a **key or slot exists**, as a pure in-memory check. `hasToken(token)` asks "is this token in the registry?"
-- `validate` returns an **array of errors**, not a Boolean. It is not a predicate; it is a check that collects everything wrong with an input.
+- `validate` returns an **array of errors**, not a Boolean. It is not a predicate. It collects everything wrong with an input.
 
 Both `is` and `has` return a bare Boolean. An existence check that can fail at runtime is `getRecordExists`, not `has`.
 
@@ -226,9 +226,9 @@ These verbs are banned from new code and enforced by the shared ESLint config. E
 |---|---|---|
 | `construct` | Invents a synonym for `build` with no semantic gain | `build` |
 | `deconstruct` | Invents a synonym for `disjoin` with no semantic gain | `disjoin` |
-| `read` | Ambiguous between `get` (one value) and `load` (bulk); the catalog has both, so `read` adds nothing | `get` or `load` |
-| `ensure` | Hides whether the function creates or checks; `create` and `assert` are both more specific | `create` or `assert` |
-| `transform` | Hides the direction; `format` and `parse` are both more specific | `format` or `parse` |
+| `read` | Ambiguous between `get` (one value) and `load` (bulk). The catalog already has both. | `get` or `load` |
+| `ensure` | Hides whether the function creates or checks. `create` and `assert` are both more specific. | `create` or `assert` |
+| `transform` | Hides the direction. `format` and `parse` are both more specific. | `format` or `parse` |
 
 ### Banned naming shape: `xToY` conversion names
 
@@ -239,7 +239,7 @@ A function named `secondsToTimeString` or `dateStringToDataSet` uses a `xToY` sh
 | `secondsToTimeString` | `formatSeconds` |
 | `dateStringToDataSet` | `parseDateString` |
 
-The `xToY` pattern cannot be enforced by a regex lint rule without false positives, so it is enforced by the module audit workflow's verb doctrine check, not by ESLint.
+A regex lint rule for `xToY` would report false positives. The module audit workflow's verb doctrine check enforces the rule instead of ESLint.
 
 ---
 

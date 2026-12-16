@@ -2,7 +2,7 @@
 
 > **Language:** JavaScript
 
-The complete style guide for JavaScript code in Superloom modules. ESLint enforces most of these rules automatically; the rest are conventions every contributor and AI agent is expected to follow. The compressed mirror of this guide lives in [`AGENTS.md`](https://github.com/superloomdev/superloom/blob/main/AGENTS.md).
+This guide defines the complete JavaScript style for Superloom modules. ESLint enforces most of these rules automatically. All contributors and AI agents follow the remaining conventions. [`AGENTS.md`](https://github.com/superloomdev/superloom/blob/main/AGENTS.md) summarizes this guide.
 
 ## On This Page
 
@@ -66,7 +66,7 @@ ESLint catches `no-var`, `prefer-const`, `no-unused-vars`, `no-useless-assignmen
 
 - **Keep it simple.** Code should be easy to read and understand.
 - **Functions over classes.** Prefer plain functions and object literals.
-- **Node.js standards.** Follow standard Node.js conventions; no clever tricks.
+- **Node.js standards.** Follow standard Node.js conventions. Avoid clever tricks.
 
 ---
 
@@ -183,7 +183,7 @@ const ModuleName = {
 };////////////////////////////Public Functions END///////////////////////////////
 ```
 
-In **helper modules** the loader and the export are **one merged function** under the `Module-Loader` banner - a named `export default function loader (...)` - with no separate `export` section; splitting them adds a banner and an indirection without adding information. **Application modules** (entity controllers, services, models) keep the separate `export` section shown in [`entity-creation-guide-js.md`](server/entity-creation-guide-js.md), because their loader wires `Lib`/`CONFIG`/`ERRORS` while the export returns a separately-declared module object.
+In **helper modules**, the loader and the export are **one function** under the `Module-Loader` banner. It is a named `export default function loader (...)`. There is no separate `export` section. Splitting them adds a banner and indirection without adding information. **Application modules** (entity controllers, services, models) keep the separate `export` section shown in [`entity-creation-guide-js.md`](server/entity-creation-guide-js.md). The loader wires `Lib`/`CONFIG`/`ERRORS`. The export returns a module object that the module declares separately.
 
 ---
 
@@ -238,7 +238,7 @@ const ModuleName = {
 **Subsection rules:**
 
 - Subsection name is a short noun phrase, two to four words, title-cased
-- The purpose comment under the marker explains what binds the functions together. Keep it concise - one line is ideal, up to 4 lines is acceptable when the grouping needs real motivation (dialect quirks, hot-path notes, security invariants)
+- The purpose comment under the marker explains what binds the functions together. Keep it concise. Prefer one line. Use up to 4 lines when the grouping needs a reason, such as dialect quirks, hot-path notes, or security invariants.
 - Leave 2 blank lines between the last function of one subsection and the next subsection marker
 
 ---
@@ -293,8 +293,8 @@ This applies to every section closer: `Public Functions END`, `Private Functions
 
 | Declaration | When to use |
 |---|---|
-| **`const`** | Default. Use for any variable whose binding never changes - including objects and arrays (the reference does not change, only the contents) |
-| **`let`** | Only when the binding is reassigned. Examples: `let Lib;` reassigned in loader; `let count = 0;` in a loop |
+| **`const`** | Default. Use it when the binding never changes. For objects and arrays, the contents can change, but the reference stays the same. |
+| **`let`** | Use it only when the binding changes. Examples: `let Lib;` for reassignment in a loader and `let count = 0;` for a loop. |
 | **`var`** | **Never.** All modern Node.js (>= 14) and browsers support block-scoped `let`/`const`. `var`'s function scoping and hoisting cause subtle bugs |
 
 ESLint enforces this via `no-var` (error) and `prefer-const` (error).
@@ -367,7 +367,7 @@ A name never starts with an underscore. A name is anything the code declares: an
 | `_test` | The test folder of a module |
 | A name owned elsewhere | A name the language, the platform or a third party owns (`__dirname`, `__proto__`, a framework's reserved file name, an upstream object's own member) |
 
-Text is not a name: a citation in a comment, a regular expression, a path, and a **name tail**. A name tail is a string that ends a `snake_case` token name and is joined to its base where it is written. A value that is compared, used as a key, passed on or returned is a state, not a tail. It takes the plain state word: `hover`, `active`, `focus`, `disabled`, `selected`, and one word for the resting state. One helper adds the tail when the token name is built. The underscore between the words of a `snake_case` name is a separator; it never leads. An enforcement gate fails a leading underscore outside the exceptions; a rename is decided by reading each occurrence, never by a search and replace.
+Text is not a name. Examples of text are a citation in a comment, a regular expression, a path, and a **name tail**. A name tail is a string that ends a `snake_case` token name. Join it to its base where it appears. A value that code compares, uses as a key, passes on, or returns is a state, not a tail. It takes the plain state word: `hover`, `active`, `focus`, `disabled`, `selected`, and one word for the resting state. One helper adds the tail when it builds the token name. The underscore separates words in a `snake_case` name. It never starts the name. An enforcement gate rejects a leading underscore outside the exceptions. Read each occurrence to decide whether to rename it. Do not use search and replace.
 
 ### Parameter Naming
 
@@ -397,7 +397,7 @@ const createInterface = function (Lib, CONFIG, ERRORS) { // eslint-disable-line 
 
 When a module family (e.g. `parts/`) uses a **uniform factory signature** for consistency so the parent can call all parts identically, some parts will not consume every parameter. This is expected and correct. Do not change the signature to match only what is consumed today.
 
-The signature is uniform across all parts: `(Lib, CONFIG, ERRORS)`. When a part only uses `Lib` today, `CONFIG` and `ERRORS` are suppressed with `eslint-disable-line`. The directive is **optional**. Add it only when there is an unused parameter; remove it when all parameters are consumed.
+All parts use the signature `(Lib, CONFIG, ERRORS)`. If a part uses only `Lib`, `eslint-disable-line` suppresses warnings for `CONFIG` and `ERRORS`. The directive is **optional**. Add it only when there is an unused parameter. Remove it when the part uses all parameters.
 
 ```javascript
 const createInterface = function (Lib, CONFIG, ERRORS) { // eslint-disable-line no-unused-vars
@@ -407,11 +407,11 @@ Never use `void CONFIG;` or `void ERRORS;` as a workaround for this case.
 
 ### Public Data Field Naming
 
-Every field in a public return shape, and every key in a public options/params object, is `snake_case` - regardless of what the underlying driver or SDK calls it.
+Use `snake_case` for every field in a public return shape and every key in a public options/params object. The rule applies regardless of the driver or SDK naming.
 
 - Vendor wrappers normalize driver fields at the boundary: mysql's `affectedRows` becomes `affected_rows`, S3 metadata becomes `content_type`, SQS returns `message_id`.
 - Input parameter keys follow the same rule (`keys_by_table`, not `keysByTable`).
-- Leaking driver `camelCase` (`matchedCount`, `deletedCount`) couples consumers to the vendor's naming and breaks cross-backend uniformity - the same reason vendor wording is banned from error strings.
+- Driver `camelCase` (`matchedCount`, `deletedCount`) couples consumers to vendor naming and makes backends inconsistent. For the same reason, error strings must not use vendor wording.
 
 ---
 
@@ -505,7 +505,7 @@ Three categories, three disposal mechanisms. Never mix them. Full rule with rati
 
 ## Performance Logging
 
-`performanceAuditLog` is a general timing instrument - it measures how long a unit of work took. It has two sanctioned uses: **external service operations** (database, cloud API, HTTP, queue), where it is mandatory, and **significant in-process work** (batch analysis over large datasets, heavy transformations, algorithm phases), where it is used whenever duration insight has value.
+`performanceAuditLog` measures the duration of a unit of work. It has two permitted uses. Use it for all **external service operations** (database, cloud API, HTTP, queue). For **significant in-process work**, use it when the duration is useful. Examples are batch analysis over large datasets, heavy transformations, and algorithm phases.
 
 ```javascript
 const start_ms = Lib.Utils.getUnixTimeInMilliSeconds();
@@ -516,11 +516,11 @@ Lib.Debug.performanceAuditLog('End', 'ServiceName Operation - ' + identifier, st
 **Rules:**
 
 - **Built-in instrumentation is part of every driver's contract.** The service-boundary driver helpers (`nosql-*`, `sql-*`, `queue-*`, `storage-*`, `http`) log every roundtrip and every client/connection initialization themselves. This is an architecture assumption stated once, here: callers rely on it, and individual module docs do not restate it
-- **Each interval is logged exactly once, by the layer that owns the work.** Never instrument an interval whose work is performed by a module you call - the callee's built-in instrumentation already logs it. Wrapping a driver call in a second audit line one level up reports the same interval plus ~1 ms of in-process glue: duplicate noise, no signal. Store adapters and composite/parent modules therefore typically have zero calls; they add one only for their **own** substantial in-process work (a merge, an analysis pass, a large transformation), with a routine name that describes that work - never one that wraps a delegated call. A multi-roundtrip composite operation is visible in the logs as its sequence of driver lines; do not add a wrapper line to sum them
-- Use `Lib.Debug.performanceAuditLog(action, routine, reference_time)` - it calculates `elapsed_ms` and includes memory usage. The signature takes **exactly three arguments**; there is no fourth
-- **One call per operation, after it completes, with `action: 'End'`.** Do not emit `'Start'`/`'End'` pairs - the reference time carries the start, so a second log line adds noise without adding signal
-- **`reference_time` is the operation's own start time** - a local `start_ms` captured at operation entry via `Lib.Utils.getUnixTimeInMilliSeconds()`, so `elapsed_ms` reports the operation's actual duration. **Never pass `instance['time_ms']`** - it is the request-start timestamp, constant for the life of the request, so `elapsed_ms` would report request age instead of operation duration. Request-level timing is `helper-instance`'s job (`Instance.getAge`), not the audit line's
-- Client/SDK initialization must log performance (import + connect time matters) using the same shape: capture `init_start_ms` before the import/connect work, emit one `'End'` call after it. Never pass a timestamp created on the same line as the call - `elapsed_ms` would always be ~0
+- **The layer that owns the work logs each interval exactly once.** Do not instrument work that a called module performs. That module already logs it. A second audit line around a driver call repeats the interval plus ~1 ms of in-process work. Store adapters and composite/parent modules therefore usually have zero calls. Log only their **own** substantial in-process work, such as a merge, analysis pass, or large transformation. Name the routine after that work, not a delegated call. The sequence of driver lines shows a multi-roundtrip composite operation. Do not add a wrapper line to sum them.
+- Use `Lib.Debug.performanceAuditLog(action, routine, reference_time)`. It calculates `elapsed_ms` and includes memory usage. The signature takes **exactly three arguments**. There is no fourth.
+- **One call per operation, after it completes, with `action: 'End'`.** Do not emit `'Start'`/`'End'` pairs. The reference time already carries the start. A second line adds no useful information.
+- **`reference_time` is the operation's own start time.** Capture a local `start_ms` at operation entry with `Lib.Utils.getUnixTimeInMilliSeconds()`. Then `elapsed_ms` reports the operation's duration. **Never pass `instance['time_ms']`.** This timestamp stays at the request start throughout the request. It would make `elapsed_ms` report request age instead of operation duration. Use `helper-instance` (`Instance.getAge`) for request-level timing, not the audit line.
+- Log the performance of client/SDK initialization in the same shape. Import and connection time matter. Capture `init_start_ms` before import and connection. Emit one `'End'` call after both. Do not create the timestamp on the same line as the call. `elapsed_ms` would always be ~0.
 - Error logs must include performance data - duration on failure helps diagnose timeouts
 
 ---
@@ -534,11 +534,11 @@ Every exported function carries a JSDoc block. Document the action, then the par
 - Open with a one-sentence summary stating the action the function performs
 - Optional second paragraph for non-obvious behavior, examples, or syntax notes
 - `@param` lines list every parameter in signature order with type and one-line purpose
-- `@return` (singular, not `@returns`) describes the return shape; for object returns, list the keys inline (not as separate `* @return` sub-fields)
+- `@return` (singular, not `@returns`) describes the return shape. For object returns, list the keys inline, not as separate `* @return` sub-fields.
 
 ### Body Indentation
 
-All lines inside a JSDoc block (description, `@param`, `@return`, notes, and the closing `*****/`) start at the same column as the `/*` delimiter. The indentation is relative to the `/*` column, not absolute: a JSDoc block at column 0 has all content at column 0; a JSDoc block nested inside an object literal at column 4 has all content at column 4. Continuation lines (multi-line descriptions aligned for readability beyond `/*` col + 4) are left as-is. This matches every reference module (`money.js`, `utils.js`, `debug.js`).
+Start each JSDoc line (description, `@param`, `@return`, notes, and the closing `*****/`) in the column of the `/*` delimiter. Use relative indentation, not an absolute column. A block at column 0 has all content at column 0. A block nested in an object literal at column 4 has all content at column 4. Leave continuation lines as they are. These are lines in multi-line descriptions that align for readability beyond `/*` col + 4. This matches every reference module (`money.js`, `utils.js`, `debug.js`).
 
 ### Nested Object Params and Returns
 
@@ -558,7 +558,7 @@ Validate every key in the options map.
 *********************************************************************/
 ```
 
-When the JSDoc block is nested inside an indented context (e.g. a method inside an object literal), the `/*` and all content share the same column:
+In an indented context, the `/*` and all JSDoc content share the same column. A method inside an object literal is one example:
 
 ```javascript
   const Interface = {
@@ -588,8 +588,8 @@ Write comments as a teammate would explain the line, not as marketing or referen
 
 - **Prescriptive voice:** "Run the query", "Return a service error if the driver call failed", "Build pool on first call"
 - **One idea per comment.** Split multi-idea sentences into separate lines or remove the redundant half
-- **State the why** when it is not obvious from the code; skip the comment when the code already says it
-- **No vendor-specific examples** in framework-level docs; vendor names belong in parenthetical clarifications only (e.g. `Serverless function (Lambda, Cloud Function)`)
+- **State the reason** when the code does not make it clear. Skip the comment when the code already states the reason.
+- **No vendor-specific examples** in framework-level docs. Use vendor names only in parenthetical clarifications, such as `Serverless function (Lambda, Cloud Function)`.
 - **No migration breadcrumbs**, no "legacy" labels, no references to previous codebases - that context belongs in `__dev__/notes/migration-log.md`
 
 ### Inline Step Comments Inside Functions
@@ -602,8 +602,8 @@ Write comments as a teammate would explain the line, not as marketing or referen
 - **No exceptions for short functions.** Even a single-block function with one `await` and one `if` still gets its opening step comment
 - Use plain, direct language in comments: `// Return a service error if the driver call failed` not `// Bubble up the error`
 - **A loop body is not one block.** The comment above the loop states what the iteration accomplishes. Once the body carries more than two operations, each distinct operation inside it gets its own step comment, separated by a blank line. A body of one or two tight operations stays dense under the loop's own comment. The same holds for the body of an `if`
-- **Every `if`, loop, `switch` and `try` starts its own block.** It gets its own step comment, stating what the branch decides and what happens inside it, and the statement after its closing brace starts a new block with its own comment
-- **The guard after a call is its own block.** A call and the check of its result are two steps: the call under one comment, a blank line, then the `if` under its own comment (`// Return a service error if the driver call failed`)
+- **Every `if`, loop, `switch` and `try` starts its own block.** Give it a step comment that states what it decides and what it does. Start a new commented block at the statement after its closing brace.
+- **The guard after a call is its own block.** A call and the check of its result are two steps. Put the call under its own comment. Add a blank line. Put the `if` under its own comment (`// Return a service error if the driver call failed`).
 - **Every `return` has a step comment directly above it**, in every function, not only I/O functions: bare returns, envelope returns, `return null;` and final returns alike. A `return` inside an `if` body of one or two statements is covered by the `if`'s comment
 - **Every statement that opens a block after a blank line gets a comment**, including `const start_ms = ...` timing captures, `performanceAuditLog` calls and the first `Lib.Debug.debug` call in a `catch`
 
@@ -649,7 +649,7 @@ return {
 };
 ```
 
-The loop's own comment covers the sweep; the operations inside it are commented individually:
+The loop's own comment covers the sweep. Each operation inside the loop has its own comment:
 
 ```javascript
 // Count and remove all handlers
@@ -700,7 +700,7 @@ removeItem: async function (instance, id) {
 
 #### Mandatory Step-Comment Set for I/O Functions
 
-Every public function that performs I/O (database, network, file, queue, external SDK) carries AT MINIMUM a step comment on each of these blocks, whichever of them the function contains:
+Every public function that performs I/O (database, network, file, queue, external SDK) has a minimum set of step comments. Add a step comment to each of the following blocks that the function contains:
 
 1. **Validate step.** The call into the validators singleton
 2. **Init step.** The lazy-init or ensure call (`initIfNot`, `ensureAdapter`, pool build)
@@ -709,7 +709,7 @@ Every public function that performs I/O (database, network, file, queue, externa
 5. **Every error return.** Each `return { success: false, ... }` block, including the catch-block return
 6. **Every early-return branch.** Idempotency short-circuits, not-found paths, no-op guards
 
-This set is the audit floor, not the ceiling: blocks outside this list still follow the universal every-logical-block rule above. The set exists so a reviewer or verification gate can check comment coverage mechanically: locate the six block kinds, confirm each is preceded by a comment. The step-comment conformance gate in the build and audit workflows checks this set and every rule above (see the [workflow archetypes](../../ai/workflow-archetypes.md)); the worked function body in the [factory skeleton](module-structure#helper-module-pattern-factory) demonstrates it.
+This set is the audit minimum. Blocks outside the list still follow the rule for every logical block. The set lets a reviewer or gate verify coverage mechanically. Locate the six block kinds. Confirm that each starts with a comment. The gate in the build and audit workflows checks this set and every rule above (see the [workflow archetypes](../../ai/workflow-archetypes.md)). The worked function body in the [factory skeleton](module-structure#helper-module-pattern-factory) shows how.
 
 #### Mechanical Check
 
@@ -719,13 +719,13 @@ This set is the audit floor, not the ceiling: blocks outside this list still fol
 
 - Third-party drivers, SDKs, and native clients are cached at module scope via a private helper named `ensureAdapter()`
 - The first call to any function that needs the external library calls `ensureAdapter()` first
-- Use `ensureAdapter` for every multi-instance module that wraps a vendor library (MySQL, Postgres, MongoDB, AWS SDK, ...) - do not invent a new name per module
+- Use `ensureAdapter` for every multi-instance module that wraps a vendor library (MySQL, Postgres, MongoDB, AWS SDK, ...). Do not invent a new name per module.
 
 ---
 
 ## Spelling and Prose Quality
 
-These rules apply to **every file** the AI or human writes - `.js` comments and strings, `.md` documentation, `package.json` descriptions, `README.md`, `ROBOTS.md`, workflow files, and commit messages.
+These rules apply to **every file** an AI or a human writes. They cover `.js` comments and strings, `.md` documentation, and `package.json` descriptions. They also cover `README.md`, `ROBOTS.md`, workflow files, and commit messages.
 
 | Rule | Correct | Incorrect |
 |---|---|---|

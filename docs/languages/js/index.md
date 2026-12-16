@@ -1,8 +1,8 @@
 # JavaScript Implementation
 
-The JavaScript layer is Superloom's reference implementation: Node.js 24+, Express on Docker and AWS Lambda for the server, GitHub Packages for module distribution, and the built-in Node.js test runner throughout. Every document in this layer is complete on its own; a JavaScript developer works from here without needing the principles layer.
+The JavaScript layer is Superloom's reference implementation. It uses Node.js 24+, Express on Docker and AWS Lambda for the server, and GitHub Packages for module distribution. It uses the built-in Node.js test runner throughout. Each document in this layer is complete on its own. JavaScript developers can use this layer without reading the principles layer.
 
-These documents dictate the JavaScript way. The reasoning behind each rule lives in [`principles/`](../../principles/engineering-philosophy.md); each document below implements one or more principles documents, per the mapping table.
+These documents define the JavaScript rules. [`principles/`](../../principles/engineering-philosophy.md) explains the reason for each rule. The mapping table shows which principles each document implements.
 
 ## Reading Path
 

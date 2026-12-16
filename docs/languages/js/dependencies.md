@@ -1,6 +1,6 @@
 # Dependency Strategy
 
-The layered dependency model that Superloom helper modules follow. Two foundation modules (`js-helper-utils` and `js-helper-debug`) have zero runtime dependencies; everything else depends on them via **peer dependencies** so applications get a single shared instance.
+Superloom helper modules follow a layered dependency model. Two foundation modules (`js-helper-utils` and `js-helper-debug`) have zero runtime dependencies. Other modules use **peer dependencies** on the foundation modules so applications get a single shared instance.
 
 ## On This Page
 
@@ -83,15 +83,15 @@ Each module with dependencies follows this pattern:
 
 ### Injected Dependencies Are Peer Dependencies
 
-Every module MUST declare in `peerDependencies` every Superloom module it consumes at runtime, INCLUDING modules received only by injection through the `shared_libs` container and never imported directly.
+Declare in `peerDependencies` every Superloom module that the module uses at runtime. This includes modules that it only receives through `shared_libs` and never imports directly.
 
-**Why.** The manifest is the contract. Hosts must install these packages to inject them into `shared_libs`. If a module picks `Utils` or `Debug` from the injected `Lib` container, the host needs `js-helper-utils` and `js-helper-debug` installed - and the only signal the host has is `peerDependencies`. Omitting them produces a runtime `TypeError` on a missing injection with no manifest-level warning.
+**Why.** The manifest is the contract. Hosts must install these packages to inject them into `shared_libs`. A module that picks `Utils` or `Debug` from the injected `Lib` container needs the host to install `js-helper-utils` and `js-helper-debug`. The host only gets this information from `peerDependencies`. If the manifest omits the dependencies, a missing injection causes a runtime `TypeError` with no manifest-level warning.
 
 **Consequence.** `ROBOTS.md` and `docs/configuration.md` peer-dependency lists MUST match `package.json` exactly. A mismatch between what the docs list and what the manifest declares is a docs-vs-manifest drift finding in audit.
 
-**Version ranges.** Superloom modules use caret style: `^1.0.0`. A framework peer such as `react` or `react-native` uses `>=`, because the module supports a span of major versions and the host owns the version. Not `>=` for Superloom peers; not `^` for framework peers.
+**Version ranges.** Superloom module peers use caret style: `^1.0.0`. A framework peer such as `react` or `react-native` uses `>=`. The module supports a span of major versions, and the host owns the version. Do not use `>=` for Superloom peers. Do not use `^` for framework peers.
 
-**Reference packages are exact.** A test suite can install a package as the reference it measures against, such as an upstream design system. That package is pinned to an exact version, and every transitive copy of its scope is pinned through `overrides`. The suites delete the lockfile before every install, so a range would resolve again on each run and move the reference with no change to the code under test. After a clean install, every installed copy of the scope must match its pin. Moving to a newer reference is its own unit of work with a baseline run ([pitfall 108](../../dev/pitfalls.md#_108-upstream-ranges-resolved-again-on-every-clean-install)). That unit takes a release published more than seven days earlier and pins the whole release: every package of the scope at the versions it shipped together. Before it mirrors a behavior that looks like a regression, it reads the next release's changes.
+**Reference packages are exact.** A test suite can install a package as a reference for measurement, such as an upstream design system. Pin that package to an exact version. Pin every transitive copy of its scope through `overrides`. The suites delete the lockfile before every install. A range would resolve on each run and could move the reference without a change to the code under test. After a clean install, every installed copy of the scope must match its pin. Move to a newer reference in a separate unit of work with a baseline run ([pitfall 108](../../dev/pitfalls.md#_108-upstream-ranges-resolved-again-on-every-clean-install)). Select a release that came out more than seven days earlier. Pin the whole release: every package of the scope at its version in that release. Before you mirror a behavior that looks like a regression, read the next release's changes.
 
 ### Module Acquisition Rules
 
@@ -99,7 +99,7 @@ Every module MUST declare in `peerDependencies` every Superloom module it consum
 
 2. A required peer dependency is never wrapped in `try/catch`. Absence is a setup error and must fail loudly.
 
-3. CJS named-export detection through `cjs-module-lexer` is heuristic and unreliable; only `default` is dependable.
+3. CJS named-export detection through `cjs-module-lexer` uses heuristics and is unreliable. Only `default` is dependable.
 
 4. A test double matches the module format **and** export shape of the package it replaces, verified against the real package rather than assumed.
 
@@ -135,7 +135,7 @@ npm install @your-org/js-helper-debug  # Error: Missing peer dependency
 
 ## Per-Module Inventory
 
-Which specific modules depend on which is tracked in [`module-classes.md`](module-classes.md). The rule is simple and lives in this file: foundation modules (`js-helper-utils`, `js-helper-debug`) are zero-dep; every other module depends on them via peer dependencies.
+[`module-classes.md`](module-classes.md) tracks dependencies between specific modules. This file defines the rule. Foundation modules (`js-helper-utils`, `js-helper-debug`) have no dependencies. Every other module depends on them through peer dependencies.
 
 ---
 
