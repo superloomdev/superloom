@@ -1,6 +1,6 @@
 # Workflow Authoring
 
-A workflow is a procedure an AI agent executes: a Markdown file of ordered steps, invoked by name, that turns a complex operation into a sequence requiring no judgment calls. This document is the standard for writing them. It exists because the difference between a workflow that executes flawlessly on an inexpensive model and one that drifts, skips, and improvises is not the model. It is seven design properties, each learned from executed work and each mandatory.
+A workflow is a named procedure an AI agent executes. Its Markdown file gives ordered steps for a complex operation. The steps require no judgment calls at execution time. A workflow can run accurately on an inexpensive model if its design is complete. The model is not what prevents drift, skipped steps, or improvisation. The seven mandatory design properties come from prior executions.
 
 ## On This Page
 
@@ -23,9 +23,9 @@ A workflow is a procedure an AI agent executes: a Markdown file of ordered steps
 ---
 ## When to Write a Workflow
 
-A workflow is warranted for an operation that is **repeated, multi-step, and correctness-critical**: creating a module, reviewing one against the standard, publishing, recovering a drifted session. It is not warranted for one-off tasks (direct instruction is cheaper) or for knowledge (that is a document; see [Documentation Authoring](../principles/documentation-authoring.md)).
+Use a workflow for a **repeated operation with multiple steps where correctness is critical**. Examples are module creation, review against the standard, publishing, and recovery of a drifted session. Direct instructions cost less for a one-off task. Put knowledge in a document. See [Documentation Authoring](../principles/documentation-authoring.md).
 
-The economic argument: a workflow is written once by the most capable model (or human) available and executed many times by the least expensive one that can follow it. Every judgment call removed from execution time is moved to authoring time, where it is paid once. See [Model Tiering](model-tiering.md).
+The most capable available model or person writes the workflow once. The least expensive model that can follow it runs it many times. Make each judgment during authoring to avoid paying for it on each run. See [Model Tiering](model-tiering.md).
 
 ## The Seven Properties
 
@@ -37,27 +37,31 @@ Everything the executor needs during a step is written in the step: the exact co
 
 ### 2. Hard gates with visible evidence
 
-A gate is a step the workflow cannot pass without producing **evidence in the reply**: a verbatim quote proving a document was read this run, a per-file table proving every file was covered, a named verdict line ("Review verdict: clean"). The form matters: evidence the agent must display is evidence the user can audit at a glance, and a gate without an evidence demand will be silently skipped under context pressure.
+A gate is a step that cannot pass without **evidence in the reply**. An exact quote proves that the agent read a document during this run. A per-file table proves coverage. A named verdict line records the result ("Review verdict: clean"). The user can audit evidence that the agent displays. Under context pressure, an agent can silently skip a gate that does not require evidence.
 
 ### 3. Convergence exit conditions
 
-Iterative phases (audit, fix, verify) exit on a measured state, never on effort: "two consecutive full passes with zero new findings", not "when everything is fixed". Agents systematically underestimate remaining work; a convergence condition converts "I think it is done" into "the last two passes prove it is done". Any fix after a clean pass resets the count.
+Iterative phases such as audit, fix, and verify exit on a measured state, not on effort. Require "two consecutive full passes with zero new findings", not "when everything is fixed". Agents tend to underestimate remaining work. A convergence condition replaces "I think it is done" with "the last two passes prove it is done". Any fix after a clean pass resets the count.
 
 ### 4. Fixed phase order with stop points
 
-Phases run in a declared order, never skipped, merged, or parallelized, with explicit STOP points where the agent must wait for the user: before anything irreversible (publishing, deleting, committing), and whenever an instruction has no matching situation. The rule at a stop is uniform: report exactly what is seen, ask, wait. Working around ambiguity is the root of most agent damage.
+Run phases in the declared order. Do not skip, merge, or parallelize them. Add explicit STOP points where the agent must wait for the user. Stop before an irreversible action such as publishing, deleting, or committing. Also stop if an instruction has no matching situation. At a stop, report the exact observation.
+
+Ask for a decision. Wait for the reply. Working around ambiguity causes most agent damage.
 
 ### 5. Exact commands with substitution tokens
 
-Every terminal command is written out literally, with square-bracket tokens (`[module-path]`) as the only variable parts. The executor substitutes; it never composes. Written commands encode the hard-won details (working directory discipline, output limiting, safe flags) that composed commands lose. Steps that are safe to run without confirmation (read-only, idempotent) are marked as such; mutation steps never are.
+Write every terminal command literally. Use square-bracket tokens (`[module-path]`) for the only variable parts. The executor substitutes tokens. It does not compose commands. Written commands preserve details such as the working directory, output limits, and safe flags. Mark steps that can run without confirmation, such as read-only or idempotent steps.
+
+Never mark mutation steps this way.
 
 ### 6. Skeletons over rule recall
 
-Where the workflow checks structure, it diffs against a complete skeleton or embedded checklist, element by element, rather than instructing the agent to "verify it follows the standard". Recall-based checking finds what the agent remembers; conformance diffing finds what is actually missing. This is the single highest-yield property: structural defects invisible to linting and keyword search are caught exactly here.
+For a structure check, compare against a complete skeleton or embedded checklist, element by element. Do not instruct the agent to "verify it follows the standard". A recall-based check finds only what the agent remembers. A conformance comparison finds missing elements. This check finds structural defects that linting and keyword search miss. It has the highest yield of the design properties.
 
 ### 7. A self-improvement hook
 
-The workflow's final phase instructs the executor to record any newly discovered failure mode in the appropriate pitfall journal and, where the gap was in the workflow itself, to amend the workflow. An instrument that sharpens with use compounds; one that cannot learn repeats its gaps forever.
+The final phase tells the executor to record each new failure mode in the appropriate pitfall journal. If the workflow itself has the gap, the executor amends the workflow. This improves the workflow with use and prevents known gaps from recurring.
 
 ## Structure of a Workflow File
 
@@ -77,9 +81,11 @@ description: [one line: what it does and its verbs]
 ## Per-run Verification Checklist  (every gate as a tickable line)
 ```
 
-The closing checklist is not decoration: the executor fills it at the final gate, each tick pointing to where in the conversation the evidence lives, and an unticked line blocks completion. It is the user's one-screen audit of the whole run.
+The executor fills the closing checklist at the final gate. Each tick points to the evidence in the conversation. An unticked line blocks completion. The user can audit the entire run on one screen.
 
-**A workflow is written in the agent register**, ASD-STE100 Simplified Technical English ([Two Registers](../principles/documentation-authoring.md#two-registers)): one instruction per sentence, an instruction of 20 words or fewer, the condition before the command, the imperative, and one name for one thing. Headings, step numbers, gate names, commands and output templates stay stable when a workflow is reworded, because plans and other workflows refer to them. An embedded block keeps the meaning of its source and is written in the same register.
+**Write a workflow in the agent register**, ASD-STE100 Simplified Technical English ([Two Registers](../principles/documentation-authoring.md#two-registers)). Use one instruction per sentence, with 20 words or fewer. Put the condition before the command. Use the imperative. Use one name for one thing. If you reword a workflow, keep headings, step numbers, gate names, commands, and output templates stable.
+
+Plans and other workflows refer to those elements. Write embedded blocks in the same register. Keep the meaning of the source.
 
 ## Embedded Content and the Compile Rule
 
@@ -94,16 +100,16 @@ Practically: when a skeleton or rule changes in the documentation, the same chan
 Rules for every command an agent workflow contains, each tracing to a journaled failure:
 
 - **No directory-changing inside commands.** The working directory is set through the tool's parameter, never with `cd`. Each command runs in a fresh shell.
-- **One line per command**, or a single chain. Nothing appended after; no filler.
-- **Long output is truncated at the source** (`| tail -N`); the output budget is part of the procedure, not left to chance.
-- **Multi-line strings never reach the shell.** Heredocs and multi-line quoted arguments hang non-interactive shells; content goes through file-writing tools and temporary files.
+- **One line per command**, or a single chain. Do not append text or filler.
+- **Truncate long output at the source** (`| tail -N`). Specify the output budget in the procedure.
+- **Keep multi-line strings out of the shell.** Heredocs and multi-line quoted arguments hang non-interactive shells. Use file-writing tools and temporary files for that content.
 - **Detection commands and mutation commands are visually distinct**, and only detection commands are ever marked auto-runnable.
 
 ## The Verb Pattern
 
-A workflow covering one lifecycle owns its build operations as **verbs** (`create`, `fix`), dispatched from the invocation text, with a dispatch table at the top of the file mapping input to verb. Ambiguous input resolves by asking, never guessing.
+A workflow for one lifecycle owns its build operations as **verbs** (`create`, `fix`). The workflow dispatches from the invocation text. A table at the top of the file maps input to verb. If the input is ambiguous, ask instead of guessing.
 
-Verbs share the workflow's embedded standards, which is the point: `fix` checks the same embedded checklist that `create` builds from, so the lifecycle cannot disagree with itself.
+Verbs share the workflow's embedded standards. `fix` checks the same embedded checklist that `create` uses to build. This keeps the lifecycle consistent.
 
 **Workflow families.** A lifecycle that spans multiple distinct operations (deep audit, publishing) is split into a **family** of workflows, each a standalone file with its own invocation. The family pattern and its archetypes are defined in [Workflow Archetypes](workflow-archetypes.md). The naming convention is `[prefix]` (build), `[prefix]-audit` (read-only audit), `[prefix]-publish` (release). Family members hand off to each other by name, never by embedding each other's steps.
 
@@ -115,16 +121,16 @@ When an executed run hits a failure mode the workflow did not anticipate:
 2. **Amend the workflow** with the missing check, sweep, or gate, so the next run benefits.
 3. **Recompile derived artifacts** if the lesson changed any canonical source.
 
-The order matters: the journal entry is cheapest while the diagnosis is fresh, and a fixed-but-unjournaled failure will be re-diagnosed from scratch by the next session that hits it.
+Write the journal entry while the diagnosis is fresh. If you fix a failure without recording it, the next session that encounters it must diagnose it again.
 
 ## Anti-Patterns
 
 | Anti-pattern | Why it fails |
 |---|---|
-| "Follow the standard in [document]" as an execution step | The agent recalls a summary of the document instead of reading it; property 1 violated |
-| Gates that demand action but no displayed evidence | Skipped silently under context pressure; property 2 violated |
-| "Repeat until everything passes" | Exits on the agent's optimism, not on measured state; property 3 violated |
-| A workflow that both decides scope and executes it | Scope creep at execution time; scope belongs in the invocation argument and the contract |
-| Duplicating another workflow's steps inline | Two versions of one procedure drift; invoke the other workflow or extract a shared source |
-| Product-specific instructions in shared workflows | Breaks portability across agent tools; see [Agent Configuration](agent-configuration.md) |
-| Referencing a dependent repo's workflows or internals from the constitution repo | The constitution cannot know about its dependents; see [Repository Independence](agent-configuration.md#repository-independence) |
+| "Follow the standard in [document]" as an execution step | The agent recalls a summary instead of reading the document. This violates property 1 |
+| Gates that demand action but no displayed evidence | The agent skips them silently under context pressure. This violates property 2 |
+| "Repeat until everything passes" | The agent exits on optimism, not measured state. This violates property 3 |
+| A workflow that both decides scope and executes it | Scope can expand during execution. Define scope in the invocation argument and the contract |
+| Duplicating another workflow's steps inline | Two versions of one procedure drift. Invoke the other workflow or extract a shared source |
+| Product-specific instructions in shared workflows | Breaks portability across agent tools. See [Agent Configuration](agent-configuration.md) |
+| Referencing a dependent repo's workflows or internals from the constitution repo | The constitution cannot know about dependent repositories. See [Repository Independence](agent-configuration.md#repository-independence) |

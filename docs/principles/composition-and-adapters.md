@@ -1,6 +1,8 @@
 # Composition and Adapters
 
-A general unit defines a port, specific units implement it, and a composition root chooses. This pattern appears at every layer of a Superloom system: a feature module defines a storage contract and a store adapter implements it for one backend; a pure module defines a font-loading contract and an extension implements it for one framework; an application defines navigation and a host adapter implements it for one build target. The industry lineage is Ports and Adapters, the Strategy pattern, and the Dependency Inversion Principle, which are three views of the same idea.
+A general unit defines a port, specific units implement it, and a composition root chooses. This pattern appears at every layer of a Superloom system. A feature module defines a storage contract. A store adapter implements it for one backend. A pure module defines a font-loading contract. An extension implements it for one framework.
+
+An application defines navigation. A host adapter implements it for one build target. Ports and Adapters, the Strategy pattern, and the Dependency Inversion Principle give three views of the same pattern.
 
 ## On This Page
 
@@ -31,9 +33,9 @@ Three participants form every composition:
 
 The port is the abstraction. The adapter is the concrete. The composition root is the wire. No participant plays two roles.
 
-The port may be an explicit interface in a typed language, a documented protocol in a dynamic one, or a set of function signatures enforced by a contract test suite. The form varies by language; the role does not. A port is always the thing that says "here is what I need" without saying who provides it.
+A port can be an explicit interface in a typed language or a documented protocol in a dynamic language. It can also be function signatures that a contract test suite enforces. The form varies by language, but the role does not. A port specifies what it needs without naming a provider.
 
-An adapter is complete when it satisfies every function in the port's contract. An adapter that implements a subset is not a partial adapter; it is a defect. The contract is binary: an adapter either fulfills it or does not.
+An adapter is complete if it satisfies each function in the port's contract. An adapter that implements only a subset is a defect, not a partial adapter. The adapter either fulfills the entire contract or does not.
 
 The composition root is the only participant that knows the full set of choices. The port knows the contract. The adapter knows one backend. The composition root knows which backend was selected, which framework is in use, and which build target is running. This is why the choice belongs to the composition root and to nothing else.
 
@@ -47,7 +49,7 @@ One question separates an ordinary dependency from a port:
 
 A port exists only where more than one implementation is genuinely needed. One correct implementation means an ordinary dependency, not a port. A utility library has one correct implementation everywhere, so it is a dependency. Session storage has one per deployment, so it is a port.
 
-The test is not "could there be a second implementation?" but "is a second implementation genuinely needed?" A second implementation that is theoretically possible but never built is not a justification for a port. The question is practical, not philosophical: if only one implementation will ever ship, the port adds indirection without benefit.
+A port is justified only if there is a real need for a second implementation. A possible second implementation that will never be built is not sufficient. If only one implementation will ship, the port adds indirection without benefit.
 
 The corollary that makes the test checkable: if a second implementation is neither planned nor plausible, the port is premature. Delete it and use a direct dependency until the second implementation arrives. The cost of extracting a port later is lower than the cost of maintaining an unused abstraction.
 
@@ -55,7 +57,7 @@ The corollary that makes the test checkable: if a second implementation is neith
 
 ## The Four Tiers
 
-Every composition in the framework falls into one of five tiers. The first four appear in published modules; the fifth appears in applications.
+Every composition in the framework falls into one of five tiers. The first four appear in published modules. The fifth appears in applications.
 
 | Tier | Port defined by | Adapter supplied by | Adapter references the parent | Example shape |
 |---|---|---|---|---|
@@ -85,19 +87,21 @@ Five questions, each with one outcome. Answer in order and stop at the first mat
 
 The procedure terminates for every input. No input matches two answers, because each question isolates one property that the others do not share.
 
-The order matters. Host adapter is tested first because it is the broadest: any adapter that lives inside an application's build target is a host adapter, regardless of what it adapts. Extension is tested second because the back-reference (the adapter imports the parent) is a unique structural signal. Store and transport adapter are tested third and fourth because they are distinguished by what the port governs: data persistence versus runtime transport. Driver is the fallback: an adapter that matches none of the above is a driver, wrapping one external service behind a category convention.
+Use this order. Test for a host adapter first because that category is the broadest. An adapter inside an application's build target is a host adapter, regardless of what it adapts. Test for an extension second. Its unique structural signal is a back-reference: the adapter imports the parent.
+
+Test for a store adapter third and a transport adapter fourth. A store port governs data persistence. A transport port governs runtime transport. If none of these cases matches, the adapter is a driver. It wraps one external service behind a category convention.
 
 ---
 
 ## When a Port Deserves a Parent Module
 
-A parent module is justified only by logic that is identical across every adapter and worth centralizing. Session lifecycle management, token rotation, and expiry checks are identical regardless of whether sessions are stored in Postgres or DynamoDB, so they live in a parent. Font family resolution and `@font-face` string construction are identical regardless of whether fonts load through a browser, React Native, or Expo, so they live in a parent.
+A parent module is justified only if all adapters use identical logic that is worth centralizing. For sessions in Postgres or DynamoDB, the lifecycle, token rotation, and expiry checks are identical. They belong in a parent. Font family resolution and `@font-face` string construction are identical across browser, React Native, and Expo font loading. They also belong in a parent.
 
 The positive case: a feature module that manages session lifecycle calls a store adapter for persistence. The lifecycle logic, the token format, and the expiry rules are the same regardless of backend. Centralizing them in the parent means each store adapter implements only the eight storage methods the parent calls, not the full session semantics.
 
 The negative case: a set of database wrappers that share a calling convention (`getRow`, `write`, `getValue`) but no business logic. There is nothing to centralize. Each wrapper is a driver, and the application wires the one it needs. A parent module here would be an empty shell whose only function is to exist.
 
-With no such logic, the adapters stand alone and the port is enforced by its consumers and by the composition root. A logging wrapper around different output sinks has no shared logic worth a parent; each sink is a driver, and the application wires the one it needs.
+If no such logic exists, the adapters stand alone. Their consumers and the composition root enforce the port. A logging wrapper for different output sinks has no shared logic worth a parent. Each sink is a driver. The application wires the driver it needs.
 
 The consequence: extracting a parent module is a decision about shared logic, not about organizing packages. A parent created for organizational reasons, with no shared logic to hold, adds a package, a publish cycle, and a version dependency for nothing. The adapters under it are no easier to use, and the parent's `README.md` has nothing to document.
 
@@ -107,7 +111,7 @@ The consequence: extracting a parent module is a decision about shared logic, no
 
 The composition root has three responsibilities:
 
-1. **Read configuration.** It is the single place environment values enter the system. No module reads the environment; the composition root reads it once and passes the results as plain data.
+1. **Read configuration.** Environment values enter the system only here. Modules do not read the environment. The composition root reads it once and passes the results as plain data.
 2. **Choose adapters.** It selects one adapter per port based on configuration. The selection is deterministic: given the same configuration, the same adapters are wired.
 3. **Wire in dependency order.** Foundation modules first, then adapters, then adapter-dependent modules, then the rest. A module that depends on an adapter is never wired before the adapter it depends on.
 
@@ -116,7 +120,7 @@ It has two prohibitions:
 - **It is never a module.** A composition root is application code, not a publishable package. A module that chooses adapters for its callers has inverted the dependency direction.
 - **It is never duplicated.** One root per application. A second root produces two containers with independent state, which surfaces as a bug that looks like a stale read.
 
-The composition root is the application's boot file. In a server application, it is the loader that builds the dependency container at startup. In a client application, it is the loader that builds the container before the first render. The shape is the same; the timing differs.
+The composition root is the application's boot file. In a server application, it is the loader that builds the dependency container at startup. In a client application, it is the loader that builds the container before the first render. The shape is the same. The timing differs.
 
 ---
 
@@ -136,11 +140,13 @@ The error message names every missing slot in one pass. A host that is missing t
 
 Three rules bind every tier:
 
-1. **Ports and slots are named for what they do, never for a vendor.** A slot that loads fonts is `Fonts`, not `ExpoFont`. A vendor-named slot re-couples the general unit to that vendor through its own source text even though no import exists, which defeats the reason the dependency was injected.
+1. **Name ports and slots for what they do, not for a vendor.** A slot that loads fonts is `Fonts`, not `ExpoFont`. A vendor name ties the general unit's source to the vendor even without an import. This defeats the purpose of injection.
 2. **An adapter package is named for the specific thing it adapts to.** A Postgres store adapter is `auth-store-postgres`, not `auth-store-default`. The name carries the choice the operator is making.
 3. **A vendor name appears in exactly one place: the adapter that wraps that vendor.** The vendor appears in the adapter's package name, its direct dependencies, and nowhere else. The port, the composition root, and every other adapter are vendor-free.
 
-The three rules work together. The first rule keeps the port clean. The second rule makes the adapter's name informative. The third rule confines the vendor to the adapter. A violation of any one rule leaks the vendor into a place it does not belong, and the leak spreads: a vendor-named slot in the port forces every adapter to reference the vendor, and a generic adapter name forces every consumer to read the source to learn what it wraps.
+The three rules work together. The first keeps the port free of vendor names. The second makes the adapter's name informative. The third confines the vendor to the adapter. A violation can spread vendor details to other layers. For example, a vendor name in a port slot forces every adapter to reference that vendor.
+
+A generic adapter name also forces consumers to read the source to see what it wraps.
 
 The JavaScript layer's function verb catalog, including the `build` / `create` / `generate` distinction that governs adapter factory naming, lives in [`languages/js/function-naming.md`](../languages/js/function-naming.md).
 
@@ -150,9 +156,9 @@ The JavaScript layer's function verb catalog, including the `build` / `create` /
 
 Every adapter for one port is validated by one shared suite owned by the port. The suite tests the contract, not the backend. A store adapter's contract test verifies that `createSession` stores and `verifySession` retrieves, not that Postgres handles transactions correctly.
 
-The suite runs against every adapter. An adapter that passes its own tests but fails the contract suite has a contract violation, not a test failure. The contract suite is the port's enforcement mechanism; it is how the port asserts its requirements without importing the adapter.
+The suite runs against every adapter. An adapter that passes its own tests but fails the contract suite has a contract violation, not a test failure. The contract suite enforces the port's requirements without importing the adapter into the port.
 
-The suite belongs to the port, not to the adapter. A store adapter does not write its own contract test; the feature module that defines the store contract does. The adapter's own test suite covers backend-specific behavior: connection handling, error mapping, schema setup. The contract suite covers the intersection: does this adapter satisfy the port?
+The suite belongs to the port, not to the adapter. The feature module that defines the store contract writes the contract test. The store adapter does not write it. The adapter's own suite covers backend behavior such as connection handling, error mapping, and schema setup. The contract suite checks whether the adapter satisfies the port.
 
 See [Testing](testing.md) for the test-tier structure.
 
@@ -164,7 +170,9 @@ A test suite exercising an application supplies its own adapter set and calls th
 
 The reason from experience: a hand-written test fixture that duplicates a composition root drifts from it. The drift surfaces as a test failure that looks like a product bug, and the investigation costs hours before the real cause is found. Using the real composition root with stub adapters eliminates the entire class.
 
-A stub adapter is minimal. It satisfies the port's shape with the simplest possible behavior: a navigation stub that returns a text element, a fonts stub that resolves immediately, an icons stub that returns a placeholder glyph. The stub does not exercise the real backend; it exercises the composition root's wiring, the adapter gate, and the dependency order. If the composition root is correct with stubs, it is correct with real adapters, because the real adapters satisfy the same port.
+A stub adapter satisfies the port with minimal behavior. A navigation stub can return a text element. A fonts stub can resolve immediately. An icons stub can return a placeholder glyph. Stubs test the composition root's wiring, the adapter gate, and the dependency order. They do not exercise a real backend.
+
+If the composition root works with stubs, it works with real adapters that satisfy the same port.
 
 ---
 
@@ -173,10 +181,10 @@ A stub adapter is minimal. It satisfies the port's shape with the simplest possi
 | Pattern | Symptom | Correction |
 |---|---|---|
 | Vendor-named slot | `Lib.ExpoFont` in the container | Rename to `Lib.Fonts` or the capability it provides |
-| Optional adapter | `if (shared_libs && shared_libs.X)` guard | Make the slot mandatory; fail at boot if absent |
-| General unit imports a specific one | A feature module imports a store adapter | The composition root passes the adapter; the feature receives it |
-| Duplicated composition root | Two files that each build a container | Delete one; the root is singular |
-| Port with one implementation and no prospect of a second | An interface with one implementor and no planned second | Use a direct dependency; extract the port when the second implementation arrives |
+| Optional adapter | `if (shared_libs && shared_libs.X)` guard | Make the slot mandatory. If it is absent, fail at boot |
+| General unit imports a specific one | A feature module imports a store adapter | The composition root passes the adapter to the feature |
+| Duplicated composition root | Two files that each build a container | Delete one. The root is singular |
+| Port with one implementation and no prospect of a second | An interface with one implementor and no planned second | Use a direct dependency. Extract the port when a second implementation arrives |
 
 ---
 

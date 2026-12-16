@@ -1,6 +1,6 @@
 # Agent Configuration
 
-How AI agents are configured across the Superloom workspace: which files exist, what each carries, and the size discipline that keeps standing context affordable. The configuration is tool-neutral by design; it works unchanged across agent products and their configuration conventions.
+These rules define agent configuration files, their contents, and their size limits in the Superloom workspace. The limits reduce the recurring cost of standing context. The configuration is tool-neutral. It works unchanged across agent products and their configuration conventions.
 
 ## On This Page
 
@@ -29,7 +29,7 @@ How AI agents are configured across the Superloom workspace: which files exist, 
 |---|---|---|---|
 | `AGENTS.md` | Constitution repository root | Yes | Canonical standing rules for the workspace |
 | `ROBOTS.md` | Each module | Yes | Compact per-module API reference: signatures, return shapes, critical behavior |
-| Workflow files | Tool folder in the repository that owns the procedure | Yes | Step-by-step procedures invoked on demand; see [Workflow Authoring](workflow-authoring.md) |
+| Workflow files | Tool folder in the repository that owns the procedure | Yes | Step-by-step procedures invoked on demand. See [Workflow Authoring](workflow-authoring.md) |
 | Personal meta-instructions | Workspace root tool folder | No | Individual operating preferences, not framework rules |
 | `MEMORY.md` | Adopted project root | Yes | Working memory: current state, the reasons behind changes, measurements, pitfalls ([Working Memory](#working-memory-memory-md)) |
 
@@ -48,9 +48,9 @@ Rules:
 
 > **`AGENTS.md` is a derived artifact, compiled from `docs/`. It is never edited directly. To change a rule: change the source document, then run the compile workflow.**
 
-This is the Golden Rule of agent configuration, and it has teeth because the failure mode is severe: a directly edited `AGENTS.md` asserts rules the documentation no longer contains, agents follow them confidently, and the divergence is invisible until it produces wrong work. The compile workflow maintains a section map (which documentation file feeds which `AGENTS.md` section), a rule inventory that catches source rules with no compressed mirror, and a verify mode that reports drift without writing.
+This is the Golden Rule of agent configuration. A direct edit to `AGENTS.md` can state rules that the documentation does not contain. Agents follow such rules confidently, and the divergence stays invisible until it causes incorrect work. The compile workflow maintains a section map from each source document to its `AGENTS.md` section. An inventory finds rules without a compressed mirror. Verify mode reports drift without writing.
 
-Even one-word fixes go through the source document. The compile is cheap; the drift is not.
+Even one-word fixes go through the source document. Compilation costs less than drift.
 
 ## Session Modes and Code Words
 
@@ -68,22 +68,22 @@ Rules:
 - **`autonomous` after `dev mode`** means that the owner does not watch the session. The owner confirms in advance each action that the plan names exactly, also an action that destroys something. The session ends a turn for three things only. They are an escalation, an open decision of the owner, and a thing that only the owner can do. Without the word, the session asks one time before each action of the plan that destroys something. See [The autonomous word](../dev/planning.md#the-autonomous-word).
 - **`start` with no other project in the workspace** offers to create one ([Starting a New Project](../principles/adopting-superloom.md#starting-a-new-project)).
 - **The reply to a code word is at most six lines:** a bold tag cloud of two or three words per tag, then one line naming the current plan or phase and the next step. Nothing else.
-- **Repeated instructions.** When the owner restates rules the agent already holds, the agent replies "Already known.", shows the tag cloud, and adds "Next time, say start." (or "dev mode"). It does not re-explain the rules back.
+- **Repeated instructions.** If the owner restates known rules, reply "Already known." Show the tag cloud. Add "Next time, say start." or "Next time, say dev mode." Do not explain the rules again.
 - **Owner vocabulary is understood without explanation:** High, Low, Fusion and Lean Fusion, as defined in [Model Tiering](model-tiering.md#owner-vocabulary).
 
 The reason: an owner who cannot see that the agent holds the rules repeats them in every session, which costs tokens and attention. A short, fixed acknowledgement makes the loaded state visible, and the code word removes the repetition.
 
-The adopted project's own `AGENTS.md` carries the same two-line ritual for its own work: `start` answers with the project's tag cloud and plan position ([The Detach Test](../principles/adopting-superloom.md#the-detach-test)).
+The adopted project's `AGENTS.md` gives the same two-line reply for its own work. For `start`, the reply gives the project's tag cloud and plan position ([The Detach Test](../principles/adopting-superloom.md#the-detach-test)).
 
 ## The Size Budget
 
 `AGENTS.md` is injected into every agent conversation, so its length is a tax on every single interaction. The budget:
 
-> **Target 300 lines; hard ceiling 400 lines. When a sync would exceed the ceiling, content moves out (to documents or workflows) rather than the ceiling moving up.**
+> **Target 300 lines. The hard ceiling is 400 lines. If a sync would exceed the ceiling, move content to documents or workflows. Do not raise the ceiling.**
 
 The compile workflow checks the budget on every run. Three pressure valves, in order:
 
-1. **Compress harder.** One rule, one line. Tables over prose. Condition and conclusion preserved; everything else dropped.
+1. **Compress harder.** Use one line per rule. Prefer tables to prose. Keep the condition and conclusion. Remove everything else.
 2. **Demote to reference.** A rule needed only in specific situations becomes one line plus a path to its full document.
 3. **Move to a workflow.** A rule needed only during a lifecycle operation belongs embedded in that operation's workflow, not in ambient context.
 
@@ -122,17 +122,17 @@ Rules:
 
 - **The constitution repository's workflows, README, and docs never invoke, name, or describe a dependent repository's workflows or internal structure.** The constitution does not know which implementations exist.
 - **The constitution repository may name dependent repositories as organizational context** (for example, in `dev/org-structure.md`) but never describes their internals or invokes their workflows.
-- **Dependent repositories reference the constitution's docs freely.** Their workflows embed standards compiled from `docs/`; their READMEs link to the published documentation
-- **Dependent repositories carry a small repo-local `AGENTS.md`, never a copy of the constitution's.** It holds only what is true of that repository alone: its build and test commands, and any policy the constitution defers to it, such as [release policy](#release-policy-is-repository-local). A framework rule stays in `docs/` and reaches the constitution's `AGENTS.md` by compilation; copying one into a dependent repository is drift
-- **Documentation is the prime guide.** Everything language-specific (patterns, skeletons, catalogs, pitfalls) lives in `docs/languages/[lang]/` so that any team can build its own implementation from the same source. A helper modules repository is one implementation that validates the docs against real-world use; it does not own the knowledge.
+- **Dependent repositories reference the constitution's docs freely.** Their workflows embed standards compiled from `docs/`. Their READMEs link to the published documentation
+- **Dependent repositories have a small repo-local `AGENTS.md`.** It is never a copy of the constitution's file. Include only that repository's build and test commands and policies that the constitution defers to it, such as [release policy](#release-policy-is-repository-local). A framework rule stays in `docs/` and reaches the constitution's `AGENTS.md` by compilation. Copying it into a dependent repository is drift
+- **Documentation is the prime guide.** Language-specific patterns, skeletons, catalogs, and pitfalls live in `docs/languages/[lang]/`. Any team can build its own implementation from that source. A helper modules repository checks the docs against real-world use. It is one implementation and does not own the knowledge.
 - **This is an architectural constraint, not a style preference.** A violation couples the constitution to one implementation and breaks the language-independent design.
 
 ## Module-Level ROBOTS.md
 
-Every published module carries a `ROBOTS.md`: the compact, agent-facing API reference. Where the README explains the module to a human deciding whether to use it, `ROBOTS.md` gives an agent the exact surface: every public function with its signature and return shape, the loader call, the configuration keys, and the behavioral rules that prevent misuse.
+Every published module has `ROBOTS.md`, a compact API reference for agents. The README helps a person decide whether to use the module. `ROBOTS.md` gives agents the exact surface. It lists every public function with its signature and return shape, the loader call, and the configuration keys. It states the behavioral rules that prevent misuse.
 
 - `ROBOTS.md` is **compiled last** in a module's documentation pass, from the finalized README and reference documents, so it never leads the sources it summarizes.
-- Signatures in `ROBOTS.md` match the reference documentation exactly; a mismatch is a release-blocking defect.
+- Signatures in `ROBOTS.md` match the reference documentation exactly. A mismatch blocks release.
 - Agents read `ROBOTS.md` **before calling a module's functions**. This rule appears in `AGENTS.md` because it is ambient.
 
 ## Personal Configuration
@@ -141,24 +141,24 @@ Individual developers keep personal agent instructions (working style, meta-pref
 
 ## Working Memory: MEMORY.md
 
-> **An adopted project keeps a tracked `MEMORY.md` at its root. Agents read it after `AGENTS.md` and update it in the same commit as the work. Git records what changed; `MEMORY.md` records why, what was measured, what was tried, and what the next session must know.**
+> **An adopted project keeps a tracked `MEMORY.md` at its root. Agents read it after `AGENTS.md`. They update it in the same commit as the work. Git records what changed. `MEMORY.md` records why, what was measured, what was tried, and what the next session must know.**
 
 | Section | Holds | Rule |
 |---|---|---|
-| Current state | The repository as it is now, one fact per line | Rewritten at the end of each session; its first line is `**Updated:** [date] · [author]` |
+| Current state | The repository as it is now, one fact per line | Rewrite it at the end of each session. Its first line is `**Updated:** [date] · [author]` |
 | Notes | Facts a reader must know: untested platforms, known limits | A note is removed when it stops being true |
-| Log | One entry per session, newest first, headed `### [YYYY-MM-DD] · [author] · [title]` | Sections Changed, Why, Verified and Pitfalls, each only when it has content. An entry is never edited by another author; a correction is a new entry |
+| Log | One entry per session, newest first, headed `### [YYYY-MM-DD] · [author] · [title]` | Sections Changed, Why, Verified and Pitfalls, each only when it has content. Never edit another author's entry. Write a new entry for a correction |
 | Pitfalls | Lessons that cost time and apply beyond one session | Appended at the end |
 
 Rules:
 
-- **Author format:** `[git-user] ([harness])`. The harness is the tool that ran the session, all lowercase, words joined by hyphens, naming the product and its surface rather than the vendor or the model (`claude-code`, `claude-desktop`, `devin`). A person working without a tool writes the git user alone.
+- **Author format:** `[git-user] ([harness])`. The harness is the tool that ran the session. Use lowercase with words joined by hyphens. Name the product and its surface, not its vendor or model (`claude-code`, `claude-desktop`, `devin`). A person working without a tool writes the git user alone.
 - **Same commit as the work**, or a `docs(memory):` commit directly after it. A session that changes code, documentation or a decision updates the file.
 - **Facts only.** Measurements carry units. A decision record or document is named, not repeated.
 - **Nothing private.** No host names, addresses, machine paths, container identifiers, tokens, keys, device serials or personal details. The git user is the only identity in the file.
 - **AI product names** appear only in the entry headings and the `Updated` line, because the author format names the harness. The project's audit script allows them there and nowhere else in the repository.
 - **Register:** the agent register ([Two Registers](../principles/documentation-authoring.md#two-registers)).
-- **Compaction:** when the log passes about 400 lines, an admin (the owner, or a person the owner names) merges the entries older than the last release into one entry per release. Each decision keeps its reason, each measurement and each open pitfall stays. The compaction is its own commit, `docs(memory): compact`; git keeps the full text.
+- **Compaction:** if the log exceeds about 400 lines, an admin compacts it. The admin is the owner or a person the owner names. Merge entries older than the last release into one entry per release. Keep each decision's reason, each measurement, and each open pitfall. Put the compaction in its own commit, `docs(memory): compact`. Git keeps the full text.
 
 How it relates to the other memory files:
 
@@ -168,7 +168,7 @@ How it relates to the other memory files:
 | `__dev__/execution/NNNN/now.md`, `progress.md` | No | One running plan of the Superloom workspace | The unit to do, the open items, one line for each closed unit | At each unit close ([Progress Journal](../dev/autonomous-execution.md#progress-journal)) |
 | Pitfall journals | Yes | One documentation domain of Superloom | Symptom, cause and lesson of a diagnosed failure | Before the fix ([Pitfall Journals](../principles/documentation-authoring.md#pitfall-journals)) |
 
-In an adopted project, the Pitfalls section of `MEMORY.md` is the project's only pitfall journal; a second journal would split one kind of knowledge across two homes. Superloom's own repositories carry no `MEMORY.md`: the constitution's knowledge goes to `docs/` by the Golden Rule, and plan state stays in `__dev__/`, outside every repository.
+The Pitfalls section of `MEMORY.md` is the only pitfall journal in an adopted project. A second journal would split one kind of knowledge across two homes. Superloom's repositories have no `MEMORY.md`. The Golden Rule puts the constitution's knowledge in `docs/`. Plan state stays in `__dev__/`, outside every repository.
 
 The reason: a fresh session starts with no memory, and a commit log says what changed but not why, what was measured or what failed. A short tracked file that every session reads and updates carries that context across sessions, tools and people without a conversation transcript.
 
@@ -191,7 +191,7 @@ The reason: the owner reads the report to decide what to check, not to relive th
 
 **No AI contributor attribution in commits.** Git commits must not include `Co-Authored-By`, `Generated with`, or any other attribution to AI tools or automated systems. The only author is the project maintainer. Commit messages follow Conventional Commits and contain no machine-generated boilerplate.
 
-This rule overrides any AI tool's built-in or default commit template, including templates supplied by the tool's own system prompt. Attribution is added only when the user explicitly asks for it in that session. Every repo an agent commits to must carry this rule in its own `AGENTS.md`; a rule present only in the constitution repo is not in force elsewhere.
+This rule overrides an AI tool's built-in or default commit template. This includes templates from the tool's own system prompt. Only add attribution if the user explicitly asks for it in that session. Each repository an agent commits to must have this rule in its own `AGENTS.md`. If the rule is only in the constitution repository, it does not apply elsewhere.
 
 **No AI-generated contributor entries** in `package.json` `contributors` arrays or `author` fields. These fields list human contributors only.
 
@@ -208,7 +208,7 @@ The framework default is normal SemVer: a source change earns a new version numb
 | **Normal SemVer**, the default when nothing is declared | Bump the version |
 | Fixed version, republished by delete-then-push | Delete the registry version, then push |
 
-A repository choosing the second option states it in its own `AGENTS.md`, marks it as a transitional pre-release convenience rather than a framework rule, and states what removing it costs. Delete-then-push changes the artifact tarball checksum, so every consumer's committed `package-lock.json` must be regenerated after the republish. The working practice: delete the relevant `package-lock.json` and run `npm install` fresh before verifying the consumer.
+If a repository chooses the second option, state it in its own `AGENTS.md`. Mark it as a transitional pre-release convenience, not a framework rule. State the cost of removing it. Delete-then-push changes the artifact tarball checksum. After the republish, regenerate each consumer's committed `package-lock.json`. Delete the relevant `package-lock.json` and run `npm install` fresh before verifying the consumer.
 
 The constitution never records which policy a dependent repository currently runs. That is an internal detail of that repository ([Repository Independence](#repository-independence)).
 

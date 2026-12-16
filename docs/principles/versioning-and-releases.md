@@ -1,6 +1,6 @@
 # Versioning and Releases
 
-Modules are published independently, versioned semantically, and released exclusively through the automated pipeline. The rules exist so a consumer can trust a version range and a maintainer can release without ceremony or fear. This document states the universal rules; the operational procedures (bump checklists, pipeline mechanics, dependency graphs) live in the language layers.
+Version each module semantically. Publish it independently and only through the automated pipeline. Consumers can trust version ranges, and maintainers can release with less effort and risk. These rules apply to all languages. The language layers give the bump checklists, pipeline procedures, and dependency graphs.
 
 ## On This Page
 
@@ -18,35 +18,35 @@ Every module follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PAT
 
 | Bump | When |
 |---|---|
-| **MAJOR** | Any change a consumer could observe as breaking: a removed or renamed public function, a changed parameter order, a changed return shape, a removed error catalog entry, a raised runtime requirement |
+| **MAJOR** | Any observable breaking change. Examples: public function removal or rename, different parameter order or return shape, error catalog entry removal, higher runtime requirement |
 | **MINOR** | New capability, backward compatible: a new public function, a new optional parameter, a new catalog entry |
 | **PATCH** | A fix or internal change with no observable contract difference |
 
-The public surface for versioning purposes is everything a consumer can depend on: function signatures, return envelope shapes, error catalog types, and configuration keys. Documentation-only changes are patches. When in doubt between two bump levels, take the higher one; a conservative major costs consumers a review, an optimistic minor costs them an outage.
+For versioning, the public surface includes everything a consumer can depend on. It includes function signatures, return envelope shapes, error catalog types, and configuration keys. Documentation-only changes are patches. If two bump levels are possible and the choice is not clear, take the higher one. A conservative major costs consumers a review. An optimistic minor can cause an outage.
 
-Version numbers move forward only. A bad release is followed by a higher fixed version, never by republishing over an existing number: consumers resolve ranges against the registry, and a mutated version breaks the one guarantee versioning provides.
+Version numbers increase only. After a bad release, publish a higher version with the fix. Never publish again over an existing version number. Consumers resolve ranges against the registry. A version number must always identify the same release.
 
 ## Conventional Commits
 
-Commit messages follow [Conventional Commits](https://conventionalcommits.org): `type(scope): summary`, where the scope names the module touched. The commit type and the version bump correspond (`fix` to patch, `feat` to minor, a breaking marker to major), which makes the release history reconstructible from the log alone. Commits stay single-line unless a body genuinely adds information.
+Commit messages follow [Conventional Commits](https://conventionalcommits.org): `type(scope): summary`. The scope names the changed module. The commit type matches the version bump: `fix` for patch, `feat` for minor, and a breaking marker for major. The log alone is sufficient to reconstruct the release history. Use one line unless the body adds information.
 
 ## Releases Are Pipeline-Only
 
 The rule: **no human publishes a package manually. Ever.**
 
-A release happens by bumping the version in the module's manifest and pushing to the main branch. The pipeline detects the version that is not yet on the registry, runs the module's lint and tests, and publishes only on success. The pipeline also self-heals: after a registry wipe or an organization migration, the same detection logic republishes everything missing, with a safety check that never overwrites a version already live.
+To release, bump the version in the module's manifest and push to the main branch. The pipeline detects that the registry does not have that version. It runs the module's lint and tests. It publishes only if the checks pass. After a registry wipe or organization migration, the same detection republishes missing versions. A safety check prevents it from overwriting a live version.
 
 The reasoning: a manual publish bypasses the test gate, produces artifacts that do not correspond to a commit, and cannot be reconstructed later. The pipeline makes every published artifact traceable to a green build of a specific commit.
 
 ## The Pre-Publish Gate
 
-Before a version bump is pushed, the module must pass its full local gate: linting with zero findings and the complete test suite green, run from a clean dependency install. The pipeline runs the same checks, but pushing an unverified bump converts a private mistake into a broken pipeline run that blocks everyone downstream. The gate is the contributor's procedure; the pipeline is the enforcement.
+Before you push a version bump, run the full local gate from a clean dependency install. Lint must find no issues and the complete test suite must pass. The pipeline runs the same checks. An unverified bump can break the pipeline and block downstream work. The contributor runs the gate. The pipeline enforces it.
 
 ## Dependency Ranges
 
 - **Modules depend on each other through published versions**, using compatible-range specifiers (caret ranges), never through local file links outside a module's own test setup.
-- **Ranges are pinned to the version whose API the code actually calls.** Consuming code that uses a function added in `1.2.0` declares `^1.2.0`, not `^1.0.0`; otherwise a fresh install may resolve an older version and the missing API surfaces as a runtime failure far from its cause.
-- **Foundation modules stay conservative.** The lowest-level modules are the most depended-upon; their majors are rare, deliberate events with migration notes.
+- **Pin the range to the version that provides the API in use.** If a function first appears in `1.2.0`, the consumer declares `^1.2.0`, not `^1.0.0`. A fresh install could otherwise select an older version. The missing API then causes a runtime failure far from the cause.
+- **Foundation modules stay conservative.** The lowest-level modules have the most dependents. Their major releases are rare and deliberate. Each has migration notes.
 
 ---
 

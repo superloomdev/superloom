@@ -29,7 +29,7 @@ A workflow family is a set of workflows that together cover the full lifecycle o
 
 | Workflow | Archetype | Role |
 |---|---|---|
-| `/[prefix]` | Build | Create new modules; audit and fix existing ones |
+| `/[prefix]` | Build | Create new modules. Audit and fix existing modules |
 | `/[prefix]-audit` | Audit | Deep, read-only audit with drift classification |
 | `/[prefix]-publish` | Publish | Pre-publish gate, CI registration, version bump, release |
 
@@ -55,15 +55,15 @@ The family pattern exists because:
 1. **Re-ground** - Re-read the constitution docs (the embedded Standard's re-ground set), re-derive the fingerprint from a clean reference module, output a binding-rules checklist with citations.
 2. **Audit** - Enumerate every file, read each twice, skeleton conformance diff, assemble gap list grouped by severity (S1 correctness, S2 consistency, S3 cosmetic, sweeps, docs, naming).
 3. **Apply** - Fix findings in severity order. Mechanical sweeps, naming, documentation in compile order (ROBOTS last).
-4. **Verify to convergence** - Lint, clean-install tests, sweep battery, JSDoc indentation, performance-audit ownership, companion and injection checks, step-comment conformance (the language's step-comment checker exits clean once the language has one, and every function body is read against the step-comment rules in the language's formatting doc, because the checker proves presence, not quality), skeleton conformance re-diff. Two consecutive clean passes required.
+4. **Verify to convergence** - Run lint, clean-install tests, and the sweep battery. Check JSDoc indentation, performance-audit ownership, companions, and injection. If the language has a step-comment checker, require a clean run. Read every function body against the step-comment rules in the language's formatting doc. The checker proves presence, not quality. Compare the file against its skeleton again. Require two consecutive clean passes.
 5. **Present** - Verification checklist, change report, explicit user approval before any mutation.
 
 **Key properties:**
 - The embedded Standard block is the compiled rules from the constitution docs. It is the single source of truth for what the workflow checks.
-- `create` runs the full audit and fix phases on the new module after generating it from skeletons. Soft properties (step comments, assertion strength) are enforced at check time by the verify gates, never assumed from generation-time compliance - fresh creations have no prior version to diff against, which is exactly where soft properties drift.
+- `create` generates the new module from skeletons, then runs the full audit and fix phases. The verify gates enforce properties such as step comments and assertion strength. Do not assume that generation proves them. A new module has no prior version for comparison, so these properties are more likely to drift.
 - The skeleton conformance diff includes function bodies: the language's skeleton shows a worked body whose step comments are normative.
 - `fix` is also the retrofit verb: when docs change, running `fix` on an existing module re-audits against the recompiled embedded Standard.
-- If an audit report from the Audit archetype is available, Phases 1-2 may be skipped; the report provides the re-grounding and gap list.
+- If a report from the Audit archetype is available, the Build workflow can skip Phases 1-2. The report provides the re-grounding and gap list.
 
 **Hand-offs:**
 - Receives audit reports from the Audit archetype (to skip re-audit).
@@ -132,7 +132,7 @@ The prefix is the artifact type's short name, prefixed with the language (for ex
 
 ### Shared Embedded Standard
 
-The Build and Audit workflows share an embedded Standard block: the compiled rules from the constitution docs. The Build workflow embeds it for use during create and fix. The Audit workflow re-reads the docs directly (it distrusts embedded content by design), but the embedded Standard in the Build workflow is the compile target that the generator produces.
+The Build and Audit workflows share an embedded Standard block with the compiled rules from the constitution docs. The Build workflow embeds it for create and fix. This Build block is the output of the generator. The Audit workflow reads the docs directly. It does not trust embedded content by design.
 
 When the constitution docs change, the embedded Standard in the Build workflow is recompiled in the same session (see the Compile Rule below). The Audit workflow is unaffected because it always reads from source.
 
@@ -160,7 +160,7 @@ The constitution repo (`codebase-superloom`) never references dependent repos' w
 
 ## The Compile Rule
 
-Concrete workflows are compiled from archetypes plus language-specific documentation plus repo layout. The compile workflow (`/compile-workflows` in the constitution repo) performs this generation.
+The compile workflow generates concrete workflows from the archetypes, language-specific documentation, and repository layout. Run `/compile-workflows-from-docs` in the constitution repository.
 
 ### Inputs
 
@@ -195,15 +195,15 @@ A workshop verdict is written to `__dev__/playground/workshop/`, outside each re
 - After any change to the language docs that affects the embedded Standard.
 - After a directory layout change in the implementation repository.
 
-The `/finalize-docs` workflow's embedded-block pass (P5) triggers recompilation when it detects drift between the archetypes and the concrete workflows.
+If the propagation step P5 of `/finalize-docs` detects drift between archetypes and concrete workflows, it triggers recompilation. This step is not Pass 5 of validation.
 
 ---
 
 ## Application UI Acceptance
 
-Application-level UI audit is a distinct concern from module audit. A module audit checks structure and convention; a UI audit checks that the rendered application is visually and geometrically correct. The four-gate acceptance model (contract, functional readiness, geometric layout, visual regression) is documented in [React Native Testing - Application UI Acceptance](../languages/js/client/rn-testing.md#application-ui-acceptance).
+An application UI audit is different from a module audit. A module audit checks structure and convention. A UI audit checks the visual and geometric correctness of the rendered application. [React Native Testing - Application UI Acceptance](../languages/js/client/rn-testing.md#application-ui-acceptance) defines the four gates: contract, functional readiness, geometric layout, and visual regression.
 
-A workflow that audits application UI includes all four gates as required passes. Plan close-out checks verify literal floors and evidence: no blank evidence fields, all waves released, all test floors met, no blocked gate markers, package versions unchanged, and all visual baselines present. A close-out checker is proven against fixtures before its first real run.
+A workflow that audits application UI includes all four gates as required passes. Plan close-out checks verify the exact thresholds and evidence. Each evidence field has a value. All waves are released and all test floors are met. No gate is marked blocked. Package versions are unchanged and all visual baselines exist. Prove a close-out checker against fixtures before its first real run.
 
 ---
 
