@@ -1,6 +1,6 @@
 # Repository Setup (One-Time)
 
-This guide is for whoever is creating the GitHub repository for the first time. **Regular contributors do not need to read this.** The repository already exists at [github.com/superloomdev/superloom](https://github.com/superloomdev/superloom); skip ahead to [`onboarding-git-account.md`](onboarding-git-account.md) instead.
+Use this guide to create the GitHub repository for the first time. The repository already exists at [github.com/superloomdev/superloom](https://github.com/superloomdev/superloom). **If you are a regular contributor, go directly to [`onboarding-git-account.md`](onboarding-git-account.md).**
 
 ## On This Page
 
@@ -18,7 +18,7 @@ This guide is for whoever is creating the GitHub repository for the first time. 
 - **Repository name:** superloom
 - **URL:** https://github.com/superloomdev/superloom
 - **Visibility:** Public
-- **Description:** An opinionated Node.js framework with modular helper libraries, architecture guidelines, and a demo project - built to run the same codebase on Docker and AWS Lambda.
+- **Description:** An opinionated Node.js framework with modular helper libraries, architecture guidelines, and a demo project. The same codebase runs on Docker and AWS Lambda.
 
 When creating: **do not initialize with a README, .gitignore, or license** - the repository already has all of these.
 
@@ -75,6 +75,8 @@ Git reads `.gitignore` files at every directory level and cascades rules down au
 
 - The root `.gitignore` governs the entire repository - all modules, all subdirectories.
 - Do not create a `.gitignore` inside any module, helper, or subdirectory.
-- If a new pattern is needed (e.g. a new type of generated artefact), add it to the root `.gitignore` with a comment explaining what it covers.
+- If you need a new pattern, add it to the root `.gitignore`. For example, add a pattern for a new type of generated artifact. Explain what the pattern covers in a comment.
 
-**When creating a new repository** (e.g. a language-specific module repo such as `js-helper-modules`), that repo gets its own root `.gitignore` scoped to its purpose. It will typically extend the general patterns with language-specific ones (for example, a JS repo adds `node_modules/`, `package-lock.json`; a Python repo adds `__pycache__/`, `.venv/`). The same rule applies: one file per repo, at the root, no per-module copies.
+**When you create a repository**, give it a root `.gitignore` for its purpose. This includes language-specific module repositories such as `js-helper-modules`. Such a repository usually adds language-specific patterns to the general patterns. A JS repository adds `node_modules/` and `package-lock.json`. A Python repository adds `__pycache__/` and `.venv/`.
+
+Keep one file per repository, at its root. Do not add copies per module.

@@ -12,7 +12,7 @@ All three IDEs share the same settings model. Apply these in your user `settings
 |---|---|---|
 | `editor.tabSize` | `2` | Matches the project's coding standard |
 | `editor.insertSpaces` | `true` | Project uses spaces, not tabs |
-| `editor.formatOnSave` | `false` | ESLint owns formatting; double-formatting fights ESLint |
+| `editor.formatOnSave` | `false` | ESLint owns formatting. A second formatter can undo its changes |
 | `editor.suggestOnTriggerCharacters` | `false` | Reduces noise while typing strict patterns |
 | `terminal.integrated.cwd` | `"${fileDirname}"` | New terminals open in the folder of the active file |
 

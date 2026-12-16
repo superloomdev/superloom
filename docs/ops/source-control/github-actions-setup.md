@@ -7,7 +7,7 @@ GitHub Actions runs automated workflows for testing and publishing. Superloom us
 1. Runs tests on every push and pull request
 2. Publishes helper modules to GitHub Packages only when their `package.json` version has changed (gated behind a successful test run)
 
-This replaces the earlier two-workflow setup (`test.yml` + `publish-helper-module.yml`), which caused duplicate runs per commit and `409 already-published` failures whenever a push didn't include a version bump.
+This replaces the earlier two-workflow setup (`test.yml` + `publish-helper-module.yml`). The old setup ran twice per commit. If a push did not include a version bump, it caused `409 already-published` failures.
 
 ## Repository Configuration
 

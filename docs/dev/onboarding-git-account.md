@@ -1,6 +1,6 @@
 # Git Account Setup
 
-How to configure Git on your development machine to contribute to this repository. `superloomdev` is a GitHub organization, so you contribute through your personal GitHub account that is a member of the org. If you juggle multiple GitHub accounts on one machine, this guide also walks you through the SSH alias trick that keeps each project pushing as the right identity.
+Configure Git on your development machine to contribute to this repository. `superloomdev` is a GitHub organization. Contribute through your personal GitHub account, which must be a member of the organization. If you use multiple GitHub accounts on one machine, use SSH aliases to push from each project with the correct identity.
 
 ## On This Page
 

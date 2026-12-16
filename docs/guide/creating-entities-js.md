@@ -23,7 +23,7 @@ A quick-start guide for adding a domain entity to a Superloom project.
 ---
 ## What You Will Create
 
-A Superloom entity is a vertical slice across the layered architecture. The mandatory pieces are the base model and the controller; everything else is added as your endpoint surface grows.
+A Superloom entity is a vertical slice across the layered architecture. The base model and the controller are required. Add the other pieces as the endpoint surface grows.
 
 | Layer | Directory | Files |
 |---|---|---|
@@ -123,7 +123,7 @@ export default {
 
 ## Step 2 - Register in the Loader
 
-Add the entity to `src/server/common/loader.js` so the rest of the application can reach it through `Lib`. The base model executes first; if a server extension exists, it loads next and merges into the same namespace key-by-key.
+Add the entity to `src/server/common/loader.js` so the rest of the application can reach it through `Lib`. The base model executes first. If a server extension exists, it loads next and merges into the same namespace one key at a time.
 
 ```javascript
 // Load base model (returns { data, errors, process, validation, _config })

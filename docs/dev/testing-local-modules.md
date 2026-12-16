@@ -2,7 +2,7 @@
 
 > **Language:** JavaScript
 
-This guide is the canonical reference for running module tests on a developer machine. It focuses on the **operational how-to** plus the *why* behind healthcheck and lifecycle rules. The journal of real failures that produced these rules lives in [`pitfalls.md` → Local Module Testing](pitfalls.md#local-module-testing) - read that before assuming a "weird" failure is unique. For the local CI parity contract, see [`local-ci-parity.md`](local-ci-parity.md).
+This guide is the canonical reference for running module tests on a developer machine. It gives the procedure and the reasons for the healthcheck and lifecycle rules. [`pitfalls.md` → Local Module Testing](pitfalls.md#local-module-testing) records the failures that led to these rules. Before you assume an unusual failure is new, read that journal. For the local CI parity contract, see [`local-ci-parity.md`](local-ci-parity.md).
 
 **Companion docs.**
 
@@ -10,7 +10,7 @@ This guide is the canonical reference for running module tests on a developer ma
 - [`../languages/js/unit-test-authoring.md`](../languages/js/unit-test-authoring.md) - how to author a single unit test (rules, naming, assertions).
 - [`../languages/js/integration-testing.md`](../languages/js/integration-testing.md) - integration testing against real cloud services.
 
-Use this file for **how to run the tests on your machine**; use the strategy doc for **which tier to run and why**.
+Use this file for **how to run tests on your machine**. Use the strategy doc for **which tier to run and why**.
 
 ## Prerequisites
 
@@ -36,7 +36,7 @@ Navigate to the module's `_test/` directory and run a **clean install** - wiping
 rm -rf node_modules package-lock.json && npm install   # from <module>/_test
 ```
 
-This is the default, not an exception. A plain `npm install` on top of an existing `node_modules/` can silently use stale lock files, hoisted dependencies from a previous repo, or `file:` links that do not reflect the current registry state. CI does a fresh checkout every time - local testing must match that condition or the results are meaningless.
+This is the default, not an exception. If `node_modules/` exists, a plain `npm install` can silently use stale lockfiles or dependencies hoisted from a previous repository. It can also follow `file:` links that do not reflect the current registry state. CI starts from a fresh checkout every time. Local results are meaningful only if local tests match that condition.
 
 The few seconds saved by skipping the wipe are never worth a broken CI run, a fix commit, and wasted pipeline time. See [`pitfalls.md` entry 21](pitfalls.md#_21-stale-package-lock-json-causes-wrong-version-install-after-file-swap-or-version-reset) and [`pitfalls.md` entry 23](pitfalls.md#_23-ci-fails-after-push-local-tests-ran-against-stale-node-modules) for the failure modes this prevents.
 
@@ -52,7 +52,7 @@ That is all. For modules with Docker dependencies, `npm test` manages the full c
 2. `test` - runs the Node.js test suite
 3. `posttest` - tears down the container and removes its volumes
 
-**Never start Docker containers manually before running `npm test`.** `pretest` runs `docker compose down` first; a manually started container will conflict on port allocation or be deleted mid-run.
+**Never start Docker containers manually before running `npm test`.** `pretest` runs `docker compose down` first. A manually started container will conflict on port allocation or be deleted mid-run.
 
 ---
 
@@ -68,7 +68,7 @@ The Pre-Publish Checklist below covers helper modules. The same principle applie
 | 2. Lint | ESLint with the shared config, exit 0, zero warnings | `npm run lint` |
 | 3. Tests | Unit tests or e2e tests, exit 0, zero failures | `npm test` or `npx playwright test` |
 
-Everything must come from the registry. No `file:` links except the module under test itself (helper module `_test/` directories use `file:../` for the module being tested - that is the only permitted `file:` link).
+Get every dependency from the registry except the module under test. In a helper module's `_test/` directory, use `file:../` for that module. This is the only permitted `file:` link. Do not use other `file:` links.
 
 ### Per-repo commands
 
@@ -126,7 +126,7 @@ See [`pitfalls.md` entry 23](pitfalls.md#_23-ci-fails-after-push-local-tests-ran
 
 ### Local CI parity - a gate that exists only in CI is not locally verified
 
-A workflow policy gate must have a local entry point that executes the workflow's source-of-truth command. Do not hand-copy a regex into a local script and compare only the count of gates: editing an existing workflow regex leaves both the copy and the count-parity check green locally while CI fails on the real gate. The local verifier reads the workflow file and extracts the current gate body, so a workflow edit is reflected without a second hand-mirror edit.
+A workflow policy gate must have a local entry point that runs the command from the workflow. Do not copy a regex into a local script by hand and compare only gate counts. A workflow regex can change without changing the count or the copy. The local checks then pass while CI fails on the real gate. The local verifier reads the workflow file and extracts the current gate body. A workflow edit does not require a second edit to a copy.
 
 `git grep` searches tracked and indexed content. It does not validate a brand-new untracked file. A verifier that runs `git grep` gates must fail when nonignored untracked files exist, or the operator must run `git add -N path/to/new-file` before trusting a clean result. An empty `git grep` result is not evidence while the file is invisible to the index.
 
@@ -136,7 +136,7 @@ Full local verification runs after the final edit and immediately before push, n
 
 ## Pre-Publish Checklist
 
-Before bumping the version in `package.json` and pushing to `main`, **both gates must pass locally**. CI always runs lint before tests; skipping lint locally means a broken push, a second fix commit, and wasted pipeline time.
+Before bumping the version in `package.json` and pushing to `main`, **both gates must pass locally**. CI always runs lint before tests. If you skip lint locally, a lint failure breaks the push. A second commit is then necessary and the pipeline loses time.
 
 ### Gate 1: Lint (run from module root)
 
@@ -180,13 +180,13 @@ Most modules follow the Docker-backed pattern above. A few use other patterns th
 
 ### Pattern: Real in-process server (Express adapter)
 
-`js-server-helper-http-gateway-adapter-express` boots a real Express 5 server on a random free port (`app.listen(0)`) inside each `describe` block's `before` hook, exercises it with native `fetch`, and shuts it down in `after`. No Docker, no mocked `req`/`res` objects.
+`js-server-helper-http-gateway-adapter-express` starts a real Express 5 server in each `describe` block's `before` hook. The server listens on a random free port (`app.listen(0)`). The suite tests it with native `fetch` and stops it in `after`. It uses no Docker and no mocked `req`/`res` objects.
 
 Why this matters: it caught **Express 5 dropping the `?` optional-parameter route syntax** that would never surface against a mocked Express. When you see `server-helper.js` with `startTestServer` / `makeRequest` in an `_test/` directory, this is the pattern.
 
 ### Pattern: JSON event fixtures (AWS adapter)
 
-`js-server-helper-http-gateway-adapter-aws-apigateway` runs against 23 real API Gateway v2.0 event JSONs stored in `_test/fixtures/`. Six are copied verbatim from `aws/aws-lambda-go events/testdata` (the AWS SDK's own test inputs); 17 are hand-written for scenarios AWS does not publish.
+`js-server-helper-http-gateway-adapter-aws-apigateway` runs against 23 real API Gateway v2.0 event JSONs stored in `_test/fixtures/`. Six are exact copies from `aws/aws-lambda-go events/testdata`, the AWS SDK's own test inputs. The other 17 are hand-written for scenarios AWS does not publish.
 
 No Docker, no AWS SDK, no SAM, no LocalStack. Each fixture is loaded via `fs.readFileSync` and piped through the adapter. When you see `_test/fixtures/*.json`, this is the pattern. Adding a new scenario means adding a new JSON file - no extra test boilerplate.
 
@@ -202,7 +202,7 @@ Some modules require direct access to underlying SDK classes for test setup/tear
 
 ### When Test Infrastructure Dependencies Are Needed
 
-**Pattern:** Test needs direct access to SDK classes that the main module doesn't export
+**Pattern:** Test needs direct access to SDK classes that the main module does not export
 
 Common scenarios:
 - **Database table management** - `CreateTableCommand`, `DeleteTableCommand` for test lifecycle
@@ -260,7 +260,7 @@ Each module's `_test/docker-compose.yml` defines its own healthcheck. `docker co
 
 3. **Use TCP (`127.0.0.1`), not the local socket (`localhost`).** Tests connect from outside the container over TCP. A healthcheck that succeeds via Unix socket can pass while TCP listening is still being set up. Match the transport the tests use.
 
-4. **The healthcheck must work on the slowest CI runner you target.** Set `interval`, `timeout`, `retries`, and `start_period` so the total budget covers a cold-pull, cold-start initialization on a constrained runner - not just a warm Docker Desktop on the developer's laptop. A healthcheck that passes locally and times out in CI is the same as no healthcheck.
+4. **The healthcheck must work on the slowest CI runner you target.** Set `interval`, `timeout`, `retries`, and `start_period` for a cold pull and a cold start on a constrained runner. A warm Docker Desktop on the developer's laptop does not prove that budget is enough. A healthcheck that passes locally but times out in CI is of no use.
 
 5. **`--wait` plus a real healthcheck is sufficient. Sleeps are not.** If you find yourself adding `&& sleep 5` after `docker compose up -d --wait`, the healthcheck is wrong. Fix the healthcheck.
 
@@ -272,21 +272,23 @@ The official `mysql:8` image runs init in two phases:
 2. Apply config, create `test_user`, create `test_db`.
 3. **Stop and restart `mysqld`** in normal mode.
 
-A healthcheck of `mysqladmin ping -u root` passes during step 1. `--wait` returns. Tests start connecting as `test_user`. Step 3 then drops every live connection with `PROTOCOL_CONNECTION_LOST`. The fix is to probe with `test_user`, which is created at the end of step 2 - the check then succeeds only after init is genuinely complete.
+A healthcheck of `mysqladmin ping -u root` passes during step 1. `--wait` returns. Tests start connecting as `test_user`. Step 3 then drops every live connection with `PROTOCOL_CONNECTION_LOST`.
 
-This pattern (an artifact created late in init that the test relies on) generalizes. Every database image has a similar sequence somewhere; design the healthcheck around it.
+Probe with `test_user` instead. Initialization creates `test_user` at the end of step 2. The check then succeeds only after initialization is complete.
+
+This pattern applies to other databases. The test relies on an artifact that appears late in initialization. Each database image has a similar sequence. Design its healthcheck around that sequence.
 
 ---
 
 ## Test Concurrency (Mandatory for Stateful Modules)
 
-The Node.js built-in test runner runs top-level `describe()` blocks **concurrently** by default. Within a single test file, this means setup hooks (`before`/`after`) and tests from different `describe` blocks interleave - including their first calls into the module under test.
+The Node.js built-in test runner runs top-level `describe()` blocks **concurrently** by default. In one test file, setup hooks (`before`/`after`) and tests from different `describe` blocks interleave. This includes their first calls into the module under test.
 
 For a module that uses lazy initialization (a connection pool, an AWS SDK client, a singleton adapter), concurrent first-calls race each other. The first parallel `before` may create a half-initialized resource that the second `before` then reuses incorrectly. Symptoms range from "test did not finish before its parent and was cancelled" to spurious connection errors.
 
 ### Rule
 
-For every module test file that exercises a module with **any per-instance lazy state** (DB pool, persistent client, reused SDK), wrap the entire test in a single outer `describe` with `concurrency: false`:
+A DB pool, persistent client, or reused SDK can have lazy state. If a test file exercises **any per-instance lazy state**, wrap the entire test in one outer `describe` with `concurrency: false`:
 
 ```javascript
 describe('ModuleName', { concurrency: false }, function () {
@@ -318,10 +320,10 @@ Stateless modules (pure functions, no shared resources) do not need this wrapper
 
 Every symptom, root cause, and durable fix this testing setup has ever produced is journaled in [`pitfalls.md` → Local Module Testing](pitfalls.md#local-module-testing).
 
-When you hit a new testing failure: reproduce it, confirm the root cause, then add an entry to `pitfalls.md` under *Local Module Testing* (Symptom → Cause → Lesson). Do **not** add it here. This file is for positive rules only. If the rule is small enough to live in `AGENTS.md`, recompile the compact one-liner into it (`AGENTS.md` is a derived artifact, never edited directly).
+If you find a new testing failure, reproduce it. Confirm its root cause. Add an entry to `pitfalls.md` under *Local Module Testing* (Symptom → Cause → Lesson). Do **not** add it here. This file is for positive rules only. If the rule fits in `AGENTS.md`, recompile the compact one-line rule into it. Never edit the derived `AGENTS.md` directly.
 
 ---
 
 ## When something does not match this guide
 
-Doc drift is the slowest bug to find. If you encounter a failure mode that this guide does not cover, do not "just fix it once". Add the entry to [`pitfalls.md` → Local Module Testing](pitfalls.md#local-module-testing) in the same change that fixes the underlying problem, then recompile `AGENTS.md` so it reflects the new state.
+Doc drift is the slowest bug to find. If this guide does not cover a failure, record it as part of the fix. Add an entry to [`pitfalls.md` → Local Module Testing](pitfalls.md#local-module-testing) in the same change that fixes the problem. Then recompile `AGENTS.md` to reflect the new state.
