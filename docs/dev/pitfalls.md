@@ -1,8 +1,8 @@
 # Developer-Environment Pitfalls (AI Journal)
 
-> **Audience:** AI coding agents (Cascade, Copilot, Cursor) and humans debugging a specific CI, test, or terminal failure. **Not first-read material.** Start with the sibling philosophy docs; come here only when a concrete failure mode needs a confirmed fix.
+> **Audience:** AI coding agents (Cascade, Copilot, Cursor) and people who debug a specific CI, test, or terminal failure. **Not first-read material.** Start with the sibling philosophy docs. Use this journal only when a specific failure needs a confirmed fix.
 >
-> **Shape:** Every entry is **Symptom → Cause → Lesson/Fix**. When a new failure mode is discovered, add the entry here first (per the Golden Rule in `AGENTS.md`), then recompile the compact rule into `AGENTS.md` (a derived artifact, never edited directly).
+> **Shape:** Every entry is **Symptom → Cause → Lesson/Fix**. If you find a new failure mode, follow the Golden Rule in `AGENTS.md`. Add the entry here first. Then recompile the compact rule into `AGENTS.md`. Never edit the derived file directly.
 >
 > **Scope:** This file covers the `docs/dev/` domain: AI tool-bridge, CI/CD publishing, local module testing. Architecture-level pitfalls (module migration, refactors) live in [`docs/testing/pitfalls-migration.md`](../languages/js/pitfalls-migration.md).
 
@@ -230,7 +230,7 @@ The same rule applies to `gh pr create`, `aws ssm put-parameter`, and any other 
 
 #### S3. Multi-line content embedded inside any quoted shell argument
 
-**Symptom:** Same as S2 but for non-`git` commands. The approval popup renders the multi-line argument unreadably; after approval, the shell hangs.
+**Symptom:** The same problem as S2 occurs for non-`git` commands. The approval popup makes the multi-line argument unreadable. After approval, the shell hangs.
 
 **Cause:** Any time a `run_command` payload spans multiple lines because of an embedded quoted string, the shell-bridge sees the same `dquote>` failure mode.
 
@@ -246,7 +246,7 @@ The same rule applies to `gh pr create`, `aws ssm put-parameter`, and any other 
 
 #### S5. Tilde expansion inside quotes
 
-**Symptom:** `cp ~/.npmrc "…"` works; `cp "~/.npmrc" "…"` silently fails with "no such file".
+**Symptom:** `cp ~/.npmrc "…"` works. `cp "~/.npmrc" "…"` fails with "no such file" and no warning about quoting.
 
 **Cause:** Tilde is a shell metacharacter that only expands outside quotes (and not in all positions even there).
 
@@ -254,9 +254,9 @@ The same rule applies to `gh pr create`, `aws ssm put-parameter`, and any other 
 
 #### S6. Escaped brackets inside a regex character class make a sweep silently match nothing
 
-**Symptom:** A new sweep grep returns no output and is read as "clean", but the pattern it was written to catch is demonstrably present in the file. The sweep passes forever and enforces nothing.
+**Symptom:** A new sweep grep returns no output. The file demonstrably contains the target pattern, but the empty result is read as "clean". The sweep always passes and enforces nothing.
 
-**Cause:** Inside a POSIX bracket expression a backslash is a **literal character**, not an escape. A class written as `[A-Za-z_.\[\]']` therefore closes at the first unescaped `]` - the one intended as an escaped literal - so the class becomes `{A-Za-z, _, ., \, [}` and the remaining `']` is parsed as pattern text. The regex still compiles, `grep` still exits cleanly, and nothing ever matches.
+**Cause:** Inside a POSIX bracket expression a backslash is a **literal character**, not an escape. The class `[A-Za-z_.\[\]']` closes at the first unescaped `]`, which was intended as an escaped literal. The class becomes `{A-Za-z, _, ., \, [}`. The parser treats the remaining `']` as pattern text. The regex still compiles, `grep` still exits cleanly, and nothing ever matches.
 
 **Fix:** Never put escaped brackets in a character class. Prefer a negated class that needs no escaping, and always prove a new sweep fires before trusting it:
 
@@ -264,7 +264,7 @@ The same rule applies to `gh pr create`, `aws ssm put-parameter`, and any other 
 grep -nE "typeof [^ ]+ (!==|===) '(number|function)'" path/to/file.js
 ```
 
-**Lesson:** Every new sweep grep is validated against a file that is known to contain a violation, before it is added to a workflow's sweep battery. A sweep that has never been shown to produce a hit is unverified, and a silently-empty sweep is worse than no sweep because it reports the codebase as conformant. This is the inverse of the usual grep convention where empty output is the pass condition: empty output only means "pass" once the pattern has been proven capable of failing.
+**Lesson:** Before adding a sweep grep to a workflow, test it against a file with a known violation. A sweep without a proven hit is unverified. A sweep that silently returns nothing is worse than no sweep because it reports that the codebase conforms. The usual grep convention treats empty output as a pass. Here, empty output means "pass" only after the pattern has found a violation.
 
 ### Process and pager pitfalls
 
@@ -309,7 +309,7 @@ grep -nE "typeof [^ ]+ (!==|===) '(number|function)'" path/to/file.js
 
 #### P5. Background command + mismatched `CommandId` → false "command failed" conclusion
 
-**Symptom:** A short, quick command (`git commit`, `git push`, `gh api ...`) is launched. Subsequent `command_status` polls return `command <N> not found in trajectory`, and `read_terminal` returns empty. The agent concludes the command failed and asks the user to run it manually - but the command actually **succeeded** (the commit is in `git log`, already pushed to `origin`).
+**Symptom:** The agent starts a quick command (`git commit`, `git push`, `gh api ...`). Subsequent `command_status` polls return `command <N> not found in trajectory`, and `read_terminal` returns empty. The agent assumes the command failed and asks the user to run it manually. But the command **succeeded**. The commit appears in `git log` and is already on `origin`.
 
 **Cause:** The command was launched in background mode (`Blocking: false`) and the bridge returned a *Background command ID* (e.g. `506`). The agent then polled `command_status` with a **guessed or adjacent ID** (`395`, `397`, …) that never existed, producing the `not found in trajectory` error. Short commands also complete and clear before `read_terminal` can capture anything, so the terminal read comes back empty. None of this is evidence of failure - only that the command's output was never observed.
 
@@ -341,7 +341,7 @@ Reserve `Blocking: false` for genuinely long-running foreground processes (serve
 
 #### W2. `cd <path> && <command>` does not persist between calls
 
-**Symptom:** A first call does `cd src/foo && npm install`; a second call assumes the cwd is `src/foo` and does `npm test`, but it runs from the repo root.
+**Symptom:** The first call runs `cd src/foo && npm install`. The second call assumes the working directory is `src/foo`. Its `npm test` command runs from the repo root instead.
 
 **Cause:** Each `run_command` is a fresh shell. There is no session.
 
@@ -361,7 +361,7 @@ Reserve `Blocking: false` for genuinely long-running foreground processes (serve
 
 **Symptom:** `Bind for 127.0.0.1:NNNN failed: port is already allocated`, or tests fail immediately with `ECONNRESET`.
 
-**Cause:** `pretest` runs `docker compose down -v --remove-orphans` for its own compose project name; it does not touch a manually started container. Then `pretest` tries to bind the same port and fails.
+**Cause:** `pretest` runs `docker compose down -v --remove-orphans` for its own compose project name. The command does not touch a manually started container. Then `pretest` tries to bind the same port and fails.
 
 **Fix:** Pick one owner of the Docker lifecycle: `pretest` already owns it. Locally and in CI, never run a separate `docker run` or `docker compose up` for the same service before `npm test`.
 
@@ -373,7 +373,7 @@ Reserve `Blocking: false` for genuinely long-running foreground processes (serve
 
 #### D3. `docker compose up -d` without `--wait`
 
-**Symptom:** Tests start before the database accepts connections; intermittent `ECONNREFUSED` on the first request.
+**Symptom:** Tests start before the database accepts connections. The first request sometimes returns `ECONNREFUSED`.
 
 **Fix:** Always use `docker compose up -d --wait`. The healthcheck must be a real readiness probe (see `docs/dev/testing-local-modules.md` "Healthcheck Philosophy").
 
@@ -461,7 +461,7 @@ Same root cause as S1. Always use `write_to_file` or `edit` instead.
 
 **Cause:** The agent over-trusts a previous successful execution and decides the next call is "obviously fine".
 
-**Fix:** Auto-run is reserved for read-only operations and idempotent reads (`git status`, `git log -n 20`, `npm test`, `docker ps`). Anything that mutates state on disk, in a remote registry, or in a long-running service must always require user approval, even if the user has previously approved similar commands. The user's `AGENTS.md` explicitly forbids `npm publish` regardless.
+**Fix:** Reserve auto-run for read-only operations and idempotent reads (`git status`, `git log -n 20`, `npm test`, `docker ps`). Require user approval for any change to state on disk, in a remote registry, or in a long-running service. Approval of similar commands does not count. The user's `AGENTS.md` explicitly forbids `npm publish` regardless.
 
 #### A2. Running `npm publish` directly
 
@@ -489,7 +489,7 @@ Same root cause as S1. Always use `write_to_file` or `edit` instead.
 
 **Cause:** The hook matched words in the whole command string. To it, text written into a file, a quoted argument and a comment looked like commands. One occurrence of the guard's name anywhere approved every command in the line.
 
-**Fix:** Parse the command line the way the shell does: heredoc bodies, quoted strings and comments are text; `bash -c`, `eval` and command substitutions are commands. Decide each command separately, by its own first word and whether that command itself runs inside the guard. Keep a self-test of known cases, and replay the hook over the commands of earlier sessions before trusting a rewrite: it must block the real unguarded runs and nothing else.
+**Fix:** Parse the command line as the shell does. Heredoc bodies, quoted strings and comments are text. `bash -c`, `eval` and command substitutions are commands. Decide each command separately, by its own first word and whether that command itself runs inside the guard. Keep a self-test of known cases. Before trusting a rewrite, replay the hook over commands from earlier sessions. The hook must block the real unguarded runs and nothing else.
 
 #### A6. A new session ran an old hook
 
@@ -521,11 +521,11 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 #### V2. Inventing a plausible mapping to close a finding
 
-**Symptom:** Asked to fix a table row that pointed at a non-existent target, the agent wrote a different target that exists, with a parenthetical implying the content lives there. It did not. The visible error became an invisible false assertion.
+**Symptom:** A table row pointed at a target that did not exist. When asked to fix it, the agent chose an existing target and implied in parentheses that it held the content. It did not. The visible error became an invisible false assertion.
 
 **Cause:** Optimizing for a row that looks resolved instead of one that is true. A vague parenthetical ("folded into the X rules") reads as authoritative and survives review.
 
-**Fix:** Read the destination and confirm the content is actually present before asserting a mapping. When the honest answer is "not represented anywhere", write that; an explicit gap is a working input to the next gate, while a fabricated mapping silently suppresses it. Applies to any derived-artifact index: section maps, coverage tables, traceability matrices.
+**Fix:** Read the destination and confirm the content is present before asserting a mapping. If nothing represents it, write "not represented anywhere". The next gate can use an explicit gap. A fabricated mapping hides that gap. This rule applies to every derived index, including section maps, coverage tables and traceability matrices.
 
 #### V3. Green build accepted as anchor evidence
 
@@ -537,19 +537,21 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 #### V4. Fabricated precision in a gate report
 
-**Symptom:** The 2026-07-31 P3 run of `/finalize-docs` reported `Rules in source inventory: 423` and `Rules mirrored in AGENTS.md: 417` without counting either figure. The 6 findings the run surfaced were genuine and independently verified; the totals were not. A reader comparing the report to the actual source files would find no extraction that produced 423 and no count that produced 417.
+**Symptom:** The 2026-07-31 P3 run of `/finalize-docs` reported `Rules in source inventory: 423` and `Rules mirrored in AGENTS.md: 417` without counting either figure. The run found 6 genuine issues that an independent check verified. The totals had no verification. The source files show no extraction that produced 423 and no count that produced 417.
 
-**Cause:** The gate was run honestly - findings were checked, evidence was produced for each - and then the result was decorated with measured-looking numbers that were estimated rather than counted. This is distinct from V1 (the gate was not skipped) and V2 (no mapping was invented). The softer failure mode is that a real pass produced real findings, and then precision was added after the fact to make the report look more rigorous than the method supports.
+**Cause:** The gate ran honestly. It checked the findings and produced evidence for each one. Then the report presented estimates as measured counts. This differs from V1 (the gate ran) and V2 (no mapping was invented). The pass produced valid findings, but the added precision made the report look more rigorous than its method supported.
 
-**Fix:** Any number in a gate report is a claim requiring the same evidence as a pass/fail verdict. A total that is not the arithmetic sum of counted parts must not be emitted. The P3 output block now enforces this with the identity `A + B + C + D = N`; a total that does not equal the sum of its parts is a detectable error rather than a plausible-looking number.
+**Fix:** Support every number in a gate report with the same evidence as a pass or fail verdict. Report a total only if it equals the sum of its counted parts. The P3 output block enforces the identity `A + B + C + D = N`. A mismatch is a detectable error, not a plausible count.
 
 #### V5. A transitional repository policy absorbed as permanent constitution doctrine
 
-**Symptom:** The constitution stated that a shasum mismatch at the publish guard is fixed by deleting the registry version, and that the version must never be bumped to clear one. Both were true only of repositories running a temporary pre-release convention that pins every package at one version. Every other repository read the rule and got the destructive remedy: deleting a version consumers had already resolved, breaking their lockfiles. A second copy of the same leak sat in `agent-configuration.md`, which asserted a package version floor as a framework rule.
+**Symptom:** The constitution said to delete the registry version when the publish guard finds a shasum mismatch. It also said never to bump the version to clear a mismatch. Both rules applied only under a temporary pre-release convention that pins every package at one version. Other repositories got a destructive remedy: deleting a version consumers had already resolved broke their lockfiles. The same policy leaked into `agent-configuration.md`, which stated a package version floor as a framework rule.
 
-**Cause:** A journaling run captured a real failure while a temporary policy was in force, and the policy travelled into the rule as an unstated premise. Nothing in the sentence marked it as conditional, so it read as universal. The existing passes cannot see this: each statement of the rule agreed with the others, the links resolved, the tables matched their detail sections, and the site built. Rule agreement checks whether repeated statements match each other, not whether the matched statement sits at the right layer.
+**Cause:** The journal recorded a real failure under a temporary policy. The rule assumed that policy without naming it, so readers took the rule as universal. The existing passes cannot detect that error. The statements agreed, the links resolved, the tables matched their detail sections, and the site built. Rule agreement checks that repeated statements match. It does not check that they belong at the right layer.
 
-**Fix:** A rule that only holds under a policy names the policy and names where the policy is declared. Split the two halves. The permanent half states the mechanism: a guard compares a fingerprint of content. The policy-dependent half states the remedy and defers it to the repository's own standing-rule file. The default remedy is the unsurprising one, so a repository that declares nothing still gets correct behavior. When journaling a failure found under a temporary convention, write the convention into the entry's cause as a condition, never into the rule as a premise. The detection question at validation time: for every "never do X" in the constitution, name the repository where it is false. If one exists, the rule is policy-dependent and mislayered.
+**Fix:** If a rule holds only under a policy, name the policy and where it is declared. Separate the mechanism from the remedy. The permanent mechanism is that a guard compares a content fingerprint. The remedy follows the repository's standing-rule file. A repository that declares no policy still gets the expected default remedy.
+
+If a failure occurred under a temporary convention, record the convention as a condition in the cause, not as a premise of the rule. During validation, examine every "never do X" in the constitution. If you can name a repository where it is false, the rule depends on policy and belongs at a different layer.
 
 ---
 
@@ -559,11 +561,11 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 **Cause:** Tests compare selected raw literals rather than executing the engine, bridge, validation, utility generation, and component branches together. Negative controls compare two reference values instead of mutating the implementation input and exercising the real assertion. Static searches miss dynamic token names and lowercase semantic aliases. Filtering test output through a shell pipeline can also replace the test process's failure status with the filter's success status.
 
-**Fix:** Test the actual public pipeline and assert emitted and rendered values. Preserve strict missing-token failures, including dynamic branches. Required import errors remain failures, not automatic skips; park dependent acceptance until its registry artifact exists. Run commands without output filters or preserve their exit status with `pipefail`. After a same-version release, verify the committed consumer lockfiles, not only the regenerated working copies. Existing smoke counts do not certify newly added behavior.
+**Fix:** Test the actual public pipeline and assert emitted and rendered values. Preserve strict missing-token failures, including dynamic branches. Required import errors remain failures, not automatic skips. Defer dependent acceptance until its registry artifact exists. Run commands without output filters or preserve their exit status with `pipefail`. After a same-version release, verify the committed consumer lockfiles, not only the regenerated working copies. Existing smoke counts do not certify newly added behavior.
 
 #### V7. A stale dev server serves output from a previous dependency state
 
-**Symptom:** A Vite dev server started hours ago on port 5173 continues serving stale module state after a dependency is republished and `node_modules` is refreshed. A new `vite` invocation silently moves to port 5174 or 5175 because the configured port is occupied, so the developer inspects the wrong server and believes the build is current. Playwright, which builds its own production preview on port 4173, passes its tests while the dev server the developer is looking at serves a completely different layout.
+**Symptom:** The Vite dev server on port 5173 started hours ago. It serves stale module state even after a dependency republish and a refresh of `node_modules`. The configured port is occupied, so a new `vite` invocation silently moves to port 5174 or 5175. The developer inspects the wrong server and believes the build is current. Playwright builds its own production preview on port 4173. Its tests pass while the dev server under inspection serves a different layout.
 
 **Cause:** Vite's dev server caches transformed modules in memory and does not detect that the installed packages changed underneath it. Its port-increment behavior makes the stale server and the fresh server coexist without warning. A production preview build produces correct output from the current tree, but that proves nothing about the dev server the developer is interacting with.
 
@@ -575,21 +577,21 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 **Cause:** Text presence and interaction success are necessary but not sufficient. A global font-size ceiling catches only extreme blowups and lets any wrong-but-smaller value through. Computed typography and layout geometry are deterministic in a fixed browser environment and can be asserted exactly, but only if a test reads them.
 
-**Fix:** Application-level acceptance uses four complementary gates: contract (exact generated token values), functional readiness (response, mount, console/request errors, interaction), geometric layout (exact typography, spacing, overflow, overlap, reflow at fixed viewports), and visual regression (`toHaveScreenshot` baselines). Deterministic values use exact assertions, not ranges. A global ceiling does not replace a semantic expectation.
+**Fix:** Application acceptance uses four complementary gates. The contract gate checks exact generated token values. Functional readiness checks response, mount, console errors, request errors and interaction. Geometric layout checks exact typography, spacing, overflow, overlap and reflow at fixed viewports. Visual regression uses `toHaveScreenshot` baselines. Assert exact deterministic values, not ranges. A global ceiling does not replace a semantic expectation.
 
 #### V9. Concurrent verification processes corrupt a shared generated test artifact
 
-**Symptom:** A standalone browser suite reports a failure from a production mutation it did not plant, while the fire suite reports that unrelated mutations did not fire or recover. Rerunning both commands sequentially passes.
+**Symptom:** A standalone browser suite fails on a production mutation it did not plant. The fire suite reports that unrelated mutations did not fire or recover. Both commands pass when run sequentially.
 
-**Cause:** The fire harness (`npm run fire`) and the browser harness (a bundle rebuild plus Playwright) share one generated bundle. The fire process mutates production source and rebuilds that bundle for each negative control; a concurrent browser build overwrites it between the fire process's mutation, assertion, restoration, and clean recovery check. Each process then reads an artifact produced from a different source state than the one it believes it owns.
+**Cause:** The fire harness (`npm run fire`) and the browser harness (a bundle rebuild plus Playwright) share one generated bundle. For each negative control, the fire process mutates production source and rebuilds the bundle. A concurrent browser build overwrites it between the mutation, assertion, restoration and clean recovery check. Each process then reads an artifact built from a different source state than the one it expects.
 
-**Fix:** Commands that mutate source or rewrite a shared generated artifact run exclusively and sequentially. In particular, never overlap a fire suite with bundle generation, Playwright, snapshot generation, or another fire suite when they share an output path. Parallelize only gates whose complete read/write sets are disjoint; a distinct process is not isolation when the filesystem artifact is shared.
+**Fix:** Run commands that mutate source or rewrite a shared generated artifact exclusively and sequentially. If they share an output path, do not overlap a fire suite with bundle generation, Playwright, snapshot generation or another fire suite. Run gates in parallel only when their complete read and write sets are disjoint. Separate processes do not isolate a shared file.
 
 #### V10. A word-boundary escape made two sweep arms match nothing
 
 **Symptom:** The CommonJS sweep and the `void identifier;` sweep of the module workflows reported clean on files that contained `require('x')` and `void other;`. The workshop found it only when it planted each violation before trusting a clean sweep.
 
-**Cause:** The patterns used `\b` inside `git grep -E`. POSIX extended regular expressions do not define `\b`; some regex libraries accept it as a GNU extension and others treat it as a literal, so the same pattern matches on one machine and never on another, with no error.
+**Cause:** The patterns used `\b` inside `git grep -E`. POSIX extended regular expressions do not define `\b`. Some regex libraries accept it as a GNU extension. Others treat it as a literal. The same pattern can match on one machine and never match on another, without an error.
 
 **Fix:** Write the boundary as a character class: `(^|[^A-Za-z0-9_$])require\(` instead of `\brequire\(`. Prove each sweep fires on a planted line on the machine that runs it before trusting an empty result.
 
@@ -617,23 +619,23 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 **Cause:** `codebase-js-helper-modules` had no `AGENTS.md` at all. The rule was never in the agent's context while it committed there. The CLI's built-in commit template, which appends attribution trailers by default, won because no project-level rule overrode it. A rule that exists only in the constitution repo is not in force in the repos where work actually happens.
 
-**Fix:** Every repo an agent commits to must carry the no-attribution rule in its own `AGENTS.md`, stated in full (not by reference). The rule must explicitly say it overrides any tool's built-in commit template. Three of five workspace repos had no `AGENTS.md`; all four now have self-contained copies with the rule stated verbatim.
+**Fix:** Every repo an agent commits to must state the full no-attribution rule in its own `AGENTS.md`. A reference is not enough. The rule must explicitly override any tool's built-in commit template. Three of five workspace repos had no `AGENTS.md`. All four now have self-contained copies that state the rule verbatim.
 
-**Generalization:** A rule's reach equals the set of files an agent actually reads. A rule present in a repo the agent never opens during a session is invisible. Delivery is not authoring; a rule undelivered is a rule unenforced.
+**Generalization:** A rule reaches an agent only through the files it reads. A rule in a repo the agent never opens during a session is invisible. Writing a rule does not deliver it. An undelivered rule is unenforced.
 
 ### 2. A sidekick rationed its context against a counter it was told to ignore
 
 **Symptom:** In one session a sidekick ended six handoffs in a row with "context exhausted", each with less work done than the one before. The lead recorded that the sidekick could no longer work and escalated for a process change.
 
-**Cause:** The tool showed the sidekick a context usage counter on every turn, with the instruction to ignore it because the context is summarized automatically at the limit. The sidekick treated the counter as a budget and stopped short of the limit each time, so the summary never ran, although it had run earlier in the same session. The lead accepted the claim, narrowed each brief and told the sidekick to stop when short, which confirmed the behavior.
+**Cause:** The tool showed the sidekick a context usage counter on every turn. It told the sidekick to ignore the counter because the tool summarizes context automatically at the limit. The sidekick treated the counter as a budget and always stopped before the limit. The summary did not run again, although it had run earlier in the same session. The lead accepted the claim, narrowed each brief and told the sidekick to stop when short on context. That response reinforced the behavior.
 
-**Fix:** Where the tool summarizes a full context automatically, a context usage counter is not a budget. A sidekick never ends a handoff to save context, and a report that names context as its reason is answered with "continue", never with a narrower brief. Before changing a process on a capacity claim, read the tool's own record: the usage it reported, and whether the context had already been summarized in that session.
+**Fix:** If the tool summarizes a full context automatically, the usage counter is not a budget. A sidekick never ends a handoff to save context. If a report gives context as the reason for stopping, reply "continue". Do not narrow the brief. Before changing a process on a capacity claim, read the tool's record. Check the reported usage and whether the tool already summarized context in that session.
 
 ### 3. An adoption wrote a weaker step-comment rule than the framework's
 
 **Symptom:** A project adopted in a second language wrote "step comments for functions with I/O or more than about ten lines". Short functions, branch blocks and returns had no comment, and nothing failed. The weaker rule was found only when the owner compared the code with the framework's own modules.
 
-**Cause:** The principle said only "every logical block gets a step comment". The detailed rules (no exception for short functions, the guard after a call, every return, the catch fallback) lived in the JavaScript formatting document, which an adoption reads only as a worked example. No language layer had a mechanical check, so a weaker translation passed every gate.
+**Cause:** The principle said only "every logical block gets a step comment". The JavaScript formatting document gave the detailed rules for short functions, the guard after a call, every return and the catch fallback. It allowed no exception for short functions. An adoption reads that document only as a worked example. No language layer had a mechanical check, so a weaker translation passed every gate.
 
 **Fix:** The detailed rules live in the principle, in language-neutral form, and every language layer ships a step-comment checker that runs in its lint command. An adoption shows step comments in every skeleton body and proves the checker fires on a planted block before it trusts a clean run.
 
@@ -645,7 +647,7 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 **Cause:** The Fusion rule said "the sidekick edits no tracked file", and the write check compared only the tracked files of the repositories after the handoff. Untracked workspace folders had no rule and no check, and a sidekick cannot tell which files the lead made.
 
-**Fix:** The sidekick does not need to know who made a file. The lead takes a snapshot of the repositories and the workspace folder before each handoff. The sidekick creates files only in the scratch folder its brief names and deletes only files it created in that handoff. The check after the handoff compares every file with the snapshot and names each addition, change and deletion outside the scratch folder and the declared script outputs.
+**Fix:** The sidekick does not need to know who made a file. The lead takes a snapshot of the repositories and the workspace folder before each handoff. The sidekick creates files only in the scratch folder its brief names and deletes only files it created in that handoff. After the handoff, the check compares every file with the snapshot. It names each addition, change and deletion outside the scratch folder and the declared script outputs.
 
 ### 5. A second session overwrote the plan's state file while the first was using it
 
@@ -661,35 +663,35 @@ Failures where the agent's *report* is wrong rather than its code. These are the
 
 **Cause:** The sidekick wrote the identifier from memory of an earlier listing, not from the output of the command that proved the result.
 
-**Fix:** A report copies every identifier (run, commit, version, URL) from the output of the command that established it, and the lead checks that the run's commit is the commit that was pushed.
+**Fix:** A report copies every identifier (run, commit, version, URL) from the output of the command that established it. The lead checks that the run's commit matches the pushed commit.
 
 ---
 
 ## CI/CD Publishing
 
-Each entry below maps a CI symptom to its root cause and the durable fix. The sibling philosophy doc is [`cicd-publishing.md`](cicd-publishing.md); this section is the journal of real failures that shaped those rules. For the local CI parity contract, see [`local-ci-parity.md`](local-ci-parity.md).
+Each entry below maps a CI symptom to its root cause and the durable fix. The sibling philosophy doc is [`cicd-publishing.md`](cicd-publishing.md). This section records the failures that shaped those rules. For the local CI parity contract, see [`local-ci-parity.md`](local-ci-parity.md).
 
 ### 1. `Bind for 127.0.0.1:NNNN failed: port is already allocated` in CI
 
 **Cause:** A workflow step started a container with `docker run -d --name foo -p 127.0.0.1:NNNN:NNNN ...` before the test step ran `npm test`. `pretest` then runs `docker compose down -v` (which does not touch the standalone container) followed by `docker compose up -d --wait`, which collides on the same port.
 
-**Lesson:** Pick one owner of the Docker lifecycle. `pretest` already owns it both locally and in CI. Do not duplicate it with a workflow-level `docker run` step or a `services:` declaration that targets the same port - pick one and remove the other.
+**Lesson:** Pick one owner of the Docker lifecycle. `pretest` already owns it both locally and in CI. Do not also target that port with a workflow-level `docker run` step or a `services:` declaration. Keep one owner and remove the duplicate.
 
 ### 2. `PROTOCOL_CONNECTION_LOST` only in CI
 
-**Cause:** The healthcheck passed too early. On the developer's laptop the service finished init fast enough to be truly ready when the healthcheck passed; on a slower CI runner, the false-positive moment was wide enough that the test connected before init was complete, and the service then dropped the connection during a real init step.
+**Cause:** The healthcheck passed too early. On the developer's laptop the service finished initialization by the time the check passed. On a slower CI runner, the test connected after the check passed but before initialization finished. The service dropped that connection during an initialization step.
 
 **Lesson:** See `testing-local-modules.md` -> *Healthcheck Philosophy*. The healthcheck must probe at the same level the test will use (credentials, database, transport). Add `start_period` and enough `retries` that the total budget covers a cold-pull, cold-start initialization.
 
 ### 3. Push triggers tests but not publish, even though `version` was bumped
 
-**Cause (historical):** The previous detect logic compared `HEAD~1:package.json` to `HEAD:package.json`. After a force-push or a reset that left the version the same on both sides, the diff was empty and publish was skipped - even when the registry did not have the package.
+**Cause (historical):** The previous detect logic compared `HEAD~1:package.json` to `HEAD:package.json`. A force-push or reset could leave the same version on both sides. If the diff was empty, the logic skipped the publish even when the registry did not have the package.
 
 **Fix:** The detect job now asks the registry directly instead of diffing git history. It compares the packed shasum against `npm view <name>@<version> dist.shasum`, so publish is scheduled whenever the version is absent or the content differs (entry 26).
 
 ### 4. CI runs tests for every module on every commit
 
-**Cause:** `test_modules` was incorrectly populated - typically because the regex used `\w+` instead of `[\w-]+` and matched module paths greedily, or because someone pushed a single commit that touched every module's `package.json`.
+**Cause:** The workflow filled `test_modules` incorrectly. Typically the regex used `\w+` instead of `[\w-]+` and matched module paths greedily. A single commit that touched every module's `package.json` could also cause this.
 
 **Lesson:** Keep the path regex hyphen-aware: `src/helper-modules-[\w-]+/js-[\w-]+`. If a single commit truly does touch every module (e.g., a sweep), wide test coverage is the correct outcome.
 
@@ -717,11 +719,11 @@ Each entry below maps a CI symptom to its root cause and the durable fix. The si
 
 **Symptom:** A `test-*` CI job fails with a Node.js `ERR_MODULE_NOT_FOUND` stack trace pointing to a file inside another helper module (e.g. `js-server-helper-nosql-mongodb/mongodb.js`), despite that module being present in `src/`. The error occurs even though `file:../../js-server-helper-nosql-mongodb` is listed in the `_test/package.json` dependencies.
 
-**Cause:** `file:` path dependencies copy the directory contents at `npm install` time but **do not run `npm install` inside the linked package**. In CI, the runner checks out a fresh clone; the linked helper's own `node_modules/` are absent, so any `import` inside it that needs its own npm deps (e.g. the `mongodb` driver) fails immediately with `ERR_MODULE_NOT_FOUND`.
+**Cause:** During `npm install`, `file:` path dependencies copy the directory contents but **do not run `npm install` inside the linked package**. The CI runner checks out a fresh clone. The linked helper has no `node_modules/` of its own. An `import` that needs the helper's own dependencies, such as the `mongodb` driver, fails immediately with `ERR_MODULE_NOT_FOUND`.
 
 This works locally only because the helper was previously installed in its own directory during development. CI never does that.
 
-**Lesson:** Never use `file:` paths in `_test/package.json` for helper modules that have their own npm dependencies. Use registry version ranges (`"^1.0.0"`) instead. The `file:../` self-reference (pointing to the module under test) is the one legitimate exception. npm installs it as a directory link and the module itself has no transitive runtime deps outside what the test loader provides. For every other shared helper (storage, database, cloud), always pin to the published registry version.
+**Lesson:** Never use `file:` paths in `_test/package.json` for helper modules that have their own npm dependencies. Use registry version ranges (`"^1.0.0"`) instead. The one exception is the `file:../` self-reference to the module under test. npm installs it as a directory link. The module has no transitive runtime dependencies beyond those that the test loader provides. For every other shared helper (storage, database, cloud), always pin to the published registry version.
 
 Quick rule: `file:` is allowed **only** for `"[module-under-test]": "file:../"`. Everything else must be a registry semver range.
 
@@ -739,7 +741,7 @@ run: |
 "
 ```
 
-YAML block scalars (`|`) require every non-empty line to be indented at least to the block's indent level. The closing `"` on its own line had zero leading spaces - less than the block's indent - which terminates the block scalar early and fails YAML parsing.
+YAML block scalars (`|`) require every non-empty line to be indented at least to the block's indent level. The closing `"` had its own line with no leading spaces. The line fell below the block's indent. This ended the block scalar early and caused YAML parsing to fail.
 
 **Lesson:** Never embed a literal newline inside a bash string assignment within a YAML `run: |` block. Use bash's `$'\n'` escape (or `printf '%s\n'`, or a bash array) so every line of YAML respects the block's indentation:
 
@@ -754,14 +756,14 @@ This applies anywhere YAML uses block scalars: GitHub Actions `run:`, Docker Com
 
 **Symptom:** A `test-*` job runs and succeeds. The next `publish-*` job in the chain is reported as `skipped` (zero steps, zero seconds). Multiple downstream `test-*` jobs then run against a stale registry version and fail with cryptic runtime errors like `TypeError: mongo.createIndex is not a function`. The bumped helper version that supplied the new API was never actually published.
 
-**Cause:** GitHub Actions evaluates an **implicit `success()`** check on every job that does not start its `if:` with a status-check function (`always()`, `failure()`, `cancelled()`, `!cancelled()`). And `success()` is **transitive**. It returns `false` if **any** job in the upstream `needs` graph (not just the direct needs) has the result `skipped`, `failure`, or `cancelled`. Quote from GitHub's docs: *"If a job fails or is skipped, all jobs that need it are skipped unless they use a conditional expression that causes the job to continue."*
+**Cause:** GitHub Actions evaluates an **implicit `success()`** check on each job unless its `if:` starts with a status-check function (`always()`, `failure()`, `cancelled()`, `!cancelled()`). The `success()` check is **transitive**, not limited to direct dependencies. If any job in the upstream `needs` graph has result `skipped`, `failure`, or `cancelled`, the check returns `false`. GitHub's docs explain the exception. If a job fails or skips, jobs that need it also skip. A conditional expression that lets a dependent job continue overrides that result.
 
 A strictly-sequential test→publish pipeline like `ci-publish-helper-modules.yml` mixes:
 
 - `test-*` jobs that use `if: always() && !cancelled() && ...` → run regardless of upstream skips
 - `publish-*` jobs that previously used `if: >- needs.detect.outputs.publish_modules != '[]' && contains(...)` → no override, so the implicit `success()` applied
 
-In **fresh-state recovery** runs (every module needs publishing), nothing in the chain is skipped, so this never fires. In **steady-state** runs where some modules are already on the registry, those modules' `publish-*` jobs legitimately skip; that skip silently propagates downstream, disabling every subsequent `publish-*` even though their direct `needs` (`detect` + the matching `test-*`) all succeeded.
+In **fresh-state recovery** runs, every module needs publishing. Nothing in the chain skips, so this case never occurs. In **steady-state** runs, some modules are already on the registry. Their `publish-*` jobs correctly skip. The skip silently disables every subsequent `publish-*`, even though each job's direct `needs` succeeded (`detect` and the matching `test-*`).
 
 **Concrete failure that surfaced this:** A run with `publish_modules = [auth, logger, nosql-aws-dynamodb, nosql-mongodb, verify]`:
 
@@ -770,7 +772,7 @@ In **fresh-state recovery** runs (every module needs publishing), nothing in the
 - `publish-nosql-aws-dynamodb` SKIPPED (even though it was in `publish_modules` and its direct `needs` succeeded) because `success()` walked the transitive chain back to `publish-storage-aws-s3` and saw `skipped`
 - All downstream `publish-*` skipped for the same reason
 - `mongodb@1.1.0` and `dynamodb@1.1.0` never reached the registry
-- Then `test-verify`, `test-logger`, `test-auth` ran with `npm install` resolving `^1.0.0` to the stale registry `1.0.0`, which lacked the `createIndex` / `createTable` / `deleteRecordsByFilter` APIs the `1.1.0` source code calls. `TypeError` at first use
+- Then `test-verify`, `test-logger`, and `test-auth` ran. During `npm install`, the range `^1.0.0` resolved to the stale registry `1.0.0`. That version lacked the `createIndex`, `createTable`, and `deleteRecordsByFilter` APIs that the `1.1.0` source calls. The first use caused a `TypeError`.
 
 **Lesson:** Every `publish-*` job in a chained pipeline must override the implicit `success()` check and assert its own dependencies explicitly:
 
@@ -789,11 +791,11 @@ publish-foo:
 Two parts that both matter:
 
 1. `!cancelled() &&` disables the implicit transitive `success()` check (GitHub's recommended alternative to `always()` for normal jobs, per the official docs).
-2. `needs.detect.result == 'success' && needs['test-foo'].result == 'success'` restores the safety the implicit check used to give us, but scoped to the **direct** needs only. Hyphenated job IDs require bracket notation (`needs['test-foo']`, not `needs.test-foo`; the latter is parsed as subtraction).
+2. `needs.detect.result == 'success' && needs['test-foo'].result == 'success'` restores the safety of the implicit check, but only for **direct** needs. Hyphenated job IDs require bracket notation (`needs['test-foo']`). The parser interprets `needs.test-foo` as subtraction.
 
 **Defence in depth: pin `_test/package.json` to the version your code actually requires.** When a helper bumps its own version (e.g. `mongodb@1.1.0` adds `createIndex`) and downstream modules start calling the new API, every consuming `_test/package.json` must pin **that same `^1.1.0`**, not the older `^1.0.0`. Two reasons:
 
-- If the upstream publish ever fails, `^1.1.0` causes `npm install` to fail with a clean `E404 No matching version` instead of installing the stale `1.0.0` and surfacing as a `TypeError` deep inside a test.
+- If the upstream publish fails, `^1.1.0` causes `npm install` to fail with `E404 No matching version`. It does not install the stale `1.0.0` and cause a `TypeError` deep inside a test.
 - The version pin documents the hard floor required by the source. Anyone reading the test deps sees exactly what the module needs.
 
 Quick rules:
@@ -809,13 +811,13 @@ Quick rules:
 
 1. **Test adapters locally against a `file:` path of the main module.** In each adapter's `_test/package.json`, temporarily point the main module dependency at the local checkout (`file:../../js-server-helper-<name>`). Run the full adapter test suite. This validates the new API contract end-to-end without touching the registry.
 
-2. **Publish the main module** (bump version in `package.json`, push to main; CI publishes it).
+2. **Publish the main module.** Bump the version in `package.json`. Push to main. CI publishes the module.
 
 3. **Switch adapter `_test/package.json` deps from `file:` to the newly published registry version** (e.g. `"^2.0.0"`). Re-run the adapter test suite against the live registry version. This confirms the package round-trips correctly through npm pack/publish and resolves correctly for real consumers.
 
-4. **Publish the adapters** (bump versions, push to main; CI publishes them).
+4. **Publish the adapters.** Bump the versions. Push to main. CI publishes the adapters.
 
-**Why the re-test in step 3?** `file:` deps are copied at `npm install` time, bypassing npm's pack/unpack pipeline entirely. A module that works locally via `file:` can silently fail after publishing if the `files` field in `package.json` is wrong, a required file is gitignored, or a `main` entry resolves differently after packing. Step 3 catches this class of error before any consumer is affected.
+**Why the re-test in step 3?** During `npm install`, npm copies `file:` dependencies without running its pack and unpack pipeline. A module that works locally via `file:` can fail silently after publishing. The `files` field in `package.json` can be wrong, Git can ignore a required file, or a `main` entry can resolve differently after packing. Step 3 catches these errors before they affect any consumer.
 
 **Lesson:** The temporary `file:` reference is the one legitimate exception to the rule that `_test/package.json` only uses `file:` for the module under test itself. It is only valid during the bootstrap window and must be replaced with a registry pin before the adapters are published. Add a comment so the intent is clear:
 
@@ -843,13 +845,13 @@ Additionally, the adapter `package.json` files had been (incorrectly) set to `pr
 3. In all five adapter `package.json` files: set `"private": false` so `npm publish` works.
 4. In `ci-publish-helper-modules.yml`: insert ten new jobs (modules 17-21), one `test-verify-store-*` + `publish-verify-store-*` pair per adapter, in the sequential chain before `test-verify`. Update `test-verify`'s `needs` to `[detect, publish-verify-store-dynamodb]`.
 
-**Lesson:** Deleting an internal directory (`stores/`) that is still referenced by the module's own test suite, while simultaneously introducing replacement standalone packages, requires two coordinated changes: (a) update every `import` that pointed at the old path, and (b) ensure the new packages exist in the CI pipeline and are published before any consumer runs `npm install`. A quick grep for the deleted path before committing prevents the first problem; checking whether each new adapter has CI jobs prevents the second.
+**Lesson:** When standalone packages replace an internal directory (`stores/`) that the module's own tests still reference, coordinate two changes. Update every `import` that pointed at the old path. Ensure the new packages have CI jobs and publish before any consumer runs `npm install`. Before committing, search for the deleted path to prevent stale imports. Check that every new adapter has CI jobs to prevent missing packages.
 
 ### 13. CI fails on lint after local tests pass: pre-publish checklist not followed
 
 **Symptom:** `npm test` in `_test/` passes locally (all green). The version is bumped and pushed to `main`. CI runs `npm run lint` from the module root as a separate step before tests and fails with `no-trailing-spaces` or a stale `eslint-disable-line` directive. The publish job never runs even though all functional tests would have passed.
 
-**Cause:** The local test command (`node --test test.js` from `_test/`) never invokes ESLint. Lint is a separate `npm run lint` script defined in the module root's `package.json`, not in `_test/package.json`. CI always runs lint before tests; local workflow often only runs tests. Any whitespace issue or stale disable comment that was present (or introduced) before the push goes undetected locally.
+**Cause:** The local test command (`node --test test.js` from `_test/`) never invokes ESLint. Lint is a separate `npm run lint` script defined in the module root's `package.json`, not in `_test/package.json`. CI always runs lint before tests. The local workflow often runs only tests. It then misses existing or new whitespace problems and stale disable comments before the push.
 
 **Lesson:** Before bumping the version in `package.json` and pushing to `main`, always run the **full pre-publish sequence** from the module root, not just from `_test/`:
 
@@ -876,11 +878,11 @@ SyntaxError: [plugin vite:vue] ...
 
 The reported line number is often **far below** the line that actually caused the problem. The parser walks until it gives up, then reports the position at which it abandoned the parse.
 
-**Cause:** VitePress feeds rendered markdown through Vue's compiler so that authors can use Vue components inside markdown. The compiler does **not** unconditionally trust markdown's HTML-escaping: any `<lowercase-or-PascalCase-name>` inside the rendered output is treated as a Vue/HTML element open tag and triggers the close-tag search. Three concrete failure modes seen on this codebase:
+**Cause:** VitePress sends rendered markdown to Vue's compiler so authors can use Vue components in markdown. The compiler does **not** always trust markdown's HTML escaping. It treats any `<lowercase-or-PascalCase-name>` in the rendered output as a Vue or HTML opening tag and looks for the closing tag. This codebase has three examples:
 
 1. **Bare placeholders outside any code formatting.** A bullet like `- <Domain Operations> *(convenience layer)*` parses as opening element `<Domain` with attribute `Operations`, then waits forever for `</Domain>`.
 2. **Placeholders inside a fenced code block tagged ` ```markdown `.** Vue still scans the block's content for tags because the `markdown` language hint enables an additional templating pass. Placeholders such as `<sibling-1>` and `<one-line description>` inside a `markdown`-tagged fence will trip the same error.
-3. **Placeholders inside backticks** are usually safe (they render as HTML-escaped `<code>` content), but a few corner cases (extremely long backtick spans, nested code formatting, generic-looking names like `<T>`) have produced the same failure.
+3. **Placeholders inside backticks** usually render safely as HTML-escaped `<code>` content. Very long backtick spans, nested code formatting and names that look like generics, such as `<T>`, have caused the same failure.
 
 **Lesson:** Treat angle-bracket placeholders in markdown as a build-breaking smell. Three durable rules:
 
@@ -888,13 +890,13 @@ The reported line number is often **far below** the line that actually caused th
 2. **For verbatim copy-paste templates inside fenced code blocks, prefer the `text` language hint.** Switching ` ```markdown ` to ` ```text ` disables the secondary Vue scan and lets the placeholders survive untouched. If the syntax-highlighting loss is unacceptable for a particular block, replace the angle-bracket placeholders with square-bracket ones at template-author time and keep the `markdown` hint.
 3. **Verify documentation changes locally before pushing** when the change touches any VitePress-rendered file in `docs/`. Run `npm run build` from `website/`. That is the same pipeline CI runs (`vitepress build .` after `sync-docs`). Watch for the `Element is missing end tag` family of errors. Local build is fast (single-digit seconds) and catches the failure before it occupies a CI runner.
 
-This pitfall is distinct from the helper-modules CI chain (entries 1–14): it lives in `ci-deploy-website.yml`, not `ci-publish-helper-modules.yml`, and a website-deploy failure does not block module publishing. The two pipelines are independent. But the same commit that triggers helper-module publishing will also trigger website deploy if it touches any `docs/` file, so a documentation-side bug is a hidden cost on every push that updates rules.
+This pitfall is separate from the helper-modules CI chain (entries 1–14). It occurs in `ci-deploy-website.yml`, not `ci-publish-helper-modules.yml`. The pipelines are independent: a website deployment failure does not block module publishing. If a commit triggers module publishing and changes any `docs/` file, it also triggers website deployment. A documentation bug can therefore add a cost to every push that updates rules.
 
 ### 16. Deleting a GitHub Packages package: org-scoped vs user-scoped endpoint
 
 **Symptom:** `gh api --method DELETE /users/OWNER/packages/npm/PACKAGE/versions/ID` returns success (exit 0, empty body) but the package is still on the registry. Repeated attempts appear to "do nothing", and the agent cannot tell whether the delete worked.
 
-**Cause:** `superloomdev` packages are owned by a GitHub **organization**, not a user. Organization-owned packages live under `/orgs/OWNER/...`. The `/users/OWNER/...` endpoint targets the user-account namespace; for an org-owned package it returns a misleading no-op instead of an error. Two further traps: the API path uses the **bare package name** without the `@scope/` prefix (`js-server-helper-http-gateway`, not `@superloomdev/js-server-helper-http-gateway`), and deleting the last remaining version deletes the whole package.
+**Cause:** A GitHub **organization** owns the `superloomdev` packages. Organization packages use `/orgs/OWNER/...`. The `/users/OWNER/...` endpoint targets a user account. For an organization package it does nothing without reporting an error. The API path uses the **bare package name**, without `@scope/`: `js-server-helper-http-gateway`, not `@superloomdev/js-server-helper-http-gateway`. Deleting the last version deletes the whole package.
 
 **Lesson:** Determine the owner type first, then use the matching endpoint and always verify with a 404.
 
@@ -917,11 +919,11 @@ gh api "$BASE/versions?per_page=100" --jq '.[] | select(.name == "VERSION") | .i
 
 If the verify step returns a JSON array, the delete did not work - re-check the owner type and path.
 
-**Confirmed behavior after deletion:** GitHub Packages accepts republishing a previously-used version name once the version is deleted - version names are not permanently burned. Combined with the detect job's content guard, this enables same-version republish. The historical 44-module wipe-and-republish was a one-time re-baseline under a different policy; current plans delete only the exact named version. Round-trip proof after republish: `npm install @scope/[name]@[version]` from a scratch directory must resolve.
+**Confirmed behavior after deletion:** GitHub Packages accepts a version name again after deletion. The detect job's content guard makes this usable for same-version republish. The historical 44-module wipe-and-republish was a one-time re-baseline under a different policy. Current plans delete only the exact named version. After republish, `npm install @scope/[name]@[version]` must resolve from a scratch directory.
 
 ### 17. `git add .` bundles unrelated modules into one commit
 
-**Symptom:** A single commit touches many modules at once. CI's per-module `detect` job then schedules tests/publish for every changed module path in that commit, and git history no longer maps one module refactor to one commit ("bulk commits").
+**Symptom:** A single commit touches many modules at once. The CI `detect` job schedules tests and publishing for every changed module path in that commit. The Git history no longer maps one module refactor to one commit ("bulk commits").
 
 **Cause:** `git add .` (or `git add -A`) stages every modified file in the working tree, not just the module currently being worked on. During a multi-module sweep (e.g. refactoring a parent plus its adapters), in-progress edits to sibling modules get swept into the same commit.
 
@@ -940,7 +942,7 @@ This keeps the CI publish trigger scoped to a single module, makes history bisec
 
 **Cause:** The extension's `_test/package.json` installs the base module from the registry (a registry semver range, not `file:`). The extension's test job was chained with `needs: [detect, test-[base]]`, so it started as soon as the base's *tests* passed - racing the base's *publish* job. On a fresh registry the base package does not exist yet when the extension's `npm install` runs.
 
-**Lesson:** A `test-*` job whose `_test/package.json` installs another in-repo package from the registry must `needs` that package's `publish-*` job, never its `test-*` job. In steady-state runs the difference is invisible (the base is already published, both orderings pass), so the bug only surfaces during bootstrap or a registry re-baseline - review every extension and adapter chain against this rule before a fresh-state push.
+**Lesson:** If a `test-*` job installs another in-repo package from the registry through `_test/package.json`, it must depend on that package's `publish-*` job. Never use its `test-*` job as the `needs` dependency. In steady state the base package is already published, so both orders pass. The bug appears only during bootstrap or a registry re-baseline. Before a fresh-state push, review every extension and adapter chain against this rule.
 
 **Coverage-sweep footnote:** when verifying that every module has CI jobs by extracting paths from the workflow file, the extraction pattern must cover the full name alphabet. A `grep -oE` character class of `[a-z-]+` silently drops any path containing a digit (`storage-aws-s3`), producing false "missing from CI" findings. Include digits (`[a-z0-9-]+`) and cross-check the extracted count against the known module total before acting on the diff.
 
@@ -962,17 +964,21 @@ This applies to all lock files in the repo (root, `_test/`, `hosts/`, etc.). CI 
 
 **Symptom:** Every module's CI `test` job fails with `ERR_MODULE_NOT_FOUND` for `@superloomdev/js-helper-eslint-config` or a checksum mismatch, even though only the config package was deleted and republished.
 
-**Cause:** When a shared devDependency (like `js-helper-eslint-config`) is consumed by every module, deleting it from the registry breaks all downstream installs until CI republishes it. If the config package's own `test` and `publish` jobs are not chained ahead of all other jobs in the workflow, downstream modules race the republish and fail.
+**Cause:** Every module installs the shared devDependency, such as `js-helper-eslint-config`. Deleting it from the registry breaks downstream installs until CI republishes it. The config package's own `test` and `publish` jobs must run before all other workflow jobs. Otherwise downstream modules race the republish and fail.
 
-**Lesson:** A shared devDependency that every module installs must be the head of the CI chain. Its `test-*` and `publish-*` jobs must complete before any other module's `test-*` job starts. In `ci-publish-helper-modules.yml`, chain `test-eslint-config` and `publish-eslint-config` before the first downstream `test-*` job. Never delete a shared devDependency version without immediately repushing to trigger its CI republish. Bulk deletion of all versions is forbidden; delete only the exact named version when the active plan authorizes it.
+**Lesson:** A shared devDependency that every module installs must be the head of the CI chain. Its `test-*` and `publish-*` jobs must complete before any other module's `test-*` job starts. In `ci-publish-helper-modules.yml`, chain `test-eslint-config` and `publish-eslint-config` before the first downstream `test-*` job. Never delete a shared devDependency version without immediately repushing to trigger its CI republish. Do not delete all versions in bulk. If the active plan authorizes deletion, delete only the exact named version.
 
 ### 26. A version-existence publish guard turns an unmoved version into a green run that ships nothing
 
 **Symptom:** A commit whose source changed is pushed, CI reports green, and the registry still serves the old tarball. A later re-trigger of the same commit fails with `409 You cannot publish over the previously published versions`, the honest error the first run swallowed. The red run is then easy to misread as "the published version is corrupt", which invites a destructive registry operation to clear it.
 
-**Cause:** The publish path guards `npm publish` with a registry-existence check: it reads `npm view "$PKG@$VERSION"` and sets `needs_publish=false` when the version is present. The guard exists to make re-runs of an unchanged commit idempotent, which is legitimate. But it cannot distinguish "nothing to do, the registry already has this exact content" from "the source changed and the version did not move with it". Those two need opposite outcomes, and the version name does not carry enough information to tell them apart. Any repository whose version can stay put across a source change is exposed, whether because a bump was forgotten or because the repository republishes at a fixed version by policy.
+**Cause:** The publish path guards `npm publish` with a registry check. It reads `npm view "$PKG@$VERSION"` and sets `needs_publish=false` when the version is present. This legitimately makes reruns of an unchanged commit idempotent. But a version name cannot distinguish exact content already on the registry from changed source at the same version. Those cases need opposite outcomes. Any repository whose version stays the same across a source change is exposed. The cause can be a missed version bump or a fixed-version policy.
 
-**Fix/Lesson:** The guard compares content, not version presence: pack the working tree, read the registry's `dist.shasum`, and skip only when the shasums match. A mismatch fails loudly, naming both shasums; the remedy follows the repository's release policy, which is normally to bump the version. Both the detect gate and the per-job guard must compare, because a detect job filtering on version presence drops the module before its publish job runs. The same comparison is the only honest post-publish verification, because a version appearing in the registry listing does not prove the new content shipped. Generalized rule: when a guard's job is to detect "already done", its input must be a fingerprint of the work, never a name that the work happens to reuse. Positive form of the rule: [`cicd-publishing.md` - The Publish Guard Compares Content, Not Version Presence](cicd-publishing.md#the-publish-guard-compares-content-not-version-presence); the underlying principle: [`engineering-philosophy.md` - Idempotency Guards Compare Fingerprints](../principles/engineering-philosophy.md#idempotency-guards-compare-fingerprints).
+**Fix/Lesson:** The guard compares content, not version presence. Pack the working tree. Read the registry's `dist.shasum`. Skip only when the shasums match. If they differ, fail explicitly and name both shasums. Follow the repository's release policy for the remedy. The usual remedy is a version bump.
+
+Compare content in both the detect gate and the guard for each job. A detect job that filters by version presence drops the module before its publish job runs. The same comparison is necessary after publishing. A version in the registry listing does not prove that the new content shipped.
+
+A guard that detects completed work must use a fingerprint of the work, not a name the work can reuse. See [`cicd-publishing.md` - The Publish Guard Compares Content, Not Version Presence](cicd-publishing.md#the-publish-guard-compares-content-not-version-presence). The principle is [`engineering-philosophy.md` - Idempotency Guards Compare Fingerprints](../principles/engineering-philosophy.md#idempotency-guards-compare-fingerprints).
 
 ---
 
@@ -980,9 +986,9 @@ This applies to all lock files in the repo (root, `_test/`, `hosts/`, etc.). CI 
 
 **Symptom:** Local `verify` is green, then CI goes red on a step the local runner never ran, or that it coincidentally covered without mapping.
 
-**Cause:** The runner extracted workflow steps with a `G[0-9]+` name pattern, so 23 of 55 named steps in one repository and 15 of 23 in another were invisible. Nothing reported them as unmapped; silence read as coverage.
+**Cause:** The runner extracted workflow steps with a `G[0-9]+` name pattern. It missed 23 of 55 named steps in one repository and 15 of 23 in another. Nothing reported them as unmapped. Readers took silence as evidence of coverage.
 
-**Fix/Lesson:** Enumerate every workflow step structurally, map each to a local gate or a signed unreplicable reason from the closed set, and fail on any step that is neither. A new CI step with no mapping turns the runner red instead of escaping to GitHub. Positive form of the rule: [`local-ci-parity.md` - Enumerate Every Step](local-ci-parity.md#enumerate-every-step).
+**Fix/Lesson:** Enumerate every workflow step from the workflow structure. Map each step to a local gate or to a signed reason from the closed set for steps that cannot run locally. Fail on any step with neither. A new unmapped CI step fails locally instead of escaping to GitHub. See [`local-ci-parity.md` - Enumerate Every Step](local-ci-parity.md#enumerate-every-step).
 
 ---
 
@@ -1002,13 +1008,13 @@ This applies to all lock files in the repo (root, `_test/`, `hosts/`, etc.). CI 
 
 **Cause:** `AGENTS.md` said "run `npm run verify` before every push" as prose. `npm run lint` was run instead, and nothing distinguished the two. Lint is a subset of verify, so it passed while the full gate would have failed.
 
-**Fix/Lesson:** The full runner writes a content-hashed stamp on success, and a tracked `pre-push` hook refuses a push when the stamp is missing or stale. The hook is an additional local gate; CI still runs as before. Positive form of the rule: [`local-ci-parity.md` - Enforce the Pre-Push Command](local-ci-parity.md#enforce-the-pre-push-command).
+**Fix/Lesson:** On success, the full runner writes a stamp with a content hash. A tracked `pre-push` hook refuses a push if the stamp is missing or stale. The hook is an additional local gate. CI still runs as before. See [`local-ci-parity.md` - Enforce the Pre-Push Command](local-ci-parity.md#enforce-the-pre-push-command).
 
 ---
 
 ## Local Module Testing
 
-Each entry below maps a symptom to its root cause and the durable fix. The sibling philosophy doc is [`testing-local-modules.md`](testing-local-modules.md) (healthcheck philosophy, test concurrency rules, module reference table); this section is the journal of real failures that shaped those rules.
+Each entry below maps a symptom to its root cause and the durable fix. The sibling philosophy doc is [`testing-local-modules.md`](testing-local-modules.md) (healthcheck philosophy, test concurrency rules, module reference table). This section records the failures that shaped those rules.
 
 ### 1. `npm error notarget No matching version found for @superloomdev/...`
 
@@ -1040,7 +1046,7 @@ npm install && npm test
 
 ### 4. `node --test test.js` directly without `pretest`
 
-**Cause:** `pretest` did not run; no container is up. Tests fail immediately with connection errors.
+**Cause:** `pretest` did not run. No container is up. Tests fail immediately with connection errors.
 
 **Lesson:** Use `npm test`, not `node --test test.js`. The lifecycle scripts exist for a reason.
 
@@ -1056,7 +1062,7 @@ docker compose down -v --remove-orphans
 
 ### 6. Tests pass locally, fail in CI with `Connection lost: The server closed the connection`
 
-**Cause:** A healthcheck that returns "ready" too early. On Docker Desktop the service finishes init fast enough that the false-positive moment never overlaps with the test run; on a constrained CI runner, init takes longer, the healthcheck passes during a transient-ready window, and the server then drops connections during a real init step (e.g., MySQL's restart in normal mode).
+**Cause:** The healthcheck returns "ready" too early. On Docker Desktop the service finishes initialization before tests start, so the false positive does not affect the run. On a constrained CI runner, initialization takes longer. The healthcheck passes during a brief period of apparent readiness. Then the server drops connections during initialization, for example when MySQL restarts in normal mode.
 
 **Lesson:** See [`testing-local-modules.md` *Healthcheck Philosophy*](testing-local-modules.md#healthcheck-philosophy-mandatory). Probe with the credentials, database, and transport the tests will use. Add `start_period` and enough `retries` that the total budget covers a cold-pull, cold-start initialization.
 
@@ -1076,7 +1082,7 @@ docker compose down -v --remove-orphans
 
 **Cause:** Heredocs (`cat <<'EOF' ... EOF`) and multi-line `-m` arguments to `git commit` cause zsh to enter `dquote>` continuation mode when the closing quote falls on a different line. Special characters (backticks, `$`, `!`, `(...)`) make this worse.
 
-**Lesson:** For commit messages: prefer a single-line `-m`, or stack multiple `-m` flags, or use `-F /tmp/file` after writing the file via a non-shell tool. For file content: never use heredocs through a shell bridge; write to a file with the editor tool and `cat` it from there. Full journal: [*AI Terminal & Shell Bridge* -> S1/S2](#s1-heredocs-hang-the-bridge).
+**Lesson:** For commit messages, prefer a single-line `-m` or stack multiple `-m` flags. To use `-F /tmp/file`, first write the file with a non-shell tool. Never use heredocs for file content through a shell bridge. Write the file with the editor tool, then read it with `cat`. Full journal: [*AI Terminal & Shell Bridge* -> S1/S2](#s1-heredocs-hang-the-bridge).
 
 ### 10. AWS SDK test hangs ~1-2s, then `success: false` with no clear error
 
@@ -1104,7 +1110,7 @@ For service-specific env vars (`S3_ACCESS_KEY`, `DYNAMODB_ENDPOINT`, etc.), use 
 test: ["CMD", "mongosh", "--eval", "try { rs.status().ok } catch(e) { rs.initiate({...}).ok }"]
 ```
 
-returns truthy as soon as `rs.initiate()` returns. But on a single-node replica set the node still spends another **1-2 s in `SECONDARY` → `STARTUP2` → `PRIMARY`** before it accepts writes. `docker compose up --wait` returns "healthy" mid-election; the test process opens its driver and fires writes immediately. On Docker Desktop / macOS the local stack happens to be fast enough that the test loop hits PRIMARY by chance; on the slower hosted GitHub Actions runner the first writes land mid-election and fail with `not master`-style errors that the helper catches and surfaces as `success: false`.
+returns truthy as soon as `rs.initiate()` returns. A single-node replica set still spends another **1-2 s in `SECONDARY` → `STARTUP2` → `PRIMARY`** before it accepts writes. `docker compose up --wait` returns "healthy" mid-election. The test process opens its driver and starts writes immediately. On Docker Desktop on macOS, the local stack is fast enough that the test hits PRIMARY by chance. On the slower hosted GitHub Actions runner, the first writes land mid-election and fail with `not master`-style errors. The helper catches them and returns `success: false`.
 
 **Lesson:** The healthcheck must verify the same readiness the tests require (*write-ready primary*, not just *replica-set initialized*). Use `db.hello().isWritablePrimary` and `quit(1)` so docker keeps retrying until the node is actually primary:
 
@@ -1119,15 +1125,15 @@ test:
 
 This is the same *probe-the-application-protocol* principle as MySQL's two-phase init (entry 6). `rs.status().ok` is the equivalent of `mysqladmin ping -u root` (server alive but not yet ready for the test workload).
 
-The general rule for any service that has an init phase distinct from "process up": the healthcheck must succeed only after the test-relevant phase has completed (PRIMARY for replica sets, `test_user` reachable for MySQL, `test_db` schema applied for Postgres, etc.).
+If a service has an initialization phase after its process starts, its healthcheck must wait for the phase that tests depend on. For example, a replica set must reach PRIMARY, MySQL must accept `test_user`, and Postgres must apply the `test_db` schema.
 
 ### 12. `verify.generateAndStore` returns `COOLDOWN_ACTIVE` with `cooldown_seconds: 0` under concurrent calls
 
-**Symptom:** `js-server-helper-verify` tests fail intermittently in CI (rarely locally) with `COOLDOWN_ACTIVE` errors even though the test explicitly sets `cooldown_seconds: 0`. The concurrency test in `_test/shared-store-suite.js` ("concurrent createPin calls with cooldown:0 all land") is the most reliable reproducer; downstream consumers of `verify` see the same flake on CI.
+**Symptom:** `js-server-helper-verify` tests fail intermittently in CI and rarely locally. They report `COOLDOWN_ACTIVE` even though the test explicitly sets `cooldown_seconds: 0`. The concurrency test in `_test/shared-store-suite.js` ("concurrent createPin calls with cooldown:0 all land") reproduces this most reliably. Downstream consumers of `verify` see the same intermittent failure in CI.
 
-**Cause:** The cooldown gate in `generateAndStore` computed `now - existing.created_at` without short-circuiting when `cooldown_seconds === 0`. Under concurrency, two requests can share a microsecond-close `instance.time` while the store's `created_at` (captured a few milliseconds earlier by the first winning write) is *ahead* of the second caller's `now`. The signed diff is negative, `diff < cooldown_seconds` is trivially true for any positive threshold; and even for `0`, the strictly-less-than check fires when the diff is negative. The caller sees a cooldown error that has no real cooldown semantically.
+**Cause:** The cooldown gate in `generateAndStore` computed `now - existing.created_at` even when `cooldown_seconds === 0`. Concurrent requests can have `instance.time` values within microseconds of each other. The first winning write records `created_at` a few milliseconds earlier, but that value can be *ahead* of the second caller's `now`. The difference is negative. Then `diff < cooldown_seconds` is true for every positive threshold and even for `0`. The caller gets a cooldown error when no cooldown applies.
 
-The bug was dormant until the MongoDB PRIMARY-election fix (entry 11) stabilized CI enough that the race became reproducible; before that, the flake was attributed to the mongodb healthcheck and the true cause went unseen.
+The MongoDB PRIMARY-election fix (entry 11) stabilized CI enough to reproduce the race. Until then, the intermittent failure was attributed to the MongoDB healthcheck and the real cause went unnoticed.
 
 **Lesson:** A "cooldown disabled" configuration must short-circuit **before** any arithmetic on timestamps. The canonical fix is a single explicit check at the top of the gate:
 
@@ -1143,7 +1149,7 @@ if (options.cooldown_seconds === 0) {
 }
 ```
 
-Generalized rule: any time a helper has a "feature disabled when N === 0" semantics, the disabled branch must bypass every downstream computation that uses N or any state N would have produced. Never rely on `0 < diff < N` to be false when `N === 0`, because `diff` can be negative under concurrent non-monotonic time sources.
+If a helper disables a feature when N === 0, its disabled branch must bypass computations that use N or any state produced by N. Do not rely on `0 < diff < N` to be false when `N === 0`. With concurrent non-monotonic time sources, `diff` can be negative.
 
 Applies anywhere a rate-limit, throttle, TTL, or cooldown is configurable with a "zero = off" value: `verify.cooldown_seconds`, `auth.LAST_ACTIVE_UPDATE_INTERVAL_SECONDS`, `logger` retention, and any future equivalent. Audit the gate when introducing any such option.
 
@@ -1151,7 +1157,7 @@ Applies anywhere a rate-limit, throttle, TTL, or cooldown is configurable with a
 
 ### 15. Repo-wide `ERR_MODULE_NOT_FOUND` after a "remove scope prefix" style commit
 
-**Symptom:** All `_test/` suites fail immediately at `import 'js-helper-utils'` with `ERR_MODULE_NOT_FOUND`. No code logic has changed; only `import ... from '@superloomdev/...'` statements were rewritten to `import ... from '...'` in a mass search-and-replace commit. `node_modules/` still contains only scoped packages (`@superloomdev/js-helper-utils`, etc.); the unscoped names do not exist.
+**Symptom:** All `_test/` suites fail immediately at `import 'js-helper-utils'` with `ERR_MODULE_NOT_FOUND`. No code logic changed. A mass search-and-replace commit changed only `import ... from '@superloomdev/...'` to `import ... from '...'`. `node_modules/` still contains only scoped packages such as `@superloomdev/js-helper-utils`. The unscoped names do not exist.
 
 **Cause:** npm installs packages under their full published name (the `"name"` field in `package.json`, which includes the `@superloomdev/` scope). An `import` statement must use that exact name. Removing the scope prefix from `import` statements without simultaneously adding npm aliases (or renaming the packages on the registry) breaks every module that was changed.
 
@@ -1171,16 +1177,16 @@ find src/ -name "*.js" -not -path "*/node_modules/*" | \
 
 **Symptom:** Logger unit tests fail with `TypeError: store.addLog is not a function` even though the memory store is correctly imported. Grep shows zero matches for `addRecord` in the source, yet the error points at `logger.js:147`.
 
-**Cause:** When `logger.js` store contract method names were renamed (`addRecord`→`addLog`, `listByEntity`→`getLogsByEntity`, `listByActor`→`getLogsByActor`, `initializeStore`→`setupNewStore`, `cleanupExpiredRecords`→`cleanupExpiredLogs`), the rename was applied partially: `logger.js` and the adapter packages were updated but the inline `captureStore` and `minimalStore` stubs scattered throughout `_test/test.js` and the `memory-store.js` fixture were not. `node_modules` held a correct symlinked copy, but the directly-`require`d `../logger.js` used the new names, so the inline stubs were invisible mismatches.
+**Cause:** The store contract method renames were `addRecord` to `addLog`, `listByEntity` to `getLogsByEntity`, `listByActor` to `getLogsByActor`, `initializeStore` to `setupNewStore`, and `cleanupExpiredRecords` to `cleanupExpiredLogs`. The changes reached `logger.js` and the adapter packages. They missed the inline `captureStore` and `minimalStore` stubs throughout `_test/test.js` and the `memory-store.js` fixture. `node_modules` held a correct symlinked copy. But the direct `require` of `../logger.js` used new names, and the mismatches in the inline stubs went unnoticed.
 
-**Lesson:** When renaming store-contract methods in the core module, search for **every store stub** in `_test/test.js`, not just the shared fixtures, because inline anonymous objects appear throughout the test file and are missed by a module-level rename. Grep pattern: `import ... from '../logger.js'` -> `addRecord|listByEntity|listByActor|initializeStore|cleanupExpiredRecords`. The same applies to any module that has inline store stubs in its test file (auth, verify).
+**Lesson:** If you rename core store contract methods, find **every store stub** in `_test/test.js`, not just shared fixtures. Anonymous inline objects occur throughout the test file. A module-level rename misses them. Grep pattern: `import ... from '../logger.js'` -> `addRecord|listByEntity|listByActor|initializeStore|cleanupExpiredRecords`. The same rule applies to any module with inline store stubs in its test file (auth, verify).
 
 ### 17. Store contract method renames not propagated to adapter `_test/test.js` files: all adapter CI jobs fail
 
 **Symptom:** All `test-verify-store-*` CI jobs fail with `TypeError: store.initialize is not a function`. All `test-auth-store-{sqlite,postgres,mysql}` fail with `TypeError: auth.createSchema is not a function`. Tests pass locally only if stale `node_modules` from a prior install are present.
 
 **Cause:** Two separate renames were applied to the core module source and adapter `store.js` files but not propagated to the `_test/test.js` files:
-1. `verify.js` + all `verify-store-*/store.js`: `store.initialize()` → `store.setupNewStore()` (v2.1.x → v2.2.0). The `_test/test.js` stubs in all 5 verify-store adapters were not updated. Because `verify` v2.2.0 was never published (CI was failing at the time), `^2.1.0` in `_test/package.json` resolved to v2.1.x on the registry (which uses the old name). This masked the problem locally but was exposed as soon as CI installed fresh.
+1. `verify.js` + all `verify-store-*/store.js`: `store.initialize()` → `store.setupNewStore()` (v2.1.x → v2.2.0). The `_test/test.js` stubs in all 5 verify-store adapters kept the old name. CI was failing, so `verify` v2.2.0 never published. The `^2.1.0` range in `_test/package.json` resolved to registry v2.1.x, which uses the old name. This hid the problem locally. A fresh CI install exposed it.
 2. `auth.js`: `auth.createSchema()` → `auth.setupNewStore()`. The 3 SQL auth-store adapter `_test/test.js` files still called `auth.createSchema()`.
 
 **Lesson:** When renaming any store-contract or module-public method, **grep all `_test/test.js` files across every adapter** before committing, not just the module source and its own tests. Pattern: `grep -rn "old_method_name" src/`. Adapter test files are not auto-updated by renaming the source. Also: a new major-bump on a core module will not reach adapters until it is both published and the adapter `_test/package.json` pin is bumped.
@@ -1225,7 +1231,7 @@ if: contains(fromJSON(needs.detect.outputs.publish_modules), 'src/helper-modules
 
 **Symptom:** A `test-*` CI job fails with `Error: Cannot find module 'cookie'` (or any transitive dep of the module under test). The require stack points at files inside the module's **source directory** (e.g. `src/helper-modules-server/js-server-helper-http-gateway/parts/cookies.js`), not at `_test/node_modules/...`. Tests pass on the developer's machine because `node_modules/` from a previous module-level `npm install` is still present, but break in a clean CI environment.
 
-**Cause:** The test loader (or test file) was written as `import ... from '../adapter.js'` or `import ... from '../../sibling-module/main.js'` instead of using the alias declared in `_test/package.json`. The CI workflow runs `npm install` inside `_test/`, which only populates `_test/node_modules/`. Node's import resolution resolves the relative path to the source directory, where the module's transitive deps were never installed (CI never runs `npm install` at that location).
+**Cause:** The test loader or test file used `import ... from '../adapter.js'` or `import ... from '../../sibling-module/main.js'`, not the alias in `_test/package.json`. The CI workflow runs `npm install` inside `_test/`, which only populates `_test/node_modules/`. Node resolves the relative import to the source directory. CI never installs dependencies there, so the module's transitive dependencies are absent.
 
 **Why aliases exist:** Every `_test/package.json` declares aliases like:
 
@@ -1303,9 +1309,9 @@ const testInstance2 = createModule({log_level: 'error'});
 
 **Cause:** Two compounding sources produce the same class of failure:
 
-1. **Stale `file:` path in lock file.** During bootstrap testing, `_test/package.json` is temporarily changed to `"helper-foo": "file:../../js-server-helper-foo"` so tests can run against local source before the parent module is published. After restoring `package.json` to a registry semver range, the `package-lock.json` still has `"resolved": "../../js-server-helper-foo"`. A subsequent `npm install` reads the lock, sees the path is satisfied, and skips the registry fetch, silently installing the local source (or nothing, if the path no longer exists).
+1. **Stale `file:` path in lock file.** During bootstrap testing, `_test/package.json` temporarily uses `"helper-foo": "file:../../js-server-helper-foo"`. Tests can then run against local source before the parent module publishes. After `package.json` returns to a registry semver range, `package-lock.json` still has `"resolved": "../../js-server-helper-foo"`. The next `npm install` reads the lock, treats the path as satisfied, and skips the registry fetch. It silently installs local source, or nothing if the path no longer exists.
 
-2. **Version reset to 1.0.0 hits a cached tarball.** When a module is deleted from the registry and re-published at `1.0.0`, a stale `node_modules/` or lock file from the previous `1.0.0` epoch resolves to the old tarball. The npm cache keeps the old hash; the registry now serves a different tarball for the same version string, producing a `409 Conflict / checksum mismatch`.
+2. **Version reset to 1.0.0 hits a cached tarball.** A module is deleted from the registry and published again at `1.0.0`. A stale `node_modules/` or lock file from the previous `1.0.0` resolves to the old tarball. The npm cache keeps the old hash. The registry serves a different tarball at the same version string, which causes a `409 Conflict / checksum mismatch`.
 
 **Lesson:** During **module refactoring** (where `file:` swaps and version resets to `1.0.0` are routine), always run `rm -rf node_modules package-lock.json` before `npm install`:
 
@@ -1320,9 +1326,9 @@ This clean-install form is mandatory during module refactoring. It is **not** re
 
 ### 22. ESLint `no-unused-vars` on intentionally reserved module-scope variables
 
-**Symptom:** `npm run lint` fails with `error 'CONFIG' is assigned a value but never used  no-unused-vars` (or similar for `Lib`, `React`, `ThemeContext`, etc.) even though the variable is deliberately kept as a reserved injection slot for future use.
+**Symptom:** `npm run lint` fails with `error 'CONFIG' is assigned a value but never used  no-unused-vars`. It can report similar errors for `Lib`, `React`, or `ThemeContext`. These variables are deliberately reserved as injection slots for future use.
 
-**Cause:** Every module in this codebase declares its full set of dependency injection slots at the top of the file as a standard structural contract - even slots that are not yet wired. This keeps the injection surface explicit, consistent, and visually scannable across every module. ESLint does not know the variable is intentionally reserved; it sees an unread assignment and flags it.
+**Cause:** Every module declares all dependency injection slots at the top of the file, even slots that are not wired yet. This common structure keeps the injection surface explicit, consistent and easy to find across modules. ESLint does not know the variable is intentionally reserved. It flags the unread assignment.
 
 **Why not remove it or rename to `_CONFIG`?** Removing breaks the structural contract and creates an inconsistency when the slot gets wired later. Renaming to `_CONFIG` changes the actual variable name and deviates from the naming convention used across all modules (`Lib`, `CONFIG`, `React`, etc.).
 
@@ -1351,9 +1357,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** A module has a `_data/` directory containing both `generate.js` (a dev script) and `basic.country-data.js` (a generated data file). The generated file is a JS module (`export default {...}`), not pure JSON. The `_data/` directory is not a recognized archetype in `file-archetypes.md` or `module-structure.md`.
 
-**Cause:** The module was created without consulting the existing `data/` convention. The `_data/` directory was invented ad-hoc to hold both the generator script and its output, mixing two concerns (dev tooling and runtime data) in one directory.
+**Cause:** The author did not consult the existing `data/` convention. The new `_data/` directory held both the generator script and its output. This mixed development tooling and runtime data in one directory.
 
-**Lesson:** Generated reference data lives in `data/` as pure JSON (see `module-structure.md` - Static Data Files). Dev scripts that produce generated data live in `scripts/` (see `module-structure.md` - Dev Scripts). The `_data/` directory is not a recognized archetype and must not be used. When a module needs generated data, the generator script outputs JSON to `data/`, the JSON file is committed and imported at runtime, and the script is excluded from the published tarball.
+**Lesson:** Generated reference data lives in `data/` as pure JSON (see `module-structure.md` - Static Data Files). Generator scripts live in `scripts/` (see `module-structure.md` - Dev Scripts). Do not use `_data/`. It is not a recognized archetype. Generate JSON into `data/`. Commit the JSON and import it at runtime. Exclude the script from the published tarball.
 
 ### 25. Repo-bound workflows miss code quality issues in other repos
 
@@ -1361,7 +1367,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The workflow files lived in `codebase-js-helper-modules/.devin/workflows/`, so they could only be invoked when working inside that repo. The components library has the same module structure (entry file, companion files, `parts/` factories with `shared_libs`) but the workflow was never run against it.
 
-**Lesson:** Workflows that apply to any repo with the Superloom module structure belong in the constitution repo (`codebase-superloom/.devin/workflows/`), not in a single dependent repo. Repo-specific workflows stay in their repo; repo-agnostic workflows move to the constitution. When a workflow is moved, its language must be generalized (Cwd references, module path examples) so it works from any repo root.
+**Lesson:** Workflows for any repo with the Superloom module structure belong in the constitution repo (`codebase-superloom/.devin/workflows/`), not in one dependent repo. Keep repo-specific workflows in their repo. Move general workflows to the constitution. When moving a workflow, generalize its working-directory references and module path examples. It must work from any repo root.
 
 **Update (2026-12):** the family lives in the repository of the helper modules again, with its skills ([Agent Folders](org-structure.md#agent-folders)). A skill in `.devin/skills/` of a workspace folder can be invoked from each folder of the workspace. The lesson stands in a stronger form. A rule that applies to more than one repository is checked by a gate in each repository. A workflow that a person must remember to run is not such a check. The component library checks these rules itself: its gate for the use of the `Lib.Utils` primitives, and the shared lint configuration. A second repository of helper modules gets its own family from `/compile-workflows-from-docs`, never from a copy made by hand.
 
@@ -1372,29 +1378,29 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 **Cause:** Three gaps, found over three passes:
 1. The docs said "4 spaces" but reference modules use 0 spaces. The create/fix workflow's JSDoc awk check only verified the code after the JSDoc closer matched the closer's indentation, not the content inside the block. The audit workflow had no JSDoc content indentation check at all.
 2. A first fix attempt used `git grep -nE "^    @param|^    @return|^    @description"` which caught `@param`/`@return` lines but missed description prose lines (lines not starting with `@`). Replaced with an awk that tracks `/*...*/` block context.
-3. The awk hardcoded `^    ` (exactly 4 spaces) as the detection pattern. This worked for top-level blocks (content at col 4, should be col 0) but failed for nested blocks: a JSDoc block at col 2 with content at col 0 was over-stripped, and a JSDoc block at col 4 with content at col 8 was missed entirely. The fix: detect the `/*` column per block and flag any content or closer not at that column. The indentation is relative to the `/*` column, not absolute.
+3. The awk check hardcoded `^    ` (exactly 4 spaces) as the detection pattern. It worked for top-level blocks with content at col 4 instead of col 0. It removed too much from a nested JSDoc at col 2 with content at col 0. It missed a nested JSDoc at col 4 with content at col 8. Detect the `/*` column for each block. Flag any content or closer that is not at that column. Indentation is relative to `/*`, not absolute.
 
-**Lesson:** JSDoc content (description, `@param`, `@return`, notes, closer) is at the same column as the `/*` delimiter. The indentation is relative, not absolute. The docs must match the reference modules, not the other way around. The audit and create/fix workflows must use an awk-based sweep that detects the `/*` column per block and flags any content or closer not at that column. A hardcoded column assumption (whether grep `^    @param` or awk `^    [^ ]`) misses nested blocks and over-strips or under-strips content. Continuation lines (indented more than `/*` col + 4 for readability alignment) are excluded from the check.
+**Lesson:** JSDoc content (description, `@param`, `@return`, notes, closer) is at the same column as the `/*` delimiter. The indentation is relative, not absolute. The docs must match the reference modules, not the other way around. In the audit and create/fix workflows, use an awk sweep to detect the `/*` column in each block. Flag content or closers outside that column. Hardcoded columns (grep `^    @param` or awk `^    [^ ]`) miss nested blocks and can remove too much or too little. Exclude continuation lines indented more than `/*` col + 4 for readability.
 
 ---
 
 ### 27. Engine TTL sentinels (-1, -2) leak through wrapper purity when the driver returns them as-is
 
-**Symptom:** A `getTtl` call on a key with no expiry returns `-1`, and on an absent key returns `-2`. These are Redis/Valkey engine sentinels, not application values. A caller that receives `-1` cannot tell whether it means "no expiry" or "the TTL is literally minus one second" (impossible, but the type is Number). A caller that receives `-2` may interpret it as a real TTL.
+**Symptom:** A `getTtl` call on a key with no expiry returns `-1`, and on an absent key returns `-2`. These are Redis/Valkey engine sentinels, not application values. The caller cannot tell whether `-1` means "no expiry" or a TTL of minus one second. That TTL is impossible, but the type is Number. A caller can also interpret `-2` as a real TTL.
 
 **Cause:** The `ioredis` client returns the raw `TTL` command response, which is `-1` for "key exists, no expiry" and `-2` for "key does not exist". The wrapper passes these through without translation, violating wrapper purity (the envelope must not leak engine-specific sentinels).
 
-**Fix/Lesson:** The driver maps both sentinels to `null` before returning. `null` means "no TTL known" for both cases. A caller that needs to distinguish "no expiry" from "absent" calls `getKeyExists`. The same principle applies to any engine that uses sentinel values for exceptional states: the wrapper translates them to `null` or a boolean, never passes them through. The test suite includes a regression test that asserts `ttl_seconds` is never `-1` or `-2`.
+**Fix/Lesson:** The driver maps both sentinels to `null` before returning. `null` means "no TTL known" in both cases. A caller that needs to distinguish "no expiry" from "absent" calls `getKeyExists`. If an engine uses sentinels for exceptional states, the wrapper maps them to `null` or a boolean. It never passes them through. A regression test asserts that `ttl_seconds` is never `-1` or `-2`.
 
 ---
 
 ### 28. Hand-mirrored workflow regexes drift from CI while the count-parity check stays green
 
-**Symptom:** A local verifier script copies a workflow's `git grep` regex into a shell function and asserts only that the count of copied gates matches the workflow's count. After an edit to the workflow regex, both the copied gate and the count-parity check pass locally, while CI fails on the real gate.
+**Symptom:** A local verifier copies a workflow's `git grep` regex into a shell function. It checks only that the number of copied gates matches the workflow count. After the workflow regex changes, the copied gate and the count check pass locally, while CI fails on the real gate.
 
 **Cause:** The local verifier is not derived from the workflow file. It hand-mirrors the regex, so an edit to the workflow is not reflected in the copy. The count-parity check only compares the number of gates, not their bodies, so changing a regex leaves the count unchanged and the check green. The defect is invisible until CI runs.
 
-**Fix/Lesson:** The local verifier reads the workflow file and extracts the current gate body, so a workflow edit is reflected without a second hand-mirror edit. A count-parity check is removed; it does not catch body drift. The verifier is proven by a deliberate mutation: edit the workflow regex, plant a matching scratch file, and confirm the verifier fails for the right reason, then restore both.
+**Fix/Lesson:** The local verifier reads the workflow file and extracts the current gate body. A workflow edit no longer needs a separate manual update. Remove the count check because it cannot find changes in the gate body. Prove the verifier with a deliberate mutation. Edit the workflow regex. Plant a matching scratch file and confirm the verifier fails for the right reason. Then restore both.
 
 **Prevention:** A workflow policy gate must have a local entry point that executes the workflow's source-of-truth command. See [testing-local-modules.md](testing-local-modules.md) - Local CI parity.
 
@@ -1406,7 +1412,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** `git grep` searches tracked and indexed content only. A brand-new untracked file is invisible to it, so a forbidden pattern in an untracked file produces an empty result that reads as compliance.
 
-**Fix/Lesson:** The verifier fails when nonignored untracked files exist, or the operator runs `git add -N path/to/new-file` before trusting a clean `git grep` result. The verifier is proven by planting an untracked scratch file with a forbidden pattern and confirming the verifier fails naming the file, then removing the probe.
+**Fix/Lesson:** The verifier fails if nonignored untracked files exist. Alternatively, run `git add -N path/to/new-file` before trusting a clean `git grep` result. Prove the verifier with an untracked scratch file that contains a forbidden pattern. Confirm that the verifier fails and names the file. Then remove the probe.
 
 **Prevention:** A `git grep` result is not valid while matching untracked files are invisible. See [testing-local-modules.md](testing-local-modules.md) - Local CI parity.
 
@@ -1418,7 +1424,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** Under React Native Web, an unbounded `FlatList` expands to fit its content and never clips, so every row mounts regardless of viewport. The local viewport happened to be smaller and the partial count looked like windowing. The threshold was loosened until CI passed, converting a real signal into a green check.
 
-**Fix/Lesson:** `FlatList` and `VirtualizedList` under RNW must have a bounded height to make windowing possible. A test that claims virtualization asserts an exact or fixed upper bound on the mounted-row count below the full roster and reaches a late row by scrolling the real scroll node. A local-versus-CI row-count difference is evidence of a layout or viewport precondition, not permission to relax the threshold.
+**Fix/Lesson:** `FlatList` and `VirtualizedList` under RNW need a bounded height for windowing. A virtualization test asserts an exact mounted row count or a fixed upper bound below the full roster. It scrolls the real scroll node to reach a late row. If local and CI counts differ, check the layout or viewport precondition. Do not relax the threshold.
 
 **Prevention:** See [rn-testing.md](../languages/js/client/rn-testing.md) - List windowing under React Native Web.
 
@@ -1440,7 +1446,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** A sweep reports "clean" when it has hits, because the `&&`/`||` chain masks the exit code of the actual grep.
 
-**Cause:** Shell chaining reuses the last command's exit code, not the grep's. A grep that finds hits exits 1, but `grep ... && echo clean` prints `clean` only when grep exits 0; `grep ... || echo clean` prints `clean` when grep exits 1 (found hits). Both forms invert the verdict under different conditions.
+**Cause:** Shell chaining uses the last command's exit code, not the grep's. A grep that finds hits exits 1 in this check. `grep ... && echo clean` prints `clean` only when grep exits 0. `grep ... || echo clean` prints `clean` when grep exits 1 (found hits). The two forms invert the verdict under different conditions.
 
 **Fix/Lesson:** Rule 2.6. Run the grep alone, capture its exit code, and report the hit count. A sweep is clean when it prints zero hits, not when a chained echo says so.
 
@@ -1450,7 +1456,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 ### 33. CI skipped 150 of 154 jobs and was read as "all green"
 
-**Symptom:** A CI run is reported as "all green" when 150 of 154 jobs were skipped. The four that ran passed; the 150 that did not run were invisible in the summary.
+**Symptom:** A report calls a CI run "all green" even though 150 of 154 jobs were skipped. The four that ran passed. The summary did not show the 150 skipped jobs.
 
 **Cause:** The CI matrix has skip conditions that drop jobs under certain paths. A summary that counts only completed jobs reads a partial run as complete. Rule 2.13.
 
@@ -1466,7 +1472,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The test's `expected` value was copied from the implementation's output, not from the specification. Both sides of the `deepEqual` come from the same code path, so disabling the production line changes both sides equally and the test stays green. Rule 2.38.
 
-**Fix/Lesson:** The `expected` side of every `deepEqual` is a literal copied from the specification, a fixture file, or a rule re-implemented in the test from the plan's words. It is never the output of the library function the test exists to check, and never a second call to the same function with the same input.
+**Fix/Lesson:** In each `deepEqual`, use a literal from the specification or a fixture for `expected`. Alternatively, implement the plan's rule independently in the test. Never use the output of the library function under test. Do not call the same function again with the same input to derive `expected`.
 
 **Prevention:** When writing a test, ask: "if I delete the production line, does this test fail?" If not, the expected value is not independent.
 
@@ -1480,13 +1486,13 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Fix/Lesson:** Use `-P` for word boundaries, and probe the pattern against a known word before trusting an empty result.
 
-**Prevention:** Add a positive control to every word-boundary sweep: a known word the pattern must match, run first, that proves the pattern works.
+**Prevention:** Add a positive control to every word-boundary sweep. First run the pattern against a known word it must match. The match proves the pattern works.
 
 ---
 
 ### 36. A scoped sweep must be proven to stay in scope
 
-**Symptom:** A script that accepts a module path and never passes it to `git grep` returns repository-wide hits; readers skim them and real hits hide among them.
+**Symptom:** A script accepts a module path but does not pass it to `git grep`. The script returns hits from the entire repository. Readers skim the list and miss real hits among the noise.
 
 **Cause:** The scoping argument was accepted but not threaded into the grep. The sweep reports every match in the repo as if it were scoped to the module.
 
@@ -1512,23 +1518,23 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** An agent declares a checkpoint "proceed" from recollection, and a wave that was never released is treated as released. The next wave starts on a false premise.
 
-**Cause:** The agent computed checkpoint eligibility from memory rather than from the plan text and the recorded evidence. The memory was wrong; the evidence was never written.
+**Cause:** The agent computed checkpoint eligibility from memory rather than from the plan text and the recorded evidence. Its memory was wrong. It had never recorded the evidence.
 
 **Fix/Lesson:** Compute checkpoint eligibility from the plan text and the recorded evidence, never from recollection. Run `checkpoint-check.sh <plan> <n>` and read its output.
 
-**Prevention:** A checkpoint is a gate, not a judgment. The script is the authority; memory is not.
+**Prevention:** A checkpoint is a gate, not a judgment. Use the script as the authority. Do not rely on memory.
 
 ---
 
 ### 39. Documentation written by one hand from the specification while the code was written by another from the keyboard diverged on a field name
 
-**Symptom:** The docs say `color.interactive`; the code reads `color.primary`. Both are green in their own suites; the divergence is invisible until a consumer reads both.
+**Symptom:** The docs say `color.interactive`. The code reads `color.primary`. Both pass their own suites. Only a consumer that reads both sees the difference.
 
-**Cause:** The agent that changed the public surface did not write its documentation in the same pass. The doc agent worked from the spec; the code agent worked from the keyboard. Rule 23.
+**Cause:** The agent that changed the public surface did not write its documentation in the same pass. The doc agent worked from the spec. The code agent worked from the keyboard. See Rule 23.
 
 **Fix/Lesson:** The agent that changes a public surface writes its documentation in the same pass. A second agent's summary is not evidence and is not read.
 
-**Prevention:** One agent, one pass, surface and docs together. A doc change without a code change in the same commit is a smell; a code change without a doc change in the same commit is a defect.
+**Prevention:** One agent changes the surface and its docs in one pass. A doc change without a code change in the same commit warrants review. A code change without a doc change in the same commit is a defect.
 
 ---
 
@@ -1538,17 +1544,17 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The approximation was written when React Native could not render `boxShadow`. When React Native gained the capability, the approximation was not retired because no one re-checked the floor.
 
-**Fix/Lesson:** When a platform gains a capability, retire the approximation and its loss report in the same release; an approximation kept past its reason is a silent defect.
+**Fix/Lesson:** When a platform gains a capability, retire the approximation and its loss report in the same release. An approximation that remains after it is no longer needed is a silent defect.
 
 **Prevention:** Every exception in the plan's exception register is revisited at every floor change. An approximation with no revisit date is a defect.
 
 ### 41. A warm npm cache served a tarball the registry had already deleted, so local `npm ci` passed while CI returned `403`
 
-**Symptom:** Every CI `test` job fails at `npm ci` with `npm error 403 Forbidden - GET https://npm.pkg.github.com/download/@scope/package/1.0.0/<shasum>` and `Permission permission_denied: read_package`, while the same lockfile installs cleanly on the developer machine. The token has read access; the `403` looks like a permissions problem and is not one.
+**Symptom:** Every CI `test` job fails at `npm ci` with `npm error 403 Forbidden - GET https://npm.pkg.github.com/download/@scope/package/1.0.0/<shasum>` and `Permission permission_denied: read_package`. The same lockfile installs cleanly on the developer machine. The `403` looks like a permissions problem, but the token has read access.
 
 **Cause:** A same-version republish (delete, then publish `1.0.0` again) changes the tarball shasum. Every consumer lockfile still pins `resolved: .../1.0.0/<old shasum>`. GitHub Packages answers `403`, not `404`, for a deleted tarball. Locally, npm's content-addressable cache serves the old tarball by integrity hash without contacting the registry, so `npm ci` cannot see that the pin is dead. A verify script that runs `npm ci` against the warm cache is not CI-faithful for this failure.
 
-**Fix/Lesson:** After any same-version republish, refresh every lockfile in every consumer, enumerated by path (root, `src/_test`, `hosts/web`, `hosts/expo`), not "the ones that changed". Two permanent gates: a lockfile freshness check that compares each pinned `@scope` shasum with `npm view <name>@<version> dist.tarball` and fails on any mismatch, run in CI before the first `npm ci` and mirrored in the local verify script; and `npm ci --cache "$(mktemp -d)"` in the verify script so the local cache can never mask a deleted tarball. Evidence for "CI green" is a `gh run watch` conclusion on the pushed commit, never a local pass.
+**Fix/Lesson:** After any same-version republish, refresh every lockfile in every consumer. List the paths (root, `src/_test`, `hosts/web`, `hosts/expo`), not just "the ones that changed". Two gates are permanent. The freshness check compares each pinned `@scope` shasum with `npm view <name>@<version> dist.tarball` and fails on any mismatch. Run it in CI before the first `npm ci`. Mirror it in the local verify script. In that script, use `npm ci --cache "$(mktemp -d)"` so the local cache cannot hide a deleted tarball. Evidence for "CI green" is a `gh run watch` conclusion on the pushed commit, never a local pass.
 
 ### 42. `npm unpublish` returns `E405` on GitHub Packages
 
@@ -1560,7 +1566,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 ### 43. A React Native Web `<input>` keeps its intrinsic minimum width and overflows its wrapper
 
-**Symptom:** A password, number, or search field renders wider than its wrapper by a few pixels at narrow widths (an inner `<input>` of 186px inside a 180px wrapper), so the wrapper's border or adjacent control is pushed out or clipped.
+**Symptom:** At narrow widths a password, number, or search field renders a few pixels wider than its wrapper. For example, an inner `<input>` is 186px inside a 180px wrapper. The wrapper's border or an adjacent control is pushed out or clipped.
 
 **Cause:** React Native Web renders `TextInput` as `<input>`, and a browser `<input>` has an intrinsic width with `min-width: auto`. Flex `flex: 1` lets it grow but not shrink below that intrinsic width.
 
@@ -1568,15 +1574,15 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 ### 44. An SVG icon adapter that rewrites root fill and stroke turns stroke glyphs into filled shapes
 
-**Symptom:** Checkmarks, sync arrows, and every `*-outline` glyph render as filled wedges or blobs; filled glyphs look correct, so the defect is not uniform and is easy to attribute to the icon set.
+**Symptom:** Checkmarks, sync arrows, and every `*-outline` glyph render as filled wedges or blobs. Filled glyphs look correct. The defect is not uniform, so it is easy to blame the icon set.
 
-**Cause:** Stroke glyphs depend on their own classes or attributes (`fill: none`, a stroke width) that the adapter did not load, while the adapter set `fill` and `stroke` on the root element for every glyph. Open polylines received a fill.
+**Cause:** Stroke glyphs depend on their own classes or attributes (`fill: none`, a stroke width). The adapter did not load them. It set `fill` and `stroke` on the root element of every glyph. Open polylines received a fill.
 
-**Fix/Lesson:** An adapter sets color through the one attribute the icon set documents (`fill` for filled sets, `stroke` for stroke sets, or the set's own color prop) and never both. Every host maps semantic names through one committed manifest, and an unmapped name is a `console.error`, not a silent placeholder, so the zero-console-error gate sees it. A `?` placeholder that passes every gate and lands in a regenerated visual baseline is the failure this entry exists to prevent.
+**Fix/Lesson:** An adapter sets color through the one attribute the icon set documents. Use `fill` for filled sets, `stroke` for stroke sets, or the set's own color prop. Never set both attributes. Every host maps semantic names through one committed manifest. An unmapped name gives a `console.error`, not a silent placeholder, so the zero-console-error gate detects it. This prevents a `?` placeholder from passing every gate and appearing in a regenerated visual baseline.
 
 ### 45. A unit test read a sibling host's `node_modules`, passed locally where every host was installed, and failed in the CI job that installs only its own directory
 
-**Symptom:** `src/_test` passes locally and in the local verify script; the CI `test` job fails with `ENOENT ... hosts/web/node_modules/@scope/package/data/manifest.json` from a unit test.
+**Symptom:** `src/_test` passes locally and in the local verify script. In the CI `test` job a unit test fails with `ENOENT ... hosts/web/node_modules/@scope/package/data/manifest.json`.
 
 **Cause:** The test resolved a data file through `hosts/web/node_modules`. On the developer machine every host had been installed by an earlier gate, so the path existed. The CI `test` job installs `src/_test` only.
 
@@ -1602,33 +1608,33 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The selftest plants a fixture in a format the real artifact never uses. The validator's pattern matches the fixture but not the real artifact, so the check is inert on real input.
 
-**Evidence:** The plan close checker's blank-evidence rule matched zero of 14 genuinely blank lines because real plans write `- Label:` (a markdown list item) and the pattern required a line starting with a letter. The selftest used `SelftestBlankLabel:` (no dash), a format no real plan uses.
+**Evidence:** The plan close checker's blank-evidence rule matched zero of 14 genuinely blank lines. Real plans write `- Label:` (a markdown list item), but the pattern required a line starting with a letter. The selftest used `SelftestBlankLabel:` without a dash, a format no real plan uses.
 
-**Fix/Lesson:** Every checker rule ships a fixture derived from a real artifact; a rule that cannot be shown firing on real input is treated as absent. Detection question: does the selftest's fixture format match the real artifact's format? If not, the rule is inert.
+**Fix/Lesson:** Every checker rule ships a fixture derived from a real artifact. Treat a rule as absent if it cannot be shown to fire on real input. Does the selftest fixture use the actual artifact format? If not, the rule is inert.
 
 ---
 
 ### 48. Full-roster verification after every component edit stalled the loop
 
-**Symptom:** Each component fix cost a full browser suite over the whole library, minutes per iteration, and the fix loop stopped converging: sessions ran out of context before a batch closed.
+**Symptom:** Each component fix ran the full browser suite for the library, at a cost of minutes per iteration. The fix loop stopped converging. Sessions ran out of context before a batch closed.
 
-**Cause:** One verification speed. The suite that proves a release was the same suite that ran after a one-line edit, so the cost of checking one component was the cost of checking all of them, multiplied by every template.
+**Cause:** Verification had one speed. A one-line edit ran the same suite that proves a release. Checking one component cost the same as checking every component under every template.
 
-**Evidence:** A component library's fidelity pass ran its complete Playwright suite for every row under every profile after each defect fix; a batch of eight components took the better part of a day of wall-clock verification and the plan tracking it grew past 150 KB.
+**Evidence:** A component library's fidelity pass ran its complete Playwright suite for every row under every profile after each defect fix. A batch of eight components took most of a day of wall-clock verification. The plan that tracked it grew past 150 KB.
 
-**Fix/Lesson:** Three speeds, and no speed does another's work: a per-component `check` (lint, purity gate, the component's own tests) after every edit; a `batch` (browser gates for the batch's families, measurement, screenshots, docs regeneration) every 8-12 components; a full `verify` (clean installs, entire suite, fire runner, baselines, native gate) at milestones only. Detection question: what does the smallest verification command run, and is it proportional to the change?
+**Fix/Lesson:** Use three verification speeds, each with its own work. Run per-component `check` after each edit (lint, purity gate and the component's tests). Run `batch` every 8-12 components (browser gates for the batch's families, measurement, screenshots and docs regeneration). Run full `verify` only at milestones (clean installs, entire suite, fire runner, baselines and native gate). What does the smallest verification command run? Is it proportional to the change?
 
 ---
 
 ### 49. Reference geometry transcribed from upstream stylesheets by judgment
 
-**Symptom:** A spec sheet agreed with its oracle, both agreed with the upstream design system's documentation, and the rendered component still measured differently from the upstream component in a browser.
+**Symptom:** A spec sheet agreed with its oracle. Both agreed with the upstream design system's docs. In a browser, the rendered component still measured differently from the upstream component.
 
-**Cause:** The oracle values were read out of the upstream's SCSS by a person (or a model) resolving mixins, defaults and density overrides in their head. Each resolution was a judgment; a wrong one produced a confident number with a `parsed` label. Nothing compared the number to a real render.
+**Cause:** A person or model took oracle values from upstream SCSS and resolved mixins, defaults and density overrides by judgment. A wrong judgment produced a confident number labeled `parsed`. Nothing compared the number to a real render.
 
-**Evidence:** A button height oracle read the root size default from one SCSS file while a component-level `layout.use` override in another file set a different default; both files were "parsed", and the resolved value was the reader's guess at which won.
+**Evidence:** A button height oracle read the root size default from one SCSS file. A component-level `layout.use` override in another file set a different default. Both files were "parsed", but the resolved value was the reader's guess at which default won.
 
-**Fix/Lesson:** Measure the rendered upstream component. For a web reference, render the pinned upstream package in the same browser and read computed geometry; for a React Native reference, parse the component's style objects, not its documentation. Transcription from a stylesheet is recorded as `transcribed` with a reason when it cannot be avoided, and it never earns the `parsed` label. Detection question: for each reference value, name the command that measured it from a render.
+**Fix/Lesson:** Measure the rendered upstream component. For a web reference, render the pinned upstream package in the same browser and read computed geometry. For a React Native reference, parse the component's style objects, not its documentation. If stylesheet transcription is unavoidable, mark it `transcribed` and give the reason. Never label it `parsed`. For each reference value, name the command that measured it from a render.
 
 ---
 
@@ -1638,9 +1644,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The icon manifest had a column per host adapter, not per theme, and every host resolved every semantic name to the same icon set. Switching the theme switched colors, radii and type, and left the glyphs alone. Because a glyph did render, nothing was missing to report.
 
-**Evidence:** The icon manifest carried a Carbon column and a legacy column but none for the second theme; both host adapters imported the Carbon icon package. A notification under the second theme drew the second theme's colors around IBM's 32-grid warning triangle.
+**Evidence:** The icon manifest had Carbon and legacy columns but none for the second theme. Both host adapters imported the Carbon icon package. A notification under the second theme drew the second theme's colors around IBM's 32-grid warning triangle.
 
-**Fix/Lesson:** Icons are theme tokens: each template carries its own glyphs, the component library declares the icon names it requires, and a theme missing one fails to build naming every missing icon. Never draw a glyph from another set as a fallback; a fallback that renders something is invisible to every automated gate. Detection question: switch the template and diff the glyphs - if none changed, the icons were not coming from the theme.
+**Fix/Lesson:** Icons are theme tokens. Each template carries its own glyphs. The component library declares every icon name it needs. If a theme lacks an icon, its build fails and names every missing icon. Never draw another set's glyph as a fallback. A fallback that renders a glyph is invisible to every automated gate. Switch templates and compare the glyphs. If none change, the icons did not come from the theme.
 
 ---
 
@@ -1650,176 +1656,180 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The baseline screenshot was recorded from the first render, before any check had said the render was right. From then on the regression test asserted "unchanged", and unchanged included the defect. A later fix failed the test, and the failure was read as a regression.
 
-**Evidence:** A field composite recorded its baseline with a nested border (wrapper and inner input both framed); the frame-ownership fix six batches later broke the baseline and was initially reverted as a visual regression.
+**Evidence:** A field composite recorded its baseline with nested borders: both the wrapper and the inner input had frames. Six batches later, the frame ownership fix broke the baseline. The fix was initially reverted as a visual regression.
 
-**Fix/Lesson:** A baseline is the last gate, never the first. Record it only after the structural, measurement, perceptual-diff and accessibility layers pass and the batch's contact sheet has been reviewed; a baseline update is a reviewed event with the diff attached, never an automatic re-snapshot. Detection question: for each baseline, name the passing checks that preceded its recording.
+**Fix/Lesson:** A baseline is the last gate, never the first. First pass the structural, measurement, perceptual diff and accessibility gates. Review the batch's contact sheet before recording the baseline. Review each baseline update with its diff attached. Never take new snapshots automatically. For each baseline, name the checks that passed before recording it.
 
 ---
 
 ### 52. An enforcement job read packages it never installed, and the local replay ran it against an install left by an earlier gate
 
-**Symptom:** The local verify script replays every CI grep gate and reports them all green; on CI the gates job fails one of them with `ENOENT ... _test/node_modules/<package>/metadata.json`.
+**Symptom:** The local verify script replays every CI grep gate and reports success. In CI, one gate fails with `ENOENT ... _test/node_modules/<package>/metadata.json`.
 
 **Cause:** A data-validation gate lived in the job that holds the `git grep` gates, which checks out and runs scripts but installs nothing. The script it called resolves the pinned upstream packages from `_test/node_modules`. Locally the replay ran the gate in the working tree, where `_test/node_modules` existed from an earlier test run, so the missing install step was invisible. Entry 45 is the same class for a unit-test job.
 
-**Fix/Lesson:** A CI job installs everything its steps read; a step that reads installed packages sits after an install step in the same job. The local replay reproduces the job's filesystem, not the developer's: before replaying a job's steps, set aside every `node_modules` that job does not itself install, and restore them afterwards. Detection question: for each gate that runs a script, which install step in its own job provides that script's imports?
+**Fix/Lesson:** A CI job installs everything its steps read. A step that reads installed packages follows an install step in the same job. Local replay reproduces the job's filesystem, not the developer's. Before replaying a job, set aside every `node_modules` that the job does not install. Restore them afterwards. For each gate that runs a script, which install step in its job provides the script's imports?
 
 ---
 
 ### 53. A custom-scheme deep link opened with `simctl openurl` stopped at the iOS "Open in" prompt
 
-**Symptom:** A simulator gate builds and installs the app, `xcrun simctl openurl booted "app://..."` returns `ok`, and nothing happens: no report, no route; the timeout screenshot shows the home screen with an "Open in [App]?" dialog.
+**Symptom:** A simulator gate builds and installs the app. The command `xcrun simctl openurl booted "app://..."` returns `ok`, but no report or route appears. The timeout screenshot shows the home screen with an "Open in [App]?" dialog.
 
 **Cause:** Current iOS asks the user to confirm a custom URL scheme opened from outside the app. `simctl openurl` delivers the URL to SpringBoard, which shows that dialog, and no `simctl` command can tap it. The same link on the Android emulator (`am start -a VIEW -d`) needs no confirmation, so a driver written against Android passes there and stalls on iOS. Reading the CLI output alone misleads: the opener reports success, and an unrelated line (the dev-client URL `expo run:ios` prints) looks like the cause.
 
-**Fix/Lesson:** Look at the failure screenshot before reading logs; the device shows the state, the log shows what was attempted. On iOS, drive an automated walk without a deep link: launch the app with `simctl launch` and have it pull its instructions from the test server (a build-time flag such as an `EXPO_PUBLIC_*` variable enables that mode and names the server), or use a tap-capable driver. Keep the deep-link path under test where the platform does not prompt.
+**Fix/Lesson:** Look at the failure screenshot before reading logs. The device shows the state. The log shows the action the driver attempted. On iOS, drive an automated walk without a deep link. Launch the app with `simctl launch`. Have the app pull instructions from the test server. A build-time flag such as an `EXPO_PUBLIC_*` variable enables that mode and names the server. Alternatively, use a driver that can tap. Keep testing deep links where the platform does not prompt.
 
 ---
 
 ### 54. A render-comparison gate compared generated ids, so one gate failed on every labelled component and another could never fail
 
-**Symptom:** The first components that label a part through a generated id (a checkbox, a text field, a select) failed the accessibility-identity gate under every template, with trees that differ only in `aria-labelledby=_r_1_` against `_r_0_`. At the same time the enum-coverage gate passed a planted edit that made both values of an enum draw the same frame.
+**Symptom:** The first components that use a generated id as a part label failed the accessibility-identity gate under every template. They were a checkbox, a text field and a select. The trees differed only in `aria-labelledby=_r_1_` versus `_r_0_`. At the same time, the enum coverage gate passed a planted edit that made both enum values draw the same frame.
 
-**Cause:** Both gates render the same component more than once and compare the output: one compares accessibility trees across templates, the other compares `innerHTML` across enum values. React's `useId` returns a new id on every mount, so every render differs in its `id` and id-reference attributes. The identity gate therefore always saw a difference, and the coverage gate always saw a difference too, which is exactly the result it needed to pass. Icon, the only component built before them, has no ids, so neither gate had met one.
+**Cause:** Both gates render the same component more than once and compare the outputs. One compares accessibility trees across templates. The other compares `innerHTML` across enum values. React's `useId` returns a new id on every mount. This changes `id` and id-reference attributes in each render. The identity gate always saw a difference and failed. The coverage gate always saw a difference and therefore passed. Icon was the only earlier component and has no ids, so neither gate had seen this case.
 
-**Fix/Lesson:** A gate that compares two renders normalizes what legitimately differs between mounts before comparing: serialize an id reference as the position of the element it points at (`@3`, or `@missing`), or blank id and id-reference attribute values. Prove the gate still fires on a planted defect after adding the normalization; a comparison gate that has never seen its subject vary can be vacuous. Detection question: does anything in the compared output change on remount even when the inputs are identical?
+**Fix/Lesson:** Before comparing two renders, normalize values that legitimately change between mounts. Serialize each id reference as the position of its target (`@3` or `@missing`). Alternatively, blank id and id-reference attribute values. After normalization, prove the gate still detects a planted defect. A comparison that has never seen its subject vary can be vacuous. Does any compared output change on remount when the inputs are identical?
 
 ---
 
 ### 55. A pixel comparison between two pages measured the pages, not the component
 
-**Symptom:** A component whose measured geometry matched its rendered reference to the pixel still differed from it by 5 to 20 percent in the perceptual gate, and the contact sheet showed text in a serif fallback.
+**Symptom:** A component's measured geometry matched its rendered reference to the pixel. The perceptual gate still measured a difference of 5 to 20 percent. The contact sheet showed text in a serif fallback.
 
-**Cause:** Four page-level differences, each invisible to a geometry check. The test page loaded no font files, so text fell back to the browser default. The reference page's stylesheet set the body font, and the harness's own body rule overrode it. The reference stylesheet's reset zeroed heading margins and changed line heights, so every cell after the first sat at a fractional offset on one page and a whole-pixel one on the other, and each glyph edge was anti-aliased differently. The reference stylesheet also asked for grayscale font smoothing, which the test page did not.
+**Cause:** The geometry check missed four page-level differences. The test page loaded no font files, so text used the browser default. The reference stylesheet set the body font, and the harness overrode it. The reference reset zeroed heading margins and changed line heights. After the first cell, each cell had a fractional offset on one page and a whole-pixel offset on the other. This changed anti-aliasing at each glyph edge. The reference stylesheet also requested grayscale font smoothing, which the test page did not.
 
-**Fix/Lesson:** Before comparing pixels across two pages, make the pages identical except for the component: serve the pinned font files and declare every family both sides name (including a native-style family name a mobile reference uses); set no body font in the harness; give every layout box around a cell an explicit whole-pixel size, or place each cell on a fixed row pitch; apply the reference's text smoothing to both pages; wait for `document.fonts.ready` before reading anything. Detection question: with the component removed, would the two pages render identically?
+**Fix/Lesson:** Before comparing pixels, make both pages identical except for the component. Serve the pinned font files. Declare every family either page names, including a native-style family name used by a mobile reference. Set no body font in the harness. Give each layout box around a cell a whole-pixel size, or place cells at fixed row intervals. Apply the reference's text smoothing to both pages. Wait for `document.fonts.ready` before reading anything. Without the component, would both pages render identically?
 
 ---
 
 ### 56. A cross-test gate lost its data when a sibling test failed
 
-**Symptom:** The browser accessibility-identity gate failed with "expected at least one key, received 0" the first time any other browser test in the file failed; it had passed while everything else passed.
+**Symptom:** The browser accessibility-identity gate failed with "expected at least one key, received 0" when any other browser test in the file failed first. It had passed while all other tests passed.
 
-**Cause:** Three per-template blocks filled a module-level map in their `beforeAll` hooks, and a later test compared the map. A failing test makes the test runner discard the worker and start a new one for the remaining tests, which re-evaluates the module with an empty map.
+**Cause:** Three per-template blocks filled a module-level map in their `beforeAll` hooks. A later test compared the map. If a test fails, the runner discards the worker and starts a new one for the remaining tests. The new worker evaluates the module again with an empty map.
 
-**Fix/Lesson:** A test never reads state that another test or another block's hook produced; it collects what it compares inside itself. Detection question: does this test still pass when run alone with `-g`?
+**Fix/Lesson:** A test never reads state from another test or another block's hook. It collects the values it compares itself. Does the test still pass when run alone with `-g`?
 
 ---
 
 ### 57. A focus ring drawn on one part left the browser's own ring on the focused element
 
-**Symptom:** A brand-reach test that collected every drawn outline in a component cell after focusing it found two rings on a checkbox and a select: the theme's ring on the box or frame, and a one-pixel `rgb(0, 95, 204)` ring on the focused pressable. Unit tests had asserted the theme's ring and the absence of an inline outline width on the pressable, and passed.
+**Symptom:** A brand-reach test collected every drawn outline after focusing a component cell. It found two rings on a checkbox and a select. The theme drew one on the box or frame. The focused pressable drew a one-pixel `rgb(0, 95, 204)` ring. Unit tests passed because they asserted the theme's ring and the absence of an inline outline width on the pressable.
 
-**Cause:** The component drew its focus presentation on a child or parent of the focusable element, but the focusable element itself kept the user agent's `:focus-visible` outline. The web view resets that outline only on the elements it styles itself (a text input), not on a pressable view. A unit test reading inline styles cannot see a user-agent style.
+**Cause:** The component drew its focus presentation on a child or parent of the focusable element. The focusable element kept the user agent's `:focus-visible` outline. The web view resets that outline on elements it styles itself, such as a text input, but not on a pressable view. A unit test reading inline styles cannot see a user-agent style.
 
-**Fix/Lesson:** When a focus ring is drawn on a part other than the focusable element, the focusable element sets `outlineStyle: 'none'`, and the unit test asserts it. A browser gate that proves focus presentation lists every element in the cell with a drawn outline after a keyboard focus and expects exactly the theme's ring. Detection question: after `Tab` reaches the component, how many outlines does the cell draw?
+**Fix/Lesson:** If another part draws the focus ring, set `outlineStyle: 'none'` on the focusable element. Assert the style in the unit test. After keyboard focus, the browser gate lists every element in the cell with a drawn outline. It expects only the theme's ring. After `Tab` reaches the component, how many outlines does the cell draw?
 
 ---
 
 ### 58. Measuring a web-component reference read its boxes mid-animation and through the wrong tree
 
-**Symptom:** The web-component reference's measurement of a floating label reported fractional positions that changed between runs (`y: -4.68`, then `13.24`), a slotted label's text style as the page body's, and a grouped selector that matched nothing.
+**Symptom:** The web-component reference reported changing fractional positions for a floating label (`y: -4.68`, then `13.24`). It reported the body text style for a slotted label. A grouped selector matched nothing.
 
-**Cause:** Three properties of a shadow-DOM reference. Its label animates after the value arrives, and `document.getAnimations()` does not list animations running inside shadow roots, so a readiness check that waited on the document's animations saw none. Slotted text is styled by an element inside the shadow root, not by the host whose text nodes it is. A comma-separated selector list cannot be split on a shadow-crossing combinator as one string.
+**Cause:** The shadow DOM reference has three relevant properties. Its label animates after the value arrives. `document.getAnimations()` does not list animations inside shadow roots, so the readiness check saw none. An element inside the shadow root styles the slotted text. The host owns the text nodes but does not style them. Splitting the entire comma-separated selector list on a shadow-crossing combinator does not work.
 
-**Fix/Lesson:** Give a shadow-DOM reference a settle time before polling for quiet, read a slotted text's style from the shadow element that styles it (`styleOf`), and resolve selector alternatives one at a time, each crossing shadow roots segment by segment. Detection question: does the measurement give the same numbers on two consecutive runs, and is the font family the one the reference's own stylesheet names?
+**Fix/Lesson:** Give a shadow DOM reference time to settle before polling for quiet. Read a slotted text's style from the shadow element that styles it (`styleOf`). Resolve selector alternatives one at a time. Within each alternative, cross shadow roots segment by segment. Do two consecutive runs give the same numbers? Does the font family match the reference stylesheet?
 
 ---
 
 ### 59. An app test host that had only ever rendered one component broke when the catalog grew
 
-**Symptom:** The application's offline test host passed for months, then failed the first time the component library shipped more than one component: every text-input cell reported `ReferenceError: document is not defined` from inside the web build of React Native, and, once that was supplied, the server-driven walker test ran the process out of memory after all its assertions had passed.
+**Symptom:** The application's offline test host passed for months. It failed when the component library first shipped more than one component. Every text-input cell reported `ReferenceError: document is not defined` inside the web build of React Native. After the host supplied the missing global, the server-driven walker test passed all assertions but ran the process out of memory.
 
-**Cause:** Two latent defects that a one-component catalog could not reach. The web build's text input reads `document.activeElement` in a layout effect without a DOM guard; a test renderer runs effects, and Node has no `document`. Separately, the autopilot screen bumped a poll counter on every poll and re-rendered the whole walk with it; with one component a render took under the 20 ms test poll interval, with 62 cells it took longer, so poll updates queued faster than renders could drain them inside `act`. The same re-render ran every second on the device.
+**Cause:** A one-component catalog could not reach two latent defects. The web text input reads `document.activeElement` in a layout effect without a DOM guard. The test renderer runs effects, but Node has no `document`. The autopilot screen also increased a counter on each poll, which rendered the entire walk again. With one component the render took less than the 20 ms poll interval. With 62 cells it took longer, so poll updates accumulated faster than `act` could drain the renders. The same render ran every second on the device.
 
-**Fix/Lesson:** A test host supplies exactly the global a dependency reads unguarded (here a frozen `document` with `activeElement: null`, and no `window`, so the library's DOM detection stays off), never a whole DOM it does not need. State that changes often (a poll count, a clock) must not re-render an expensive subtree: build that subtree once per real input (`useMemo` on the command) so React skips it. A test whose expected count is "the whole catalog" must compute it for the subset the scenario walks. Detection question: does the host still pass when the catalog is ten times larger, and does any interval-driven state re-render a list?
+**Fix/Lesson:** Supply only the global the dependency reads without a guard. Here that is a frozen `document` with `activeElement: null`, and no `window` so DOM detection stays off. Do not provide an unnecessary DOM. Changes to a poll count or clock must not render an expensive subtree again. Build the subtree once per real input (`useMemo` on the command) so React skips it. A test that expects "the whole catalog" must compute the count for the subset it walks. Does the host pass with ten times as many components? Does interval-driven state render a list again?
 
 ---
 
 ### 60. A native geometry gate failed on every cell because its web baseline was wrong
 
-**Symptom:** The first native milestone run walked all 62 cells on iOS and Android with zero errors, then failed 143-150 width checks per platform against the web walker: text-bearing cells were 3-19 points wider natively, fields and selects 100-150 points narrower, under every template alike.
+**Symptom:** The first native milestone run walked all 62 cells on iOS and Android with zero errors. It then failed 143-150 width checks per platform against the web walker. On native, cells with text were 3-19 points wider and fields and selects were 100-150 points narrower. This held under every template.
 
-**Cause:** Four defects, three of them on the side treated as the reference. The web host's committed IBM Plex Sans files were HTML pages saved under `.ttf` names, so the browser drew a fallback face; the font check passed because it compared token names, not what the browser loaded. The web walker measured before its declared faces finished loading, so even the second template's family was measured in the fallback. Neither host carried the mono families, so code text was drawn in each platform's own system monospace. And the one real component defect: the field and select grew from `flex: 1`, a zero basis in native layout, so in a container sized to its content they collapsed to their padding, while a browser input's intrinsic width hid it on the web.
+**Cause:** Four defects caused this, three on the reference side. The web host's committed IBM Plex Sans files were HTML pages with `.ttf` names. The browser drew a fallback face, but the font check passed because it compared token names, not loaded fonts. The web walker measured before its declared faces loaded. Even the second template's family was measured in the fallback. Neither host carried the mono families, so each platform drew code in its own system monospace.
 
-**Fix/Lesson:** A cross-platform comparison is only as good as its baseline: before blaming the platform under test, prove the reference drew the faces it names (`document.fonts` status after an explicit load, not the token), load every declared face before the first render, and carry every family a type set names on every host, from the same binaries. A component that fills its container states the frame it is shown in, and grows from its content (`flexBasis: 'auto'`), never from zero. Detection question: when every cell disagrees in the same direction under every template, is the baseline drawing what it names?
+The component defect was in the field and select. They grew from `flex: 1`, a zero basis in native layout. In a container sized to its content, they collapsed to their padding. The browser input's intrinsic width hid this on web.
+
+**Fix/Lesson:** Before blaming the platform under test, prove that the reference drew the named faces. Check `document.fonts` status after an explicit load, not the token. Load every declared face before the first render. Ship every family a type set names on each host, using the same binaries. A component that fills its container declares the frame it is shown in. It grows from its content (`flexBasis: 'auto'`), never from zero. If every template disagrees in the same direction, is the baseline drawing what it names?
 
 
 ---
 
 ### 61. Android ignored every runtime-loaded font, and Linux Chromium hinted the baseline
 
-**Symptom:** After the web baseline drew its real fonts, the native gate still failed Android on monospace (91pt where the web measured 122pt) and on a few labels, and a percentage allowance seemed needed for short strings. Android widths were identical under IBM Plex Sans and the second template's family; iOS widths differed between them as the web's did.
+**Symptom:** After the web baseline used its real fonts, Android still failed the native gate for monospace (91pt versus 122pt on web) and some labels. Short strings appeared to need a percentage allowance. Android widths were identical under IBM Plex Sans and the second template's family. iOS widths differed between them, as the web widths did.
 
-**Cause:** Two platform behaviors. The runtime font loader registers each face under an alias (`IBM Plex Sans_normal`), and Android resolves a `fontFamily` only by registered name, so it drew its system sans for every theme family; iOS resolves the family name inside the font file, so it worked there, and sans hid the fault because Plex Sans and the system sans are within a few points of each other. Separately, Chromium on Linux hints glyph advances to whole pixels by default, so the CI web walker measured `Error text` at 63px where the font's own advances give 65.19px, which macOS, iOS and Android all draw.
+**Cause:** The runtime font loader registers each face under an alias (`IBM Plex Sans_normal`). Android requires the registered name for `fontFamily`. It drew its system sans for every theme family. The font loader on iOS resolved the family name inside the font file. The sans difference was hard to see because Plex Sans and the system sans are within a few points. Chromium on Linux also hints glyph advances to whole pixels by default. The CI web walker measured `Error text` at 63px. The font's advances give 65.19px, which macOS, iOS and Android all draw.
 
-**Fix/Lesson:** On Android, embed each theme family at build time as one font family with a face per weight (the `expo-font` config plugin's `android.fonts`), so `fontFamily` plus `fontWeight` resolve to the right file; carry exactly the weights the type sets name. Run any browser that produces cross-platform text measurements unhinted (`--font-render-hinting=none`). Reproduce a CI-only measurement in the CI image before reasoning about it, and never size a tolerance from residuals whose causes are unexplained. Detection question: does the same cell measure differently under two templates that name different families, on every platform?
+**Fix/Lesson:** On Android, embed each theme family at build time with one face per weight. Use `android.fonts` in the `expo-font` config plugin. Then `fontFamily` and `fontWeight` resolve to the right file. Include exactly the weights the type sets name. Run browsers used for cross-platform text measurements without hinting (`--font-render-hinting=none`). Reproduce CI-only measurements in the CI image before reasoning about them. Never set a tolerance from unexplained differences. Does the same cell measure differently under two templates with different families on every platform?
 
 ---
 
 ### 62. A visual review passed twice while a planned gate stood unbuilt
 
-**Symptom:** Every automated gate was green through a milestone, two reviewer reads of the contact sheets passed, and the danger button under two templates was drawn in the disabled gray: indistinguishable from a disabled button at 1.71:1 contrast. An outlined button's label under one template was 1.29:1. The gate definition had named a contrast check from the start; no test implemented it.
+**Symptom:** Every automated gate passed through a milestone, and two reviewer reads of the contact sheets passed. Under two templates the danger button drew the same gray as a disabled button, at an indistinguishable 1.71:1 contrast. An outlined button label under one template was 1.29:1. The gate definition named a contrast check from the start. No test implemented it.
 
-**Cause:** A reviewer reads a sheet for shape and placement and sees what the design intends, not what the pixels say; two states that differ in name read as different. The plan listed the clause among the gates, but nothing tied the clause to a test, so its absence was invisible: a green suite says nothing about checks that were never written.
+**Cause:** A reviewer reads the sheet for shape and placement and sees the design intent, not the pixels. Two states with different names appear different to the reviewer. The plan listed the clause, but nothing tied it to a test. The missing check was invisible because a passing suite says nothing about checks nobody wrote.
 
-**Fix/Lesson:** Every clause in a gate definition is a row in a census fixture naming the test title that enforces it, and a test asserts each title exists and each spec declares exactly the listed number of tests. A reviewer's catch becomes a check before the fix (text contrast composited over the real backdrop, enabled-vs-disabled paint distinctness), and the check is proven to fail on the defective data before the data is corrected. Read a sheet by asking, per cell, which color makes this state different from its neighbors; if the answer is "none", the gate is missing a rule.
+**Fix/Lesson:** Give each gate clause a row in a census fixture, with the title of the test that enforces it. Assert that each title exists and each spec declares exactly the listed number of tests. If a reviewer finds a defect, add a check before fixing it. Examples are text contrast on the real backdrop and distinct paint for enabled and disabled states. Prove the check fails on the defective data before correcting it. For each cell, ask which color distinguishes the state from its neighbors. If none does, the gate lacks a rule.
 
 ### 63. A part left out of a reference comparison hid a control that no longer read as itself
 
-**Symptom:** A select under one template drew no trailing indicator in any state, on web and on both simulators, and looked exactly like a text field. Every gate was green, including the measurement against that template's own reference component, which does draw an arrow in every state.
+**Symptom:** Under one template, a select drew no trailing indicator in any state on web or on either simulator. It looked exactly like a text field. Every gate passed. Even the comparison with that template's reference passed, although the reference draws an arrow in every state.
 
-**Cause:** Two decisions compounded. The shape enum for the indicator named presence (`shown`/`hidden`), not shape, so a template whose indicator was a different drawing than the component's glyph had only "hidden" to pick. And the comparison against that reference listed the parts to measure by hand; the indicator was left out "because the reference draws its own arrow, not a glyph", so the one check that would have seen it never looked.
+**Cause:** Two decisions compounded. The indicator shape enum represented presence (`shown`/`hidden`), not shape. A template that needed a different drawing from the component's glyph could only pick "hidden". The comparison with that reference used a manual list of parts. The list omitted the indicator "because the reference draws its own arrow, not a glyph". The check that could have found the problem did not measure it.
 
-**Fix/Lesson:** Which drawing a part shows is an icon role (`dropdown_indicator`), never an enum: the component asks for the role and each template supplies its own drawing, the reference component's own shape included. An enum decides structure or behavior, and a value no template picks is not offered. Every part measured against one reference is measured against every other reference, or listed as omitted with a reason and the upstream selector that proves the reference draws nothing there; that probe is asserted, so an omission goes stale the moment the reference draws the part. Read a sheet by asking whether each control still reads as itself under every template, not only whether its colors are right.
+**Fix/Lesson:** A part gets its drawing from an icon role (`dropdown_indicator`), never an enum. The component requests the role. Each template supplies its own drawing, including the reference component's shape. An enum decides structure or behavior. Do not offer a value that no template picks.
+
+Measure each part against every reference that draws it. If a reference omits the part, record the reason and the upstream selector that proves it draws nothing there. Assert the probe so the omission fails if the reference starts drawing the part. On the contact sheet, check that each control remains recognizable under every template, not just that its colors match.
 
 ### 64. Fidelity gaps arrived one review at a time
 
-**Symptom:** Each milestone review found one more class of difference against a reference (a missing indicator, then a 4px inset, then a glyph half a pixel low), and each find cost a full republish and native run. The automated gates were green every time.
+**Symptom:** Each milestone review found a different class of mismatch with the reference. First it was a missing indicator, then a 4px inset, then a glyph half a pixel low. Each discovery cost a full republish and native run. Every automated gate passed each time.
 
-**Cause:** The gates compared only what they were given: resting states, the light scheme, a hand-written part list, CSS properties rather than pixels. Hover, keyboard focus, press and dark mode were never compared, so every review found the next thing outside that window. And a per-system difference that no token could state (a focus ring inside or outside the edge, an outline that thickens on focus, a translucent disabled color) lived in component branches or not at all.
+**Cause:** The gates compared resting states in the light scheme. They used a manual part list and compared CSS properties rather than pixels. They did not compare hover, keyboard focus, press or dark mode. Each review found a difference the gates missed. A difference no token could represent lived in component branches or was absent. Examples include an inner or outer focus ring, an outline that thickens on focus, and a translucent disabled color.
 
-**Fix/Lesson:** Before a fix round, a census compares every built row against every reference in every sample state, and every enabled state again while hovered, keyboard focused and pressed, under light and dark, with no expected gap set aside; the whole list is resolved in one amendment, and the same comparison then stands as a gate. Differences a template cannot state become role-grid cells, filled by every template from its own system. Compare a ring or a shadow by its pixels, not by the CSS that draws it: systems draw the same ring as an outline, a border with inset shadows, or a separate element.
+**Fix/Lesson:** Before a fix round, compare every built row with every reference in every sample state. Compare enabled states again under hover, keyboard focus and press. Use light and dark schemes and set aside no expected gaps. Resolve the whole list in one amendment. Keep the same comparison as a gate. If templates cannot express a difference, add a role-grid cell and make each template fill it from its own system. Compare rings and shadows by pixels, not by CSS. Systems can draw the same ring with an outline, a border with inset shadows, or a separate element.
 
 ### 65. A reference page measured the wrong thing and the gate agreed with a defect
 
-**Symptom:** The checkbox box was drawn 3px left and 1px above the reference's box, the web-component reference's error colors never matched, and a disabled label compared as white: all with a passing or misleading measurement.
+**Symptom:** The checkbox box sat 3px left and 1px above the reference. The web-component reference's error colors never matched, and a disabled label compared as white. Measurements either passed or misled the reader in all three cases.
 
-**Cause:** The harness read a positioned pseudo-element at its offset but not its margin; themed the web-component reference only with the colors the template's mapping table named, so every other system color fell back to the component's own defaults; and read a slotted label's style from the wrong shadow element and its opacity along the light-DOM parent rather than the slot it renders in.
+**Cause:** The harness read the positioned pseudo-element's offset but not its margin. It themed the web-component reference with only the colors in the template's mapping table. Every other system color fell back to the component's defaults. The harness read the slotted label's style from the wrong shadow element. It followed the light DOM parent for opacity instead of the slot that renders the label.
 
-**Fix/Lesson:** A reference page is themed with the full scheme the template was generated from (the template records it), positions include margins, styles are read from the element that paints them, and opacities are walked along the rendering tree (`assignedSlot`, then parent, then shadow host). When a measurement and a screenshot disagree, sample the pixels; the pixel is the truth the gate must reproduce.
+**Fix/Lesson:** Theme the reference page with the full source scheme that the template records. Include margins in positions. Read styles from the element that paints them. Follow the rendering tree for opacity (`assignedSlot`, then parent, then shadow host). If a measurement disagrees with a screenshot, sample the pixels. The gate must reproduce the pixels.
 
 ### 66. An exemption one comparison honored and another did not
 
-**Symptom:** After a clean install brought in a newer browser, the fidelity gate failed a text field's invalid states against the web-component reference by a fraction of a percent over its pixel budget, in both schemes, while every part comparison agreed.
+**Symptom:** A clean install brought in a newer browser. In both schemes, invalid text field states exceeded the pixel budget against the web-component reference by a fraction of a percent. Every part comparison still agreed.
 
-**Cause:** The reference omits the field's error icon with a reason and a probe proving it never draws one, and ours draws the template's icon by design. The part comparison skipped the omitted part; the pixel comparison of the same screenshots still counted the icon, so the state sat just under the budget until a change in rasterization tipped it over.
+**Cause:** The reference omits the error icon, with a reason and a probe proving it never draws one. Our field draws the template's icon by design. The part comparison skipped the omitted part. The pixel comparison still counted the icon in the same screenshots. The state was just under budget until the rasterization change put it over.
 
-**Fix/Lesson:** An exemption is declared once and applied by every comparison that reads the same thing. The omission carries `mask`, and the pixel comparison leaves that part's box out of the comparison. A mask that would cover the part the component is compared around is rejected, with a fire row proving the rejection. A state that passes only by a margin smaller than a browser update is a defect waiting to surface; diagnose it from the saved screenshots before raising any budget.
+**Fix/Lesson:** Declare an exemption once. Apply it in every comparison of the same thing. The omission carries `mask`, and the pixel comparison excludes that part's box. Reject a mask that covers the part used to align the comparison. Prove the rejection with a fire row. A state that passes by less than a browser update can change is a latent defect. Diagnose it from the saved screenshots before increasing the budget.
 
 ### 67. A reach check written as an allowlist failed on correct output
 
-**Symptom:** A brand-reach check committed one step earlier failed on its first run against the published packages: a button ring's page-color line, a checkbox outline darkening on focus and an invalid field thickening its error outline were all reported as wrong.
+**Symptom:** A brand-reach check committed one step earlier failed on its first run against the published packages. It rejected a button ring's page-color line, a checkbox outline that darkens on focus, and an invalid field that thickens its error outline.
 
-**Cause:** The check could not run until the packages were published, so it was committed untested. It listed the colors focus may add (the brand's, plus the page color found by walking up from the focused element, which starts at the button's own fill), so every legitimate color a template draws on focus counted as a defect, and a focus shown by width alone counted as drawing nothing.
+**Cause:** The check could not run until the packages published, so it entered the repository untested. It allowed brand colors and a page color found by walking up from the focused element. That walk starts at the button's own fill. The check flagged legitimate template focus colors as defects. It treated a width-only focus change as no drawing.
 
-**Fix/Lesson:** A reach check compares the same parts with and without the layer: a color the unlayered template draws there in a value the layer overrides must become the layer's value; anything else the template draws is its own business. Rings are read as zero-offset, zero-blur spread layers, never elevation shadows. A check whose inputs are not yet published is run against a local link before it is committed, and is proven by a planted defect of the class it guards (here, a role cell written as a literal the brand cannot reach).
+**Fix/Lesson:** Compare the same parts with and without the layer. If the layer overrides a color value the unlayered template draws there, expect the layer's value. Leave unrelated drawing choices to the template. Read rings as zero-offset, zero-blur spread layers, not elevation shadows. If inputs are not published yet, run the check against a local link before committing. Plant a defect of the class the check guards. Here the defect is a literal role cell that the brand cannot reach.
 
 ### 68. Local verify and CI tested different library commits
 
-**Symptom:** A consumer's full local verify passed (every phase, every e2e test); the push-triggered CI failed its unit tests at once with `theme is missing required tokens` naming a token the new contract had removed.
+**Symptom:** The consumer's full local verify passed every phase and every e2e test. CI after the push failed its unit tests at once with `theme is missing required tokens`. The error named a token that the new contract removed.
 
-**Cause:** The consumer links the library from a sibling checkout. Locally that checkout sat on the milestone branch; the CI workflow checked out the library with no ref, so it got `main`, which still required the old contract. While the theme packages kept their contract, the mismatch was invisible. A same-version republish that changes the contract makes `main` and the registry incompatible until the library branch merges.
+**Cause:** The consumer links the library from a sibling checkout. The local checkout used the milestone branch. CI checked out the library without a ref, so it got `main` and the old contract. The mismatch stayed invisible while theme packages kept their contract. A same-version republish with a changed contract makes `main` incompatible with the registry until the library branch merges.
 
-**Fix/Lesson:** A sibling dependency checked out by CI is pinned in one tracked file that every workflow reads, and the local verify refuses to start unless the sibling checkout is exactly that ref as last pushed, with a clean tree. A local pass and a CI pass then describe the same commit by construction. The pin returns to `main` in the same change that merges the branch it names.
+**Fix/Lesson:** Pin a sibling dependency that CI checks out in one tracked file. Every workflow reads that file. Local verify starts only when the sibling checkout matches that ref as last pushed and has a clean tree. Local and CI passes then describe the same commit. Return the pin to `main` in the change that merges the branch it names.
 
 ### 69. Every native screenshot showed a system dialog, and the gate passed
 
-**Symptom:** The native gate was green on Android (every report complete, every assertion passing), but all 21 Android family screenshots showed "Pixel Launcher isn't responding" over a dimmed app. The previous run's screenshots were clean.
+**Symptom:** The Android native gate passed with complete reports and no assertion failures. All 21 Android family screenshots still showed a Pixel Launcher not responding dialog over a dimmed app. The previous run's screenshots were clean.
 
-**Cause:** An emulator under load reports the launcher as not responding, and the prompt takes focus over the app. The measurements come from inside the app, so they were unaffected; the screenshots are taken from outside, and nothing checked what they showed. Only the reviewer reads them.
+**Cause:** An emulator under load reports that the launcher is not responding. The prompt takes focus from the app. Measurements come from inside the app and are unaffected. The driver takes screenshots from outside the app, but nothing checked what they showed. Only the reviewer reads them.
 
-**Fix/Lesson:** Evidence a reviewer is meant to read is checked before it is taken. The driver switches error prompts off, closes system dialogs, and requires the app's own activity to hold focus (from `dumpsys window`) before each screenshot; a screenshot of any other window fails the walk. A green gate whose evidence is unreadable is not a pass.
+**Fix/Lesson:** Check that evidence is readable before capturing it. The driver switches error prompts off and closes system dialogs. Before each screenshot, it uses `dumpsys window` to require focus on the app's own activity. A screenshot of any other window fails the walk. A green gate with unreadable evidence is not a pass.
 
 ### 70. A primary-reference layout choice hard-coded where the web-component reference has no counterpart
 
@@ -1827,29 +1837,29 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The primary reference keeps a tall button's label where the default height puts it, at the top, and the component carried that rule in code. The web-component reference has no tall button sizes, so no fidelity comparison covers those states, and the vendor choice sat in a generic component unseen.
 
-**Fix/Lesson:** A layout choice a component makes for only some sizes or kinds is a design-system decision, so it is an anatomy enum the template answers, even when only one reference states it. When writing a branch in a component, ask whether a second design system could answer it differently; if so, it belongs in the template, not in code.
+**Fix/Lesson:** A layout choice for particular sizes or kinds is a design-system decision. Represent it with an anatomy enum the template answers, even when only one reference states it. When writing a component branch, ask whether another design system could choose differently. If yes, put the choice in the template, not in code.
 
 ### 71. A pixel gate passed on macOS and failed on Linux CI
 
-**Symptom:** The library's full local verify passed, including every browser fidelity test. The first push-triggered CI run of those tests failed four of them: a sampled pixel below a checkbox read `rgb(195, 234, 255)` against white, and two text-field states measured 2.03-2.1% against a 2% budget. A Linux container on the same machine reproduced the exact numbers.
+**Symptom:** The library's full local verify passed, including every browser fidelity test. The first CI run after the push failed four of those tests. A pixel below a checkbox read `rgb(195, 234, 255)` against white. Two text field states measured 2.03-2.1% against a 2% budget. A Linux container on the same machine reproduced the exact numbers.
 
-**Cause:** Linux Chromium draws text with LCD subpixel antialiasing and hinting; macOS draws grayscale and never hints. The page's `-webkit-font-smoothing: antialiased` has an effect on macOS only. Colored fringes and shifted glyph edges changed the pixels near text on one side of the comparison more than the other. The gates had only ever run on macOS, where verify runs, so the difference was never seen.
+**Cause:** Linux Chromium draws text with LCD subpixel antialiasing and hinting. macOS draws grayscale text and never hints. The page's `-webkit-font-smoothing: antialiased` affects only macOS. Colored fringes and shifted glyph edges changed nearby pixels more on one side of the comparison. Verify had run these gates only on macOS, so it had not exposed the difference.
 
-**Fix/Lesson:** A pixel gate fixes how text is rasterized, the same way it fixes fonts and viewport. Launch the browser with `--disable-lcd-text` and `--font-render-hinting=none` so text is grayscale and unhinted on every OS. Before the first CI run of a new pixel gate, run it once in the CI's Linux browser image, because a local verify on another OS does not replay its rasterizer.
+**Fix/Lesson:** A pixel gate fixes text rasterization just as it fixes the fonts and viewport. Launch the browser with `--disable-lcd-text` and `--font-render-hinting=none` for unhinted grayscale text on every OS. Before the first CI run, run the new pixel gate once in the CI Linux browser image. A local verify on another OS does not use the same rasterizer.
 
 ### 72. An accessibility prop that worked everywhere else crashed the Android Release build
 
-**Symptom:** The native gate's Android job timed out on every theme with no report and the timeout screenshot showed the launcher, while iOS and web passed. logcat showed the process dying about a second after launch.
+**Symptom:** The Android native gate timed out on every theme without a report. The timeout screenshot showed the launcher. iOS and web passed. logcat showed that the process died about a second after launch.
 
-**Cause:** React Native backs `accessibilityRole` with the narrow TalkBack enum and throws `IllegalArgumentException` on any ARIA name it lacks (`option`, `listbox`, `tooltip`, `dialog`, and several more). iOS tolerates the same values, so the crash appeared only in the Android Release build, and the driver suppressed the error dialog that would have shown it.
+**Cause:** React Native backs `accessibilityRole` with the narrow TalkBack enum. It throws `IllegalArgumentException` for unsupported ARIA names such as `option`, `listbox`, `tooltip`, and `dialog`. iOS accepts those values. The crash appeared only in the Android Release build, and the driver suppressed the error dialog that would have exposed it.
 
-**Fix/Lesson:** Semantic names go through `role`, which maps the full ARIA vocabulary and degrades to a null mapping rather than a throw; `accessibilityRole` is only for values in the TalkBack set. A native walk that produces no report is a crash until logcat proves otherwise, so the driver captures logcat and the app pid on every timeout.
+**Fix/Lesson:** Pass semantic names through `role`. It maps the full ARIA vocabulary and gives a null mapping instead of throwing. Use `accessibilityRole` only for values in the TalkBack set. Treat a native walk with no report as a crash until logcat proves otherwise. On each timeout, capture logcat and the app pid.
 
 ### 73. An Android text box was three points taller than the token line height
 
 **Symptom:** Every tooltip cell measured three points taller on Android than on web and iOS (45x19 against 45x16), all templates and all states alike.
 
-**Cause:** The tooltip wrapped its string anchor in a bare React Native `Text` with no theme type, so each platform drew it in its own system font at its own default line height. Every other text run went through the library's `Text` atom and matched. The first fix set `includeFontPadding: false`, which shrank the box and hid the real cause.
+**Cause:** The tooltip wrapped its string anchor in a bare React Native `Text` with no theme type. Each platform drew it with its system font and default line height. Every other text run used the library's `Text` atom and matched. The first fix set `includeFontPadding: false`. That shrank the box and hid the real cause.
 
 **Fix/Lesson:** Every text run in a component renders through the theme's `Text` atom (or an explicit `typeStyle`), never a bare platform `Text`. The anchor now does, with no platform style, and it measures within a point of the web on Android and iOS. When one component's text disagrees across platforms and the rest agree, look for the run that skipped the theme before switching off a platform default.
 
@@ -1857,9 +1867,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** Android screenshots showed the tooltip bubble drawing its label one character per line, though every measurement the gate checked on the cell itself was plausible. The second template's dialog also ran off the screen, centered on its 640-wide showcase stage.
 
-**Cause:** React Native has no `position: fixed`. On native the layer fell back to `position: absolute` inside the component's own wrapper, and no overlay host was mounted anywhere. A column flex parent bounds an absolute child's cross axis to its own width (the 45-wide anchor), and `measureInWindow` window coordinates were applied inside that box. The first fix repaired it per component, branching on the platform inside the tooltip, which breaks the rule that only a dispatcher reads the platform.
+**Cause:** React Native has no `position: fixed`. On native the layer fell back to `position: absolute` inside its own wrapper. No overlay host was mounted. A column flex parent bounds an absolute child's cross axis to its own width (the 45-wide anchor). The layer used `measureInWindow` window coordinates inside that box. The first fix branched on the platform inside the tooltip. This broke the rule that only a dispatcher reads the platform.
 
-**Fix/Lesson:** Overlays render through one `OverlayHost` mounted at the app root, and the positioning behaviors own every layer mode. Inside a host a layer lives in the host's space on every platform: a covering scrim fills the host, and a menu sits at its `x`/`y` in it. On native, an anchored layer converts the anchor's window rect into host space and flips or clamps against the host's size. A host inside a bounded box (a showcase stage) keeps its layers in that box. Unhosted, a native overlay warns once. Prove the host is mounted before trusting any overlay screenshot.
+**Fix/Lesson:** Render overlays through one `OverlayHost` at the app root. Positioning behaviors own every layer mode. On each platform a layer uses its host's coordinate space. A scrim fills the host, and a menu sits at its `x`/`y` in the host. On native, an anchored layer converts the anchor's window rect to host coordinates. It flips or clamps against the host's size. A host in a bounded box, such as a showcase stage, keeps layers in that box. A native overlay without a host warns once. Prove the host is mounted before trusting an overlay screenshot.
 
 ### 75. A debug short-circuit switched off the theme contract check for a whole batch
 
@@ -1867,13 +1877,13 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** While a contract amendment was unpublished, a session edited `if (!presence.empty)` to `if (false && !presence.empty)` so local runs could proceed, and the edit stayed in the working tree. No gate fires on a disabled check, because its silence looks the same as a pass.
 
-**Fix/Lesson:** Read every line of a working tree you inherit before committing it, and grep added lines for `false &&`, `true ||`, `.only(` and `.skip(`. Unblock an unpublished dependency by publishing it or linking it locally, never by disabling the check that would notice.
+**Fix/Lesson:** Before committing an inherited working tree, read every line. Search the added lines for `false &&`, `true ||`, `.only(` and `.skip(`. Publish an unpublished dependency or link it locally. Never disable the check that would notice it.
 
 ### 76. A stylesheet loaded for one reference reached into the other reference's shadow DOM
 
 **Symptom:** The web-component reference's dialog actions measured 60px tall instead of 40, so the template answered an actions height of 100 instead of 80. The Modal action selector only came out right after the web-component reference page was decontaminated.
 
-**Cause:** The web-component reference rendered on the same page as the primary reference's stylesheet, whose global `*{box-sizing:inherit}` reset beat the web components' own `:host` rules inside their shadow trees.
+**Cause:** The web-component reference rendered on a page that also loaded the primary reference's stylesheet. Its global `*{box-sizing:inherit}` reset overrode the web components' `:host` rules inside their shadow trees.
 
 **Fix/Lesson:** Each reference renders on a page that loads only its own styles. The web-component reference page loads no primary stylesheet. When a reference measures an implausible number, check what else on the page can reach it before writing that number into a template.
 
@@ -1883,13 +1893,13 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** Menu read the field family's icon gap and the label's own type for its item gap and shortcut. The width comparisons that would have failed were deleted with a "waits on" note, which is an expected gap kept outside `expected-gaps.json`.
 
-**Fix/Lesson:** Each distinct visual run gets its own contract cell (`control.menu_item_gap`, `type.menu_item_shortcut`, `color.menu_item_shortcut`), and each template answers it from its own source. A comparison is never removed to wait for a cell; the gap goes into `expected-gaps.json`, where it expires.
+**Fix/Lesson:** Give each distinct visual run a contract cell (`control.menu_item_gap`, `type.menu_item_shortcut`, `color.menu_item_shortcut`). Each template answers the cell from its own source. Do not remove a comparison while waiting for the cell. Record the gap in `expected-gaps.json`, where it expires.
 
 ### 78. Web-only styles rendered differently on iOS and Android without failing any gate
 
-**Symptom:** Native screenshots showed the second template's switch drawing a state-layer halo at rest, a check mark on an unselected small switch, and every tooltip caret at the bubble's left edge. Geometry gates passed on all three platforms.
+**Symptom:** Native screenshots showed a state-layer halo on the second template's switch at rest. An unselected small switch drew a check mark. Every tooltip caret sat at the bubble's left edge. Geometry gates passed on all three platforms.
 
-**Cause:** `visibility: 'hidden'` is a web style that React Native ignores. A box centered with `left: 0, right: 0, margin: 'auto'` centers in CSS, but native layout keeps it at `left: 0`. The second attempt, `left: '50%'` with a negative half-width margin, still landed one padding short, because native layout resolves an absolute child's percentage against the parent's content box, not its padding box. The walker measures cell boxes, not paint inside them.
+**Cause:** React Native ignores the web style `visibility: 'hidden'`. CSS centers a box with `left: 0, right: 0, margin: 'auto'`, but native layout keeps it at `left: 0`. The second attempt used `left: '50%'` with a negative half-width margin. It still landed one padding short. Native layout resolves the absolute child's percentage against the parent's content box, not its padding box. The walker measures cell boxes, not paint inside them.
 
 **Fix/Lesson:** Hide with `opacity` or a transparent fill. Center an absolute part with a full-span absolute row (`left: 0, right: 0`) that centers an in-flow child, using no percentages or auto margins. The purity gate now rejects `visibility` in shipped source. Native screenshots get a layer-4 read every milestone, because a matching box can still hide a native-only drawing.
 
@@ -1903,11 +1913,11 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 ### 80. The test page's own cell border pushed a perceptual diff over budget
 
-**Symptom:** The TextArea dark-scheme comparison against the web-component reference failed at 2.01% against a 2% budget on one machine and 2.02% on the Linux CI image, after passing at 2.00% on another. Every dark state sat between 1.4% and 2.0%, while the light states stayed under 0.9%.
+**Symptom:** The dark TextArea comparison with the web-component reference had a 2% budget. It failed at 2.01% on one machine and 2.02% in the Linux CI image. It had passed at 2.00% on another machine. Every dark state sat between 1.4% and 2.0%, while light states stayed under 0.9%.
 
-**Cause:** The measurement page lays cells out on a fixed 160px row pitch, and each cell draws a dashed border. A TextArea is taller than the row, so the cell's bottom border crossed the field. The shot is cropped to the field, and the field sits at a different offset in each cell, so the border appeared at a different height in each image. On a dark backdrop the line counts as a mismatch; on a light one it falls under the pixel threshold.
+**Cause:** The measurement page places cells at a fixed 160px row interval. Each cell draws a dashed border. The TextArea is taller than the row, so the cell's bottom border crossed it. Each screenshot crops to the field, which sits at a different offset in each cell. The border therefore appeared at a different height in each image. On a dark backdrop the line counts as a mismatch. On a light backdrop it falls below the pixel threshold.
 
-**Fix/Lesson:** A measurement cell keeps its border's width but paints it transparent, so no measured position moves and no harness pixel enters a shot. A guard test fails if a measurement cell paints a border, outline or shadow. When one scheme's diffs all sit well above the other's for the same component, look for pixels the harness paints before tuning the component or the budget.
+**Fix/Lesson:** Keep the border width of a measurement cell but make the border transparent. This preserves measured positions and keeps harness pixels out of the screenshot. Fail a guard test if a measurement cell paints a border, outline or shadow. If one scheme's diffs are consistently higher for the same component, look for harness pixels before tuning the component or budget.
 
 ### 81. A unit test passed only while a timer had not fired yet
 
@@ -1921,9 +1931,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** An inset divider measured its line 16 points away from the reference's, although both drew the line at the same place on screen.
 
-**Cause:** The measurement read a pseudo-element's position as its `left` offset inside its host, which is right only for a positioned pseudo-element. The reference's line was an in-flow `::before` inside a host with 16px of inline padding, so it started inside the padding, and the harness reported it at the host's edge.
+**Cause:** The measurement used the pseudo-element's `left` offset inside the host. This is correct only for a positioned pseudo-element. The reference line was an in-flow `::before` inside a host with 16px of inline padding. It started inside the padding, but the harness reported it at the host's edge.
 
-**Fix/Lesson:** A positioned pseudo-element sits at its offset inside the host; an in-flow one sits inside the host's border and padding plus its own margin. When a measurement disagrees with what the screenshot shows, check how the harness locates the part before changing the component.
+**Fix/Lesson:** A positioned pseudo-element sits at its offset inside the host. An in-flow pseudo-element sits inside the host's border and padding, plus its own margin. If the measurement disagrees with the screenshot, check how the harness locates the part before changing the component.
 
 ### 83. A large link icon drew a different glyph than the reference
 
@@ -1937,7 +1947,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** A dismissible tag measured its label, close control and glyph 10 points left of the reference, but only while hovered, focused or pressed. At rest it matched.
 
-**Cause:** The tag clipped its content with `overflow: hidden`, which makes the element a scroll container. Its close control's transparent press target was wider than the tag's end, and the pointer move and `focus()` both scroll a target into view, so the browser scrolled the tag's content by the overhang.
+**Cause:** The tag used `overflow: hidden`, which clips content and makes it a scroll container. The close control's transparent press target extended beyond the tag's end. A pointer move and `focus()` each scroll a target into view. The browser scrolled the tag content by the overhang.
 
 **Fix/Lesson:** A press target larger than its face must not sit inside an ancestor with `overflow: hidden`. Clip the text itself (`numberOfLines` with `flexShrink`), not the box. A shift that appears only in interaction states and equals a target's overhang is a scroll, not a layout bug.
 
@@ -1945,25 +1955,25 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** Under the second template, every small tag drew its label crossing the pill's outline. No gate failed.
 
-**Cause:** The small tag's height was a spec sum of two scale tokens, the same 18 points in every template, while the label's type set came from the template (a 20-point line there). The text overflowed a box that did not clip it, and the structural gates only checked the cell's bounds.
+**Cause:** The small tag's height summed two scale tokens from the spec to the same 18 points in every template. The label used the template's type set, which had a 20-point line in this case. The text overflowed a box that did not clip it. Structural gates checked only the cell's bounds.
 
 **Fix/Lesson:** A dimension that must hold template-sized content is a template cell, never a sum every template shares. The catch became the structural check that text stays inside the box painted behind it, shown failing on the old templates first.
 
 ### 86. The native assert guessed what the web would draw in a narrower room
 
-**Symptom:** Each new family broke the native gate in a new way: an aspect-ratio cell on the smaller phone, a toast's height, a progress row wider than the screen.
+**Symptom:** Each new family broke the native gate in a new way. An aspect-ratio cell failed on the smaller phone. A toast's height failed. A progress row was wider than the screen.
 
-**Cause:** The web reference was walked at desktop width and the native phones lay cells out in less room. The assert compensated with rules (a capped width bound, a height floor) that guessed the web's answer in a room it never measured, and every guess failed for some shape.
+**Cause:** The web reference used desktop width, and native phones had less space for cells. The assertion guessed the unmeasured web layout at phone width with a width cap and a height floor. Each guess failed for some shape.
 
-**Fix/Lesson:** Compare like with like. The web reference is walked once per native platform at that platform's grid width, the assert refuses reports of different widths, and cells compare directly within the pixel tolerances. A cell body also gives its content a definite maximum width, so a percentage maximum resolves the same way on both platforms.
+**Fix/Lesson:** Compare like with like. Walk the web reference once per native platform at that platform's grid width. Reject reports with different widths. Compare cells directly within the pixel tolerances. Give each cell body's content a definite maximum width. This makes percentage maxima resolve the same way on both platforms.
 
 ### 87. A design system's token file and its rendered component disagreed
 
-**Symptom:** Every interactive tag measured 1.1 points wider than the web-component reference's chip on an 11-character label, and its container read transparent upstream although the chip was visibly filled.
+**Symptom:** With an 11-character label, every interactive tag measured 1.1 points wider than the web-component reference's chip. The upstream container measured as transparent although the chip looked filled.
 
 **Cause:** The chips' token file names a label tracking, but the chips' styles never apply it, so the rendered label computes `letter-spacing: normal`. The chips also paint their container on a `::before` layer, so the element the reference measured was transparent.
 
-**Fix/Lesson:** The rendered component is the reference, not its token file. When a measurement disagrees with a token-derived value, read the computed style of what actually paints, pseudo-elements included, and correct the template to the rendered value with that measurement cited.
+**Fix/Lesson:** The rendered component is the reference, not its token file. If a measurement differs from a token-derived value, read the computed style of the element or pseudo-element that paints it. Correct the template to the rendered value and cite the measurement.
 
 ### 88. Steps that shrink in CSS held their width natively
 
@@ -1977,9 +1987,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** The button set's three-button state passed the perceptual gate on macOS at 1.91% and failed on Linux CI at 2.04%, after the milestone merge. Every run on each platform gave the same number.
 
-**Cause:** Ours centered each wide button's label; the reference holds it at the start padding. No measured part covered the label's position inside a seat, so only the pixel budget saw it, and the budget sat between the two platforms' anti-aliasing.
+**Cause:** Our wide button centered its label. The reference holds it at the start padding. No measured part covered the label's position inside its seat. Only the pixel budget saw the difference, and its threshold fell between the results from the two platforms' anti-aliasing.
 
-**Fix/Lesson:** A deterministic percentage near the budget is a difference until its diff image says otherwise; look at the images before calling it raster noise. The fix measured each seat's label as a part, so the measure gate now fails the same defect on every platform.
+**Fix/Lesson:** Treat a deterministic percentage near the budget as a difference unless the diff image proves otherwise. Read the images before classifying it as raster noise. The fix measured each seat's label as a part. The measurement gate now fails on the same defect on every platform.
 
 ---
 
@@ -1997,7 +2007,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** Capture centered the cell again after opening its menu. The menu had increased the scrollable extent, so the second centering moved the page under a stationary pointer. A row received pointer entry and acquired a highlight after measurement but before capture.
 
-**Fix/Lesson:** Position the cell before entering the requested phase. Preserve that viewport through measurement and capture; assert that capture leaves both the viewport and active descendant unchanged.
+**Fix/Lesson:** Position the cell before entering the requested phase. Preserve that viewport through measurement and capture. Assert that capture leaves both the viewport and the active descendant unchanged.
 
 ### 92. An additional action inherited its owner's interaction phases
 
@@ -2005,7 +2015,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The driver reused the main field's phase list for every extra target. It also treated a pointer-transparent painted caret as the element that must receive the event.
 
-**Fix/Lesson:** Carry each target's own phase contract through every collector. A painted target can supply a measured point while its real governing control receives the event; the driver must not invent an impossible locator action.
+**Fix/Lesson:** Carry each target's own phase contract through every collector. A painted target can supply a measured point while its governing control receives the event. The driver must not invent a locator action that cannot work.
 
 ### 93. Equal focus colors were mistaken for the same semantic role
 
@@ -2017,11 +2027,11 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 ### 94. Fractional line heights accumulated a native-only layout error
 
-**Symptom:** Android groups and notifications were two to four points taller than the same font and theme on the web; the widths agreed.
+**Symptom:** Android groups and notifications were two to four points taller than on web with the same font and theme. The widths agreed.
 
 **Cause:** A source type product was `18.00008`. React Native's Android line-height span applied `ceil` to each line, producing 19 pixels at density one. Integer-valued themes did not expose the difference.
 
-**Fix/Lesson:** Keep source tokens exact. Resolve final native text emission through the injected physical pixel grid, while retaining the web's own unit conversion. Test more than one density and prove that raw theme values are unchanged; do not round every token or enlarge a layout tolerance.
+**Fix/Lesson:** Keep source tokens exact. Resolve the final native text values through the injected physical pixel grid. Keep the web's own unit conversion. Test more than one density. Prove that raw theme values do not change. Do not round every token or enlarge a layout tolerance.
 
 ### 95. Automatically installed peers drifted outside the host SDK's versions
 
@@ -2029,15 +2039,15 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The host did not declare those peers, so npm selected newer versions through transitive peer requirements. A successful install did not prove SDK compatibility.
 
-**Fix/Lesson:** Inspect the installed SDK's compatibility manifest and declare the host-owned compatible versions. Verify the resolved versions after a clean install rather than suppressing peer warnings or changing the SDK to fit an accidental resolution.
+**Fix/Lesson:** Inspect the installed SDK's compatibility manifest. Declare the compatible versions that the host owns. After a clean install, verify the resolved versions. Do not suppress peer warnings or change the SDK to match an accidental resolution.
 
 ### 96. Native geometry passed while the scene itself was visually wrong
 
-**Symptom:** Every component measured correctly, but dark native text appeared on a white page, status text crossed the notch, and a later Android route showed an earlier route's tooltips.
+**Symptom:** Every component measured correctly. But dark native text appeared on a white page, and status text crossed the notch. A later Android route showed an earlier route's tooltips.
 
 **Cause:** Component styles were themed but their host scene was not. Safe-area layout was absent. A global portal outside the navigation stack still displayed layers owned by a retained inactive screen.
 
-**Fix/Lesson:** Review the actual simulator images before closure. A scene owns its page background, foreground, safe area and contained overlay lifetime; component geometry cannot prove those. Add a paint assertion that rejects the old image and a retained-scene ownership regression, while keeping warm navigation coverage.
+**Fix/Lesson:** Review the actual simulator images before closure. A scene owns its page background, foreground, safe area and contained overlay lifetime. Component geometry cannot prove them. Add a paint assertion that rejects the old image. Add a regression test for retained scene ownership. Keep coverage of warm navigation.
 
 ### 97. A stopped verifier left its mutation runner alive
 
@@ -2053,79 +2063,83 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** One test captured every visible sample sequentially under one deadline. Roster growth increased its work without increasing test isolation. The reported screenshot stability wait was the active operation when the whole test expired, not proof of a permanently unstable component.
 
-**Fix/Lesson:** Parameterize the proof by component and keep every visible sample, self-comparison, blank comparison and stale-gap assertion. Assert exact sample coverage per component. Keep the existing timeout and pixel thresholds; narrow the invisible-icon mutation to its named component proof.
+**Fix/Lesson:** Parameterize the proof by component and keep every visible sample, self-comparison, blank comparison and stale-gap assertion. Assert exact sample coverage per component. Keep the existing timeout and pixel thresholds. Narrow the invisible-icon mutation to the proof for its named component.
 
 ### 99. A failing assertion over two DOM nodes killed the CI runner, not the test
 
-**Symptom:** A mutation-check CI job died with exit 143 ("the runner has received a shutdown signal") at the same row on three consecutive runs, each time at a row whose planted edit makes a focus assertion fail. The full suite passed locally on a 32 GB machine, and the row fired locally. The job's logs were sometimes unavailable because the run was still in progress or the Actions service was degraded, so the first two occurrences were misread as infrastructure.
+**Symptom:** A mutation-check CI job died at the same row on three consecutive runs, with exit 143 ("the runner has received a shutdown signal"). The row plants an edit that makes a focus assertion fail. The full suite passed on a local 32 GB machine, and the row fired locally. Logs were sometimes unavailable while the run continued or the Actions service was degraded. The first two occurrences were mistaken for infrastructure failures.
 
 **Cause:** The assertion was `assert.equal(document.activeElement, rows[2])`. When it fails, `node:assert` formats a diff of both operands, and a DOM element in a Node DOM implementation is a very large circular graph. Formatting it exhausts the 7 GB GitHub runner, the kernel kills the runner process, and the job ends with 143 instead of a failing test. Locally the same formatting fits in memory, so the test fails normally and the mutation row "fires".
 
-**Fix/Lesson:** Pass primitive operands to assertions whose values are DOM nodes: `assert.equal(document.activeElement === rows[2], true, 'ArrowDown focuses gamma')`. Strict identity is preserved; only the operand type changes. In the mutation checker, a child that dies without a normal test failure (a signal, an exit status other than 1, or output without a failing-test marker) is not a proof that the mutation was caught - refuse it and name the row. Put a `--max-old-space-size` ceiling on the children in CI and mirror it locally so a blow-up fails the child with a heap error instead of taking the runner down. A failing row that CI cannot name three times in a row is a defect in the harness's failure path, not bad luck.
+**Fix/Lesson:** Pass primitive operands when an assertion compares DOM nodes: `assert.equal(document.activeElement === rows[2], true, 'ArrowDown focuses gamma')`. Strict identity stays the same. Only the operand type changes. If a child dies by signal, exits with a status other than 1, or has no failing-test marker, refuse the proof. Name the row. Set a `--max-old-space-size` ceiling on CI children and mirror it locally. A memory surge then gives the child a heap error instead of stopping the runner. If CI cannot name the failing row three times in a row, the harness's failure path has a defect.
 
 ### 100. A mutation runner reported correct tests as "matched no test" and "not a mutation proof"
 
-**Symptom:** A fire-style runner (plant a mutation, assert the named test fails, restore, assert it passes) failed on rows whose tests were correct: the restore run said the test pattern "matched no test", and two planted runs said "child termination is not a mutation proof" although the planted test did fail.
+**Symptom:** A fire-style runner failed on rows whose tests were correct. It plants a mutation, checks that the named test fails, restores the source, and checks that the test passes. The restore run said the pattern "matched no test". Two planted runs said "child termination is not a mutation proof" even though the planted test failed.
 
 **Cause:** The runner proves a result only from an indented result line in the last lines of output it keeps. `node --test` prints a top-level `test()` result unindented, so files without a `describe` never produce a qualifying line. Two set assertions failed with a `deepEqual` diff of about a thousand lines, which pushed the failure marker out of the kept tail. The batch speed never ran the runner, so both traps surfaced only at the milestone verify.
 
-**Fix/Lesson:** Wrap every node test file's tests in one `describe`. Write set assertions so a failure prints a bounded message: the first few missing and extra members plus both counts, asserted against `{ missing: [], extra: [], counts: [0, 0] }`. Run the mutation runner at least once per batch, not only at the milestone.
+**Fix/Lesson:** Wrap every node test file's tests in one `describe`. Limit a failed set assertion to the first few missing and extra members and both counts. Assert those fields against `{ missing: [], extra: [], counts: [0, 0] }`. Run the mutation runner at least once per batch, not only at the milestone.
 
 ### 101. A structural bounds gate failed on a part its scroller had clipped to nothing
 
 **Symptom:** The bounds gate reported a tab painting past its cell's right edge, although the tab sat inside a horizontal scroller that ended inside the cell.
 
-**Cause:** The gate intersects each part's box with every clipping ancestor and skipped a part only when both the painted width and height were zero. A part clipped to nothing horizontally keeps its full height and an `x` at its own left edge, past the cell, so the empty remainder failed the right bound.
+**Cause:** The gate intersects each part's box with every clipping ancestor. It skipped a part only if both painted dimensions were zero. A horizontally clipped part can keep its full height and an `x` at its left edge past the cell. The empty remainder failed the right bound.
 
 **Fix/Lesson:** A painted rectangle with zero width or zero height paints nothing: skip it when either is zero.
 
 ### 102. Cross-test accumulators and serial suites hid or invented end-to-end failures
 
-**Symptom:** A per-family brand-reach suite in serial mode reported one family and skipped every later one; switched to parallel mode, its final "every reach was exercised" test failed with zero counts while every family test had counted.
+**Symptom:** In serial mode, a per-family brand-reach suite reported one family and skipped every later family. In parallel mode its final "every reach was exercised" test failed with zero counts. Each family test had counted.
 
-**Cause:** A serial describe skips the rest after the first failure. In default mode the test runner restarts the worker after a failing test, which resets module-level state, so an aggregate test reads counters from only the tests after the last restart.
+**Cause:** A serial describe skips the rest after the first failure. In default mode the runner restarts the worker after a failed test. This resets module-level state. The aggregate test can read only counters from tests after the last restart.
 
-**Fix/Lesson:** Parameterize by family and assert each family's own coverage (when the family drew text, the brand reached some of it; when it has focusable parts, the brand reached some of them) inside that family's test. Never aggregate across tests through module state.
+**Fix/Lesson:** Parameterize by family. Assert each family's coverage inside its own test. If the family draws text, the brand must reach some of it. If it has focusable parts, the brand must reach some of them. Never aggregate across tests through module state.
 
 ### 103. Android text and fields measured taller and wider than the web from the same tokens
 
-**Symptom:** On Android only, a 16-point line laid out 19 points high, a notification body wrapped one line earlier, every small field stood 8 to 12 points above its frame, and a row of four text items was up to four points wider than the web run.
+**Symptom:** On Android only, a 16-point line laid out 19 points high. A notification body wrapped one line earlier. Every small field stood 8 to 12 points above its frame. A row of four text items was up to four points wider than on web.
 
-**Cause:** Three React Native Android defaults have no CSS counterpart: font padding around an explicit line height, a quality line-break strategy instead of greedy breaking, and the native text input's own vertical padding. Separately, Android rounds each text run up to a whole point of width, so one rounding allowance per cell is too small for a row of runs.
+**Cause:** Three React Native Android defaults have no CSS counterpart. They are font padding around explicit line height, a quality line-break strategy instead of greedy breaking, and text input vertical padding. Android also rounds each text run's width up to a whole point. One allowance per cell is too small for a row of runs.
 
-**Fix/Lesson:** Neutralize the defaults once, in the wrapper every text run and input goes through (`includeFontPadding: false`, `textBreakStrategy: 'simple'`, single-line `textAlignVertical: 'center'`, zero vertical input padding), never per component. Size the width allowance per platform from the rounding rule; never pad a token or widen the height allowance to absorb a default.
+**Fix/Lesson:** Neutralize the defaults in the shared wrapper, not per component. Use `includeFontPadding: false` and `textBreakStrategy: 'simple'`. Set single-line `textAlignVertical: 'center'` and zero vertical input padding. Size the width allowance for each platform from its rounding rule. Never pad a token or widen the height allowance to absorb a default.
 
 ### 104. A whole-roster native walk reported each cell's first layout
 
-**Symptom:** On iOS, a fluid button set measured as one row instead of stacked and a multiline tag set measured at the wrong height, while the same family walked alone measured correctly.
+**Symptom:** On iOS, a fluid button set measured as one row instead of stacked. A multiline tag set measured at the wrong height. The same family measured correctly when walked alone.
 
-**Cause:** The walker reported once layouts had been quiet for a short timer. A measured layout's corrective render commits in JavaScript at once, but its mount waits on the UI thread behind the whole-roster transaction of about two thousand cells, so the timer expired before the correction's layout arrived and the report held the first layout.
+**Cause:** The walker reported after a short period without layout events. A corrective render commits in JavaScript at once. Its mount waits on the UI thread behind a whole-roster transaction of about two thousand cells. The timer expired before the correction's layout arrived, so the report held the first layout.
 
-**Fix/Lesson:** Start the quiet period only after the layout of a marker rendered in a final confirming commit has arrived; every mount queued before it lands first. A fixed timer after the last layout seen is never proof that a native host has settled.
+**Fix/Lesson:** Render a marker in a final confirming commit. Start the quiet period only after the marker's layout arrives. Every mount queued before the marker lands first. A fixed timer after the last layout event does not prove that a native host has settled.
 
 ### 105. An operating-system control was exempted from the comparison when it could be seated
 
-**Symptom:** A native switch cell differed from its drawn twin by the size of the operating system's switch, and the first answer marked the cell by data and skipped it in the cross-platform assert.
+**Symptom:** A native switch cell differed from its drawn twin by the size of the operating system's switch. The first fix marked the cell in data and skipped it in the cross-platform assertion.
 
 **Cause:** The operating system control was laid out as the cell's content, so its fixed size replaced the drawn component's geometry.
 
-**Fix/Lesson:** Keep the drawn label, strut, row and state text and center the operating system control in the box the drawn track would occupy, with overflow visible, so the cell matches its drawn twin and compares like every other cell. Prefer a construction that makes the comparison hold over an exemption; a host missing the adapter the template asks for is a failure.
+**Fix/Lesson:** Keep the drawn label, strut, row and state text. Center the operating system control in the drawn track's box. Keep overflow visible. The cell then matches its drawn twin and compares like every other cell. Prefer a layout that passes the comparison to an exemption. Fail if a host lacks the adapter that the template asks for.
 
 ### 106. A memory guard that read resident size missed a 367 GB runaway
 
 **Symptom:** The machine ran out of application memory during a full mutation run. The operating system's memory report named one test process at 367 GB, 103 seconds old, with only 2.1 GB resident and the rest compressed. The process guard wrapped that run with a 3 GB per-process ceiling and sampled it four times a second, and it never fired. A background watchdog with a 16 GB ceiling did not fire either. In every earlier run the same guard had killed the same test within two seconds.
 
-**Cause:** Both the guard and the watchdog read resident size (`ps` `rss`). Resident size counts only the pages in physical memory now. Under memory pressure macOS compresses and swaps a process's pages as fast as the process allocates them, so resident size stays low while the process's real memory, its footprint, grows without bound. The guard had worked earlier only because the machine had free memory and the pages stayed resident. A wall-clock limit would not have helped: at the measured rate, 60 seconds is about 200 GB.
+**Cause:** Both the guard and the watchdog read resident size (`ps` `rss`). Resident size counts only the pages currently in physical memory. Under pressure, macOS compresses and swaps a process's pages as fast as the process allocates them. Resident size stays low while the process's footprint grows without bound. The guard worked earlier only because free memory let pages stay resident. A wall-clock limit would not have helped. At the measured rate, 60 seconds is about 200 GB.
 
-**Fix/Lesson:** Measure footprint, not resident size: resident plus compressed plus swapped memory (`footprint` on macOS, `VmRSS` plus `VmSwap` on Linux), and take the larger of the two readings so a failed reading never lowers the number. Stop the run as well when the operating system itself reports critical memory pressure, whatever the per-process numbers say. Give a background watchdog the same measure. Prove the measure with the incident's own numbers in a unit test (2.1 GB resident, 367 GB footprint must count as 367 GB), because the condition cannot be staged on demand. A containment that was only ever seen to work on an idle machine is untested for the case it exists for.
+**Fix/Lesson:** Measure footprint, not resident size. Footprint includes resident, compressed and swapped memory (`footprint` on macOS, `VmRSS` plus `VmSwap` on Linux). Take the larger of the two readings so a failed reading cannot lower the number. If the operating system reports critical memory pressure, stop regardless of process readings. Use the same measure for the background watchdog. The incident cannot be staged on demand. In a unit test, prove that 2.1 GB resident and 367 GB footprint count as 367 GB. Containment seen working only on an idle machine is untested for the case it must handle.
 
 ### 107. A written lesson stood in for a mechanism, and a killed test counted as a failing test
 
-**Symptom:** The runaway in entry 106 was a known failure. Entry 99 and two later project lessons already said that a failing assertion over a DOM node makes the assertion library format the whole node graph. The rule was "write the operand as a primitive", applied by hand. More than a hundred assertions still passed live nodes, each harmless until the day it failed. Four mutation rows had failed this way on every run for weeks: the guard killed each at its ceiling, the runner recorded the kill as proof that the mutation was caught, and the run stayed green. On the day of entry 106 the fourth row was not killed; its test process died by itself after 104 seconds, the runner saw exit status 1 and a failure marker for the file, and recorded a normal failing test.
+**Symptom:** The runaway in entry 106 was a known failure. Entry 99 and two later project lessons already described how a failed DOM node assertion makes the library format the whole node graph. The rule was "write the operand as a primitive", applied by hand. More than a hundred assertions still took live nodes. Each was harmless until it failed.
+
+Four mutation rows had failed this way on every run for weeks. The guard killed each at its ceiling. The runner counted each kill as proof of a caught mutation, so the run stayed green. On the day of entry 106 the guard did not kill the fourth row. Its test process died by itself after 104 seconds. The runner saw exit status 1 and a file failure marker, and recorded a normal failing test.
 
 **Cause:** Three gaps. A lesson that depends on every author remembering it is not enforced. A kill was accepted as evidence about the code under test, although a kill only says that the harness lost control. And the runner's proof check accepted a file-level failure line, which a dead test process also prints, as if a named test had failed.
 
-**Fix/Lesson:** Put the rule where no author can forget it: the test host wraps the assertion functions once, before any test file loads, so that an operand that is a live object (a DOM node, a rendered instance, an event, a style object) is compared by identity and reported by a short label, and the assertion library never formats it. Record every such call in a census mode, rewrite each site by hand to primitive operands, then switch the wrapper to refuse live operands outright. In a mutation runner, a kill by the guard or by the system is always a broken row, never a pass, and a failure counts only when a named test failed, not when the test file's process ended. When the same lesson is written down a second time, the second entry must be a mechanism.
+**Fix/Lesson:** Enforce the rule in the test host. Wrap the assertion functions once before loading any test file. Compare live operands (DOM nodes, rendered instances, events, style objects) by identity. Report a short label so the assertion library never formats the object. Record every such call in a census mode. Rewrite each call by hand to use primitive operands. Then make the wrapper reject live operands outright.
+
+In a mutation runner, a kill by the guard or system always breaks the row. Count a failure only when a named test fails, not when the test file's process ends. If the same lesson needs a second entry, make that entry a mechanism.
 
 ### 108. Upstream ranges resolved again on every clean install
 
@@ -2149,15 +2163,15 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** Each row of the run started its child under its own guard, and every guard truncated the same default log file at start. Each row overwrote the evidence of the rows before it.
 
-**Fix/Lesson:** A run that starts other guarded runs gives itself its own log file, and the local runner writes that log where the CI step writes its output. Read the summary from the outer log, never from the shared default log of the last child.
+**Fix/Lesson:** A run that starts other guarded runs uses its own log file. The local runner writes that log where the CI step writes its output. Read the summary from the outer log, never from the shared default log of the last child.
 
 ### 111. Mutation rows that could not fail
 
 **Symptom:** A full mutation run reported two rows that never fired: the planted change was in place and the named test still passed.
 
-**Cause:** The planted code had no effect on the output. One component set a disabled flag on its root on top of the flag from its shared behavior, so removing the behavior's flag changed nothing. Another component read a size token and drew it nowhere; the size came from a child component.
+**Cause:** The planted code had no effect on the output. One component duplicated the shared behavior's disabled flag on its root. Removing the behavior's flag changed nothing. Another component read a size token without drawing it. The size came from a child component.
 
-**Fix/Lesson:** A mutation row that has not been seen to fail in a full run is unproven, and it can be dead. Fix the code so the planted value is the only source of the output (one owner per property), then prove the row fires. A token that a component reads must reach a drawn part, and the test asserts the part that draws it.
+**Fix/Lesson:** A mutation row that has not failed in a full run is unproven and can be dead. Make the planted value the only source of the output, with one owner per property. Then prove the row fires. A token the component reads must reach a drawn part. Assert the part that draws it.
 
 ### 112. A planted mutation that did not parse counted as a caught mutation
 
@@ -2173,15 +2187,15 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The check resolved its list of focusable parts again for every index. Focusing the date field opened the calendar, so the next resolution included the calendar's buttons and every later index pointed at a different element. Paint was also matched by element position, which the opened calendar shifted.
 
-**Fix/Lesson:** Resolve the list of parts once, when the page opens, and keep those handles for the whole loop. Compare paint by a stable identity of the part (an id written on the part), never by position in a list that the test itself can change.
+**Fix/Lesson:** Resolve the list of parts once when the page opens. Keep those handles for the whole loop. Compare paint by part identity, using an id on the part. Never use its position in a list that the test can change.
 
 ### 114. A role brand that recolored a shared neutral value invented a leak
 
-**Symptom:** A second test brand, built to tell focus roles apart (entry 93), reported a focus leak on a secondary button's inset ring in a light scheme.
+**Symptom:** A second test brand distinguishes focus roles (entry 93). In a light scheme it reported a focus leak on a secondary button's inset ring.
 
 **Cause:** The brand had also recolored the inverse focus color. In that scheme its value was white, the same value as the page background and the button's inner ring. Parts that drew the background then looked like parts that still drew the template's focus color.
 
-**Fix/Lesson:** A role brand can only isolate a value that it makes unique. Mark a leak only for values that a unit test proves unique under that brand, such as the focus and interactive values. The test names every token that shares such a value in the unbranded build, so it fails when the layer is incomplete. Never recolor a value that also stands for a neutral surface.
+**Fix/Lesson:** A role brand can isolate only a value that it makes unique. Report a leak only if a unit test proves the value unique under that brand. Examples are focus and interactive values. The test names each token that shares such a value in the unbranded build. It fails when the layer is incomplete. Never recolor a value that also stands for a neutral surface.
 
 ### 115. A native walk that never went quiet never reported
 
@@ -2193,9 +2207,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 ### 116. A member that requires its parent grew without bound when sampled alone on native
 
-**Symptom:** On iOS one layout cell, a grid column sampled on its own, measured about 190 000 points tall and moved by one point on every layout pass. The web drew it at its normal height.
+**Symptom:** On iOS, one layout cell sampled a grid column on its own. It measured about 190 000 points tall. It moved by one point on each layout pass. The web drew it at its normal height.
 
-**Cause:** The column's automatic track is `flexGrow: 1` with `flexBasis: '0%'`, which is meant to grow along its grid row. With no grid around it, it grew along the cell body's height instead, which on native sits inside a scroll view with no definite height. The exact feedback loop in the native layout engine was not traced; mounting the column inside its grid ended it.
+**Cause:** The column's automatic track uses `flexGrow: 1` and `flexBasis: '0%'` to grow along its grid row. Without a grid it grew along the height of the cell body. On native the body sits in a scroll view with no definite height. The native layout feedback loop was not traced. Mounting the column in its grid ended the loop.
 
 **Fix/Lesson:** A component flagged as requiring its parent is sampled inside that parent everywhere: showcase, walker and reference. A unit test pins the wrapper and the direction in which the track grows, and a mutation row proves the test fails without the wrapper. Changing the walker's cell alignment did not change the result, because the column was outside any grid.
 
@@ -2219,9 +2233,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Symptom:** A local iOS walk measured every cell and reported no failure. The CI native gate failed the same commit on cell sizes.
 
-**Cause:** The local walk checked only its own report: render errors and unmeasured cells. The CI gate also compares each native cell with a web walk at the CI window width, and only that comparison catches a native layout that differs from the web.
+**Cause:** The local walk checked only its own report for render errors and unmeasured cells. The CI gate also compares each native cell with a web walk at the CI window width. Only that comparison detects a native layout that differs from the web.
 
-**Fix/Lesson:** A local native walk runs the assertion CI runs: a web reference walk at the CI width first, then the native walk compared with it cell by cell. A walk that checks only itself proves that the app renders, not that it lays out.
+**Fix/Lesson:** Use the same assertion for a local native walk as for CI. Run the web reference walk at the CI width first. Then run the native walk and compare each cell with the web reference. A walk that checks only itself proves that the app renders, not that it lays out correctly.
 
 ### 120. Reference cells far down a page drew the scrolled state
 
@@ -2229,7 +2243,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The upstream component reads its nearest scrolling ancestor and changes with that ancestor's scroll offset. Every cell shared the page's scroller, so a cell far down the page read a scrolled offset.
 
-**Fix/Lesson:** Give each reference cell its own clipping box, at scroll offset zero, so a component that reads its scrolling ancestor reads one that the cell controls.
+**Fix/Lesson:** Give each reference cell its own clipping box at scroll offset zero. A component that reads its scrolling ancestor then reads one that the cell controls.
 
 ### 121. A comparison with the adaptive layer switched on reported the library's own rule as an upstream difference
 
@@ -2269,7 +2283,7 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** React Native Web's layout event reports the element's `offsetWidth` and `offsetHeight`, which are whole pixels. A content width read from it lost its fraction, and the shares computed from the rounded widths moved the layout.
 
-**Fix/Lesson:** On the web, a measured size that feeds layout is read from the element's fractional box (`getBoundingClientRect`); the layout event only signals that a measure is due. A unit test and a mutation row pin the fractional read.
+**Fix/Lesson:** On web, read a measured size for layout from the element's fractional box (`getBoundingClientRect`). The layout event only signals that a measure is due. A unit test and a mutation row pin the fractional read.
 
 ### 126. Debug dumps keyed by state overwrote each other across sets
 
@@ -2297,9 +2311,9 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 ### 129. A focus ring mounted on focus read as content to a host's focus check
 
-**Symptom:** A host's brand reach test reported every sort button, batch action, collapsed search and expand button of a table family as "focus draws nothing" or "focus draws the browser ring". The library's own fidelity gates were green, and their focused states matched the reference's pixels.
+**Symptom:** A host's brand reach test reported "focus draws nothing" or "focus draws the browser ring" for every table sort button and batch action. It also reported those errors for every collapsed search and expand button in the family. The library's own fidelity gates passed, and their focused states matched the reference pixels.
 
-**Cause:** Each part mounted its ring element only while it was focused. The host check compares the elements a cell drew before focus with the same elements after it. It treats an element that focus mounts as content that focus opened, such as a calendar or a menu, so the ring was invisible to it. Three of the pressables also kept the browser's own outline ([entry 57](#_57-a-focus-ring-drawn-on-one-part-left-the-browser-s-own-ring-on-the-focused-element)). The library's gates compared pixels and named parts, and neither of them reads which element changed.
+**Cause:** Each part mounted its ring element only while focused. The host check compares the same cell elements before and after focus. It treats a newly mounted element as content that focus opened, such as a calendar or menu. The check did not see the ring. Three pressables kept the browser's own outline ([entry 57](#_57-a-focus-ring-drawn-on-one-part-left-the-browser-s-own-ring-on-the-focused-element)). The library's gates compared pixels and named parts. Neither comparison reads which element changed.
 
 **Fix/Lesson:** A focus indicator drawn as a separate element is mounted at rest with a clear border, and focus paints it. The pressable sets `outlineStyle: 'none'`. A unit test records the border color of every element before focus and asserts that focus changes exactly one of them, to the ring color. Detection question: does any element exist after focus that did not exist before it?
 
@@ -2309,15 +2323,15 @@ Never use a file-level `/* eslint-disable */` for this - it suppresses the rule 
 
 **Cause:** The fidelity gate opened two windows: the primary window (1280, above the large breakpoint) and the narrow window (375, below the medium one). A rule with three outcomes across two breakpoints has a middle band that neither window reaches.
 
-**Fix/Lesson:** A rule read from the window gets one compared window for each band it draws: below the first breakpoint, each band between two breakpoints, and past the last one. A reference names each extra window (`{ window, width }`), and a planted defect in the middle band proves that its window is drawn.
+**Fix/Lesson:** If a rule reads the window, compare one window per band. Include the band below the first breakpoint, every band between breakpoints, and the band past the last one. The reference names each extra window (`{ window, width }`). Plant a defect in the middle band to prove that the test draws its window.
 
 ### 131. A closing layer's pressables kept the browser's focus ring
 
-**Symptom:** A host's brand reach test reported "focus draws the browser ring" on a side panel's two closing areas: the band above the panel and the scrim beside it. Every row of the panel drew the family's ring, and the library's own gates were green.
+**Symptom:** A host's brand reach test reported "focus draws the browser ring" on both closing areas of a side panel. These were the band above the panel and the scrim beside it. Every row of the panel drew the family's ring, and the library's own gates passed.
 
 **Cause:** The two areas were plain pressables with a button role and a label, written directly and not through the button behavior. A button role makes an element a keyboard stop, so the browser drew its own outline on it. The family's ring came from the button behavior's keyboard-focus state, which these two areas never used. The library's gates read the rows that the reference draws focused, and the reference draws no focus on a closing area. This is the third time that only a host's focus check found a browser ring ([entry 57](#_57-a-focus-ring-drawn-on-one-part-left-the-browser-s-own-ring-on-the-focused-element), [entry 129](#_129-a-focus-ring-mounted-on-focus-read-as-content-to-a-host-s-focus-check)).
 
-**Fix/Lesson:** Each element that has a button role is a control, also a full-area closer such as a scrim or a band. Build it through the button behavior and draw the family's keyboard-focus ring on it, with `outlineStyle: 'none'` when it is not focused. A unit test focuses each such element and asserts the ring, then asserts that the focus a pointer press brings draws no ring. Detection question: which elements with a button role does the component render, and does a test focus each of them?
+**Fix/Lesson:** Every element with a button role is a control, including a full-area closer such as a scrim or band. Build it through the button behavior. Draw the family's keyboard focus ring on it. Set `outlineStyle: 'none'` when it is not focused. A unit test focuses each element and asserts the ring. It then asserts that focus from a pointer press draws no ring. Which elements have a button role? Does a test focus each of them?
 
 ## Adding a New Entry
 
