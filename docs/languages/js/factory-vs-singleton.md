@@ -30,7 +30,7 @@ Use factory pattern when **any** of these apply:
 - Module wraps external dependencies (DB, SDK, filesystem)
 - Different callers need different configurations
 - Module holds per-instance state (connections, pools, clients)
-- Module's public surface includes a React hook; the per-consumer state a hook binds into rendering cannot be shared across callers. See [React Hook Modules Are Factories](module-structure#react-hook-modules-are-factories)
+- The module's public interface includes a React hook. Callers cannot share the per-consumer state that the hook binds into rendering. See [React Hook Modules Are Factories](module-structure#react-hook-modules-are-factories)
 - Test isolation is required
 
 ### Benefits

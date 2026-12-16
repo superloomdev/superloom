@@ -28,7 +28,7 @@ Pure JavaScript that runs anywhere. These are technically Class A modules with a
 
 **Examples:**
 - `js-client-helper-crypto` - UUID, random strings, base64 using Web Crypto API
-- `js-client-helper-styler` - Theme engine with template-driven token generation (retired; superseded by `js-client-helper-themer`)
+- `js-client-helper-styler` - Retired theme engine with template-driven token generation. `js-client-helper-themer` replaces it.
 - `js-client-helper-font` - Font family registry, manifest schema, role-to-family resolution
 - `js-client-helper-themer` - Carbon-vocabulary token engine with three-tier cascade, resolve-then-emit pipeline
 
@@ -38,7 +38,7 @@ Pure JavaScript that runs anywhere. These are technically Class A modules with a
 
 ## Standalone Framework Modules
 
-Framework-bound modules with no pure parent. These are Class I modules: they depend on a UI framework (received by injection) and hold their framework-free logic in-package because that logic has no second consumer. The decision test in [`client/client-modules.md`](./client/client-modules.md#pure-core-with-extensions-or-a-single-framework-module) determines when a module is Class I versus Class G plus H.
+Class I modules have no pure parent. They receive a UI framework by injection. They keep framework-free logic in the package because that logic has no second consumer. The test in [`client/client-modules.md`](./client/client-modules.md#pure-core-with-extensions-or-a-single-framework-module) determines whether a module is Class I or Class G plus H.
 
 **Characteristics:**
 - Depends on a framework (`react`, `react-dom`, `react-native`, or Expo) received through the `Lib` container
@@ -57,7 +57,7 @@ Framework-bound modules with no pure parent. These are Class I modules: they dep
 
 ## Driver Wrapper Modules
 
-Client-side Class C modules that wrap a third-party storage engine and present a unified API across backends. The engine is injected via `shared_libs`; the module is constructed per loader call (factory pattern). See [`module-classes.md`](./module-classes.md#class-c-driver-wrapper) for the full Class C definition.
+Client-side Class C modules wrap a third-party storage engine and present a unified API across backends. The host injects the engine through `shared_libs`. Each loader call constructs a module instance (factory pattern). See [`module-classes.md`](./module-classes.md#class-c-driver-wrapper) for the full Class C definition.
 
 **Characteristics:**
 - Wraps a platform-native or browser storage engine (Web Storage, MMKV, SQLite)
@@ -69,7 +69,7 @@ Client-side Class C modules that wrap a third-party storage engine and present a
 - `js-client-helper-kv-localstorage` - Key-value store over browser Web Storage (localStorage/sessionStorage)
 - `js-rn-helper-kv-mmkv` - Key-value store over `react-native-mmkv` (JSI, mmap-backed)
 
-Both KV modules export the same 18-function API surface (9 sync + 9 async) so an application can swap between them at the loader level based on platform.
+Both KV modules export the same 18-function API (9 sync + 9 async). An application can select either module at the loader level based on the platform.
 
 **Documentation:** Standard driver pattern: `README.md` + `docs/api.md` + `docs/configuration.md` + `ROBOTS.md`.
 
@@ -216,7 +216,7 @@ The parent's README mentions the extension:
 
 ## Naming Taxonomy
 
-The full naming taxonomy for client-tier modules (runtime prefixes, framework-tier prefixes, suffixes, placement rules, promotion rule) lives in [`client/client-modules.md`](./client/client-modules.md). That page is the single source of truth. This catalog names shipped modules as reference examples of each pattern; it is not a module registry.
+[`client/client-modules.md`](./client/client-modules.md) defines the full naming taxonomy for client-tier modules: runtime prefixes, framework-tier prefixes, suffixes, placement rules, and the promotion rule. That page is the single source of truth. This catalog shows shipped examples of each pattern. It is not a module registry.
 
 ---
 

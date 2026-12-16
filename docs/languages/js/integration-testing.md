@@ -1,6 +1,6 @@
 # Integration Testing (Cloud)
 
-How to set up and run integration tests against **real cloud services** in an isolated sandbox account. Integration testing covers behavior the local emulators cannot - DynamoDB Streams, IAM policies, S3 versioning, real network latency, and so on. The same test code runs both tiers; only the environment variables change.
+This guide shows how to run integration tests against **real cloud services** in an isolated sandbox account. The tests cover behavior that local emulators cannot cover, such as DynamoDB Streams, IAM policies, S3 versioning, and real network latency. Both tiers run the same test code. Only the environment variables change.
 
 ## On This Page
 

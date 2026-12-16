@@ -1,6 +1,6 @@
 # Error Handling
 
-The framework recognizes **three** error categories. Each has exactly one correct disposal mechanism. Mixing them is the most common cause of confusing bugs and leaked diagnostic strings - so this document spells out which is which, why each exists, and how the service layer is responsible for translating between them.
+The framework recognizes **three** error categories. Each has exactly one way to handle it. Mixing them is the most common cause of confusing bugs and leaked diagnostic strings. This document describes the categories, why they exist, and how the service layer translates between them.
 
 ## On This Page
 
@@ -46,7 +46,7 @@ Each category has exactly one correct disposal mechanism.
 |---|---|---|---|
 | **Programmer error** | `throw new TypeError(...)` synchronously | Missing required argument, wrong shape passed to a helper function (e.g. `options.scope is required`) | The developer fixing the bug. Surfaces as an uncaught exception in dev/test. |
 | **Operational / state error from a helper module** | Return envelope `{ success: false, error: { type, message } }` | Storage adapter failed, cooldown active, network timeout, S3 PUT failed | Service-layer code that branches on `error.type` and logs `error.message`. **Never the end user.** |
-| **Domain / user-facing validation error** | Return `{ success: false, error: <DomainError> }` from a service or model, where `<DomainError>` is `{ code, message, status }` from `[entity].errors.js` | "Invalid email format", "Name too short", "User not found", "Email already in use" | **End users.** The controller forwards via `Lib.Functions.errorResponse`; the `message` lands in the HTTP response body. |
+| **Domain / user-facing validation error** | Return `{ success: false, error: <DomainError> }` from a service or model. `<DomainError>` is `{ code, message, status }` from `[entity].errors.js`. | "Invalid email format", "Name too short", "User not found", "Email already in use" | **End users.** The controller forwards the error through `Lib.Functions.errorResponse`. The HTTP response body contains the `message`. |
 
 ### Where Each Category Appears
 
@@ -79,19 +79,19 @@ Applying the heuristic to every error the `helper-verify` module can produce:
 | Error | Cause | Could correct caller still hit this? | Disposal |
 |---|---|---|---|
 | `options.scope is required` | Caller forgot to pass `scope` | **No** - if your code is correct, you always pass it | Throw `TypeError` |
-| `options.length must be a positive integer` | Caller passed `0` or `null` | **No** - your code wouldn't pass invalid values | Throw `TypeError` |
+| `options.length must be a positive integer` | Caller passed `0` or `null` | **No.** Correct code does not pass invalid values. | Throw `TypeError` |
 | `CONFIG.Store is required` | Loader called without storage adapter | **No** - one-time misconfiguration at module construction | Throw at loader time, before any per-call work |
-| `COOLDOWN_ACTIVE` | User submitted another OTP request 30s after the last one | **Yes** - this is the cooldown rule working as designed; correct code calls `createPin`, the system correctly says "wait" | Envelope - from `verify.errors.js` |
+| `COOLDOWN_ACTIVE` | User submitted another OTP request 30s after the last one | **Yes.** The cooldown rule works as designed. Correct code calls `createPin`, and the system correctly says "wait". | Envelope - from `verify.errors.js` |
 | `STORE_READ_FAILED` | DynamoDB is down, IAM token expired, network blip | **Yes** - your code is fine, the world is broken | Envelope - from `verify.errors.js` |
 | `STORE_WRITE_FAILED` | Same - infrastructure | **Yes** | Envelope - from `verify.errors.js` |
 
-The test draws a sharp line: **arg-shape mistakes and one-time misconfiguration throw; rate limits, validation outcomes, and infrastructure failures return envelope from the module's internal error catalog.**
+The test separates bugs from runtime outcomes. **Argument shape errors and one-time misconfiguration throw. Rate limits, validation outcomes, and infrastructure failures return an envelope from the module's internal error catalog.**
 
 ---
 
 ## Why Throw Programmer Errors
 
-Programmer errors mean the calling code has a bug. Returning them as an envelope shifts responsibility to a caller who shouldn't have caused the problem in the first place. Throwing fails the request loudly in dev and in CI tests, forcing the bug to be fixed before deploy.
+Programmer errors mean the calling code has a bug. An envelope makes the caller handle an outcome that correct code must not cause. Throwing makes the request fail visibly in development and in CI tests. This forces a fix before deployment.
 
 Services should call helpers with validated arguments and trust the helper. If a helper throws `TypeError`, the service has a bug to fix at the call site.
 
@@ -99,9 +99,9 @@ Services should call helpers with validated arguments and trust the helper. If a
 
 ### Why Operational Errors Are *Not* Thrown
 
-A natural follow-up question: if missing arguments throw, why don't `STORE_READ_FAILED` and `COOLDOWN_ACTIVE` throw? They are also the helper telling the caller "something went wrong."
+Missing arguments throw, but `STORE_READ_FAILED` and `COOLDOWN_ACTIVE` do not. All three tell the caller that something went wrong. Why use different mechanisms?
 
-The answer is the heuristic above (operational errors happen even with bug-free code), but it's worth being concrete about what would break if we threw them anyway:
+Operational errors happen even with bug-free code. This is what would break if the helper threw them:
 
 ```javascript
 // Today (envelope) - reads naturally, follows framework convention
@@ -136,7 +136,7 @@ Three concrete losses if we threw operational errors:
 
 3. **Async ergonomics.** `Promise.all([...])` becomes painful. One storage hiccup in a batch rejects the whole thing. With envelopes you can collect mixed results and decide per-item what to do (retry the storage failures, surface the cooldowns, succeed on the rest).
 
-Throwing also removes the helper's ability to return useful auxiliary data alongside the failure (e.g., a rate-limit response could one day include `retry_after_seconds`). An exception is just a value; an envelope is a shape that can grow.
+Throwing also prevents the helper from returning useful data alongside the failure. For example, a rate-limit response could one day include `retry_after_seconds`. An exception is just a value. An envelope is a shape that can grow.
 
 ---
 
@@ -153,15 +153,15 @@ If a service forwards a helper-module error directly to the controller, `Lib.Fun
 
 ### Why Helper Modules Catch SDK Errors at All
 
-A related design question worth answering: when the underlying SDK (DynamoDB, MongoDB, S3) **itself** throws an exception, the helper module catches it and converts it into a `{ type: 'STORE_READ_FAILED', message }` envelope. Why catch a thrown error just to re-package it?
+When the underlying SDK (DynamoDB, MongoDB, S3) throws an exception, the helper catches it. It converts the exception into a `{ type: 'STORE_READ_FAILED', message }` envelope. Why catch a thrown error just to repackage it?
 
 Two reasons:
 
-1. **Normalization.** DynamoDB, MongoDB, MySQL, Postgres, and S3 all throw different exception shapes (`ResourceNotFoundException`, `MongoServerError`, `pg.DatabaseError`, `AWS.S3.ServiceException`, etc.). The envelope is the framework's lingua franca for storage failures, so services don't need vendor-specific `catch` blocks. Branching on `error.type === 'STORE_READ_FAILED'` is the same code regardless of which backend is plugged in.
+1. **Normalization.** DynamoDB, MongoDB, MySQL, Postgres, and S3 throw different exception shapes (`ResourceNotFoundException`, `MongoServerError`, `pg.DatabaseError`, `AWS.S3.ServiceException`, etc.). The envelope gives storage failures a common shape. Services do not need vendor-specific `catch` blocks. The same `error.type === 'STORE_READ_FAILED'` check works for any backend.
 
-2. **Caller ergonomics under the adapter pattern.** Swapping DynamoDB for MongoDB should not ripple through every service that consumes `verify`. Without the catch-and-normalize step, vendor-specific exception types would leak upward; with it, service code is portable across backends.
+2. **Caller ergonomics under the adapter pattern.** Replacing DynamoDB with MongoDB should not require changes across the services that use `verify`. Without normalization, vendor-specific exception types would reach the service. Normalization keeps service code portable across backends.
 
-This is also why programmer errors throw `TypeError` rather than returning an envelope - they belong in a different channel than vendor-originated exceptions, which always get normalized into the envelope.
+For this reason, programmer errors throw `TypeError` instead of returning an envelope. They use a different channel from vendor exceptions. The helper always normalizes vendor exceptions into the envelope.
 
 ---
 
@@ -199,28 +199,28 @@ catch (error) {
 }
 ```
 
-The same shape applies to every backend in the SQL / NoSQL family, every storage adapter, every HTTP wrapper, and every queue helper. The driver and the wrapper change; the public contract does not.
+The same shape applies to every backend in the SQL / NoSQL family, every storage adapter, every HTTP wrapper, and every queue helper. The driver and wrapper can change. The public contract does not change.
 
-Keeping driver-specific wording out of the public envelope ensures that swapping backends (e.g. moving from `pg` to another Postgres client, or from Postgres to MySQL) changes zero bytes in the public contract.
+Keep driver-specific wording out of the public envelope. A backend swap then changes zero bytes in the public contract. Examples include moving from `pg` to another Postgres client or from Postgres to MySQL.
 
 ### Why the Rule Is Strict
 
 1. **Driver swaps stay invisible.** Replacing `pg` with another Postgres client, or migrating between SQL backends covered by sibling helpers, must not change a single byte of the public envelope. The catalog is the contract.
 2. **Consumer code stays portable.** Service-layer code branches on `error.type` only. If we expose `error.code === '23505'` for Postgres, a service eventually hard-codes it and breaks when the same logical condition surfaces from MySQL as `'ER_DUP_ENTRY'`.
 3. **Defense in depth against leakage.** End users see whatever the service forwards. If a service forwards the helper envelope verbatim, only the catalog message is exposed - driver wording cannot leak even when translation is forgotten.
-4. **Diagnostic information is preserved.** Debug logs retain everything the driver told us. Production debugging is unaffected; the wrapper purity rule does not cost any visibility.
+4. **Debug logs preserve diagnostic information.** They retain everything the driver reports. The wrapper purity rule does not reduce visibility in production debugging.
 
 ### Catalog Design Implication
 
-Operational error catalogs intentionally use coarse, generic types - `DATABASE_CONNECTION_FAILED`, `DATABASE_QUERY_FAILED`, `DATABASE_TRANSACTION_FAILED`. They describe what the **wrapper** experienced, not what the driver said. Granular distinctions (duplicate key, constraint violation, deadlock) belong in service-layer translation: the service maps the helper envelope to a domain error using whatever combination of `type` and surrounding context it needs.
+Operational error catalogs use coarse, generic types: `DATABASE_CONNECTION_FAILED`, `DATABASE_QUERY_FAILED`, `DATABASE_TRANSACTION_FAILED`. They describe what happened to the **wrapper**, not what the driver reported. Finer distinctions (duplicate key, constraint violation, deadlock) belong in service-layer translation. The service maps the helper envelope to a domain error. It uses the `type` and any context it needs.
 
-If a finer-grained distinction is genuinely needed at the helper boundary (e.g., the helper itself runs a deduplication check before calling the driver), it earns a new catalog entry - never a driver-specific code attached to an existing entry.
+If the helper boundary needs a finer distinction, add a catalog entry. An example is a deduplication check that the helper itself runs before it calls the driver. Do not attach a driver-specific code to an existing entry.
 
 ---
 
 ## Service-Layer Translation Is Mandatory
 
-Any service that calls a helper module **must** translate the helper's error envelope into a domain error from its own `[entity].errors.js` before returning to the controller.
+If a service receives a helper error envelope, it must translate the envelope into a domain error before it returns to the controller. The domain error comes from the service's own `[entity].errors.js`.
 
 ```javascript
 // user.service.js (illustrative)
@@ -302,7 +302,7 @@ The throw-vs-return decision maps to **when** in the request lifecycle the error
 | **Per-call argument shape** | Throw `TypeError` | Missing `options.scope`, non-integer `length`, wrong type for `value` |
 | **Per-call runtime condition** | Return envelope `{ success: false, error: { type, message } }` | Rate limit hit (`COOLDOWN_ACTIVE`), storage failed (`STORE_READ_FAILED`), business-rule rejection |
 
-Construction-time and per-call-argument errors are bugs that can be eliminated by writing correct code, so they fail loudly. Per-call runtime conditions are inherent to the operation and exist no matter how careful the caller is, so they return data the caller can branch on.
+Correct code avoids construction-time and per-call argument errors. These bugs fail loudly. Per-call runtime conditions are inherent to the operation, even when the caller is correct. They return data the caller can branch on.
 
 ---
 
@@ -340,20 +340,20 @@ return Lib.Functions.errorResponse(result.error, result.error.status);
 
 The envelope pattern is deliberate: every function that can fail returns `{ success: true, data }` or `{ success: false, error }`. The caller checks `result.success` before accessing data. This is more verbose than throwing, but it makes the error path explicit. You cannot accidentally ignore a failure because you forgot a `try/catch`.
 
-Which verbs return an envelope and which return a bare value is settled in [`function-naming.md`](function-naming.md) - Return Shape by Verb Class. The short form: predicates (`is`, `has`) return a bare Boolean; getters (`get`, `list`, `load`) return bare when the call cannot fail and an envelope when it can; mutators (`set`, `update`, `write`, `delete`, `remove`, `clear`, `cleanup`) return an envelope when they touch a persistent store.
+See [`function-naming.md`](function-naming.md) - Return Shape by Verb Class for the rules. Predicates (`is`, `has`) return a bare Boolean. Getters (`get`, `list`, `load`) return a bare value when the call cannot fail. They return an envelope when it can. Mutators (`set`, `update`, `write`, `delete`, `remove`, `clear`, `cleanup`) return an envelope when they touch a persistent store.
 
 ---
 
 ## Pure Engines: Modules With No Operational Errors
 
-The envelope exists for **operational** errors - expected outcomes of a working system (storage down, cooldown active) that correct caller code must branch on. A **pure engine** - a module that performs synchronous derivation only, with no I/O, no network, no external state (`helper-themer` is the reference) - has an **empty operational set**. Every failure it can produce is, by definition, the caller passing wrong data: a programmer error.
+An envelope carries an **operational** error, an expected outcome of a working system such as storage down or cooldown active. Correct caller code must branch on these outcomes. A **pure engine** performs only synchronous derivation. It uses no I/O, network, or external state. The reference is `helper-themer`. A pure engine has an **empty operational set**. Every failure means that the caller passed incorrect data, which is a programmer error.
 
 For such a module the house rule resolves cleanly without an envelope:
 
 - **Every failure throws.** There is no `{ success, error }` plumbing, because there is nothing operational to report.
 - **Thrown messages follow the [programmer-error format](#programmer-error-message-format)** - alias prefix, field path, expected shape.
-- The module still ships a frozen catalog if it throws from named error definitions; the catalog feeds the thrown messages instead of envelopes.
-- The exception is defined by the module's nature, not claimed for convenience: the moment a module performs I/O or holds external state, it has operational errors and the envelope rule applies in full.
+- If the module throws from named error definitions, it still ships a frozen catalog. The catalog supplies the thrown messages instead of envelopes.
+- The module's behavior determines whether the exception applies. Convenience does not. If a module performs I/O or holds external state, it has operational errors and the full envelope rule applies.
 
 **`Utils.error` is not an error model.** `helper-utils` exposes `Utils.error(...)` as a convenience constructor for consumers building ad-hoc `Error` objects. It is a utility function, not a sanctioned module-catalog shape - module catalogs use `{ type, message }` and nothing else.
 
@@ -361,7 +361,7 @@ For such a module the house rule resolves cleanly without an envelope:
 
 ## Type String Naming
 
-The `type` field of a catalog error is the stable identifier that service-layer code and logs branch on. Naming it correctly has two goals that sometimes pull in opposite directions: **clarity in logs** (which module produced this?) and **semantic honesty** (does the name accurately describe what happened?). Getting it wrong in either direction causes real harm.
+The `type` field of a catalog error is the stable identifier for branching in service-layer code and logs. The name has two goals that can conflict. **Clarity in logs** identifies the module that produced the error. **Semantic honesty** describes what happened accurately. A failure on either goal has consequences.
 
 ---
 
@@ -369,7 +369,7 @@ The `type` field of a catalog error is the stable identifier that service-layer 
 
 A mechanical rule like "always prefix with the module name" produces types that look authoritative but are often misleading:
 
-- `POSTGRES_DATABASE_QUERY_FAILED`. The module is `helper-sql-postgres`, but what does "Postgres" mean to a service receiving this? The service doesn't care which vendor threw the error; it cares that a **database query failed**. The vendor is irrelevant to the service and will change when you swap backends.
+- `POSTGRES_DATABASE_QUERY_FAILED`. The module is `helper-sql-postgres`. The service only needs to know that a **database query failed**. The vendor is irrelevant to the service and changes when you swap backends.
 - `VERIFY_COOLDOWN_ACTIVE`. `VERIFY_` tells you the module, but `COOLDOWN_ACTIVE` already has zero ambiguity. There is no other module that would emit a `COOLDOWN_ACTIVE` type. The prefix adds noise without adding signal.
 
 The real question to ask before naming a type is: **what piece of information is genuinely missing from the name without a prefix?**
@@ -405,7 +405,7 @@ These modules return errors that describe **outcomes of business logic**, not in
 
 The decision process for each error in a domain helper:
 
-1. **Is the name self-evidently unique to this module?** `COOLDOWN_ACTIVE` only makes sense in the context of verify. `ACTOR_TYPE_MISMATCH` only makes sense in auth. These have low collision risk. However, mixing prefixed and bare names in the same catalog is confusing; it implies some errors matter more than others. So the rule that follows applies to the whole catalog.
+1. **Is the name self-evidently unique to this module?** `COOLDOWN_ACTIVE` only makes sense in verify. `ACTOR_TYPE_MISMATCH` only makes sense in auth. These names have low collision risk. Mixing prefixed and bare names in one catalog implies that some errors matter more than others. The rule that follows applies to the whole catalog.
 
 2. **Could any other helper ever emit the same name?** `SERVICE_UNAVAILABLE`, `NOT_FOUND`, `EXPIRED` are common English words. Any module could plausibly produce them. Without a prefix, `error.type === 'NOT_FOUND'` in a log is unattributable.
 
@@ -446,7 +446,7 @@ Use the short logical name (`VERIFY_`, `AUTH_`), not the full package name (`JS_
 
 ### Intentionally Shared Semantics
 
-`SERVICE_UNAVAILABLE` means the same thing in every module: "storage is down, try again." That semantic sameness is real and should be preserved at the **service-layer translation step**, not in the type string. A service receiving both `VERIFY_SERVICE_UNAVAILABLE` and `AUTH_SERVICE_UNAVAILABLE` maps both to the same domain error (`Lib.User.errors.SERVICE_UNAVAILABLE`). The prefixed type strings communicate origin in logs; the domain error communicates the outcome to the caller.
+In every module, `SERVICE_UNAVAILABLE` means "storage is down, try again". Preserve that shared meaning at the **service-layer translation step**. Do not rely on the type string to convey it. A service maps both `VERIFY_SERVICE_UNAVAILABLE` and `AUTH_SERVICE_UNAVAILABLE` to the same domain error (`Lib.User.errors.SERVICE_UNAVAILABLE`). The prefixed type strings identify the origin in logs. The domain error communicates the outcome to the caller.
 
 ```javascript
 // service.js - both prefixed types map to the same domain error
@@ -464,7 +464,7 @@ if (result.error.type === 'AUTH_SERVICE_UNAVAILABLE') {
 
 The previous section (`Type String Naming`) governs the `type` field of catalog errors returned in envelopes. This section governs the **string passed to `throw new Error(...)` and `throw new TypeError(...)`** - the programmer-error channel.
 
-Programmer-error messages have exactly one audience: **a developer reading a stack trace.** They are not parsed by any runtime code, not seen by end users, not forwarded to monitoring as structured data. The only job of the string is to tell the developer two things in the fewest possible characters: *which module raised this* and *what their code did wrong*.
+Programmer-error messages have exactly one audience: **a developer reading a stack trace.** Runtime code does not parse them. End users do not see them, and monitoring does not receive them as structured data. The message conveys two things in the fewest possible characters: *which module raised the error* and *what the code did wrong*.
 
 ### The Rule
 
@@ -531,13 +531,13 @@ throw new Error('[Postgres] connection_string is required');
 
 1. **The module prefix lets a developer grep logs.** A stack trace shows the file path, but a Sentry/CloudWatch search box wants a substring. `[helper-auth]` is unambiguous and grep-friendly across the whole codebase.
 
-2. **The field path is the entire fix.** Almost every programmer error is "you didn't pass X correctly". Naming X precisely (`CONFIG.JWT.signing_key`, not "the JWT config") points the developer directly at the line they need to change.
+2. **The field path is the entire fix.** Almost every programmer error means the caller passed a field incorrectly. Name the field precisely (`CONFIG.JWT.signing_key`, not "the JWT config"). This points the developer to the line to change.
 
-3. **The expected shape closes the loop.** "Is required" alone doesn't tell the developer what to type; "is required (non-empty string)" does. The parenthetical is part of the value, not a footnote.
+3. **The expected shape completes the message.** "Is required" alone does not tell the developer what to type. The phrase "is required (non-empty string)" does. The parenthetical is part of the value, not a footnote.
 
-4. **No URLs because URLs lie.** Today the URL works. Six months from now it 404s, the docs site moved, the project was re-scoped, or the deployment doesn't have internet access. The stack trace is the only thing guaranteed to still be true.
+4. **Do not include URLs.** Today the URL works. Six months from now it 404s, the docs site has moved, or the project has changed scope. The deployment might lack internet access. Only the stack trace stays reliable.
 
-5. **No scoped or bare names because both are registry/layout concerns.** The alias is how the framework refers to itself in code, docs, and error strings; the publish scope (`@superloomdev`) and the bare package name live in `package.json` and the directory layout only.
+5. **Do not include scoped or bare names.** Both concern the registry or directory layout. The framework uses the alias in code, docs, and error strings. Its publish scope (`@superloomdev`) and bare package name appear only in `package.json` and the directory layout.
 
 ### Scope of This Rule
 

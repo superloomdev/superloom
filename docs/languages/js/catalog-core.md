@@ -71,7 +71,7 @@ In the JS implementation repository, core helper modules live under `helper-modu
 
 ### Provider Folder (Multi-Vendor)
 
-If a helper needs multiple implementations (for example, AWS vs GCP, or Chrome vs Firefox), place them under a `provider/` folder. Provider selection happens via injected config; the helper delegates to the selected implementation.
+If a helper needs multiple implementations (for example, AWS vs GCP, or Chrome vs Firefox), put them in a `provider/` folder. The injected config selects the provider. The helper delegates to that implementation.
 
 Adding a new provider (e.g., `gcp`) should require only:
 

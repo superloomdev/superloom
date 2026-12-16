@@ -106,7 +106,7 @@ The extension declares the parent as a peer dependency. This is the only tier wh
 
 An application's shared source defines ports for platform capabilities. Each build target supplies its own adapter set.
 
-The demo application defines two ports: Navigation and Fonts. The Expo build target supplies one set; the web build target supplies another. Icons are not a port: a glyph is a theme token (`icon.*`) whose SVG path data arrives inside the template and is drawn by the component library's own renderer, so no host supplies an icon set. These are not published packages. They are files inside the application's source tree.
+The demo application defines two ports: Navigation and Fonts. The Expo build target supplies one set of adapters. The web build target supplies another. Icons are not a port. A glyph is a theme token (`icon.*`). The template carries its SVG path data, and the component library's own renderer draws it. No host supplies an icon set. The adapters are files in the application's source tree, not published packages.
 
 ---
 
@@ -116,11 +116,11 @@ The table below is populated from the verified `package.json` files of each refe
 
 | Tier | Adapter declares parent as peer? | Reason |
 |---|---|---|
-| Driver | No | The driver has no parent; it wraps one external service |
-| Store | No | The store is passed to the parent at load time; the parent never imports the store |
+| Driver | No | The driver has no parent. It wraps one external service. |
+| Store | No | The parent receives the store at load time. It never imports the store. |
 | Transport adapter | No | Same as store: the adapter is passed to the parent |
 | Extension | Yes | The extension imports and consumes the parent at load time |
-| Host adapter | N/A | Not a published package; no `package.json` |
+| Host adapter | N/A | Not a published package. No `package.json`. |
 
 Cross-reference: [dependencies.md](dependencies.md) for the full peer dependency rules.
 
@@ -286,7 +286,7 @@ Three prohibitions:
 2. **No direct helper-module import in the fixture.** The loader wires helper modules. The fixture wires only stub adapters.
 3. **No inlined platform constant.** The platform value comes from the assembled theme, not from a hardcoded string in the fixture.
 
-Cross-reference: [module-testing.md](module-testing.md) covers module test loaders. This section covers application composition. The two are complementary: module testing injects dependencies into a single module; application testing supplies adapters to the composition root.
+Cross-reference: [module-testing.md](module-testing.md) covers module test loaders. This section covers application composition. The two approaches complement each other. Module testing injects dependencies into a single module. Application testing supplies adapters to the composition root.
 
 ---
 

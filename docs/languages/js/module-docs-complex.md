@@ -2,11 +2,11 @@
 
 > **Language:** JavaScript
 
-Class E feature modules (`auth`, `verify`, `logger`, `http-gateway`) and Class F dependent adapters (stores: `auth-store-*`, `verify-store-*`, `logger-store-*`; adapters: `http-gateway-adapter-*`) both ship a `docs/` folder. This guide defines the structure and content patterns for both. The two classes share the universal `docs/api.md` + `docs/configuration.md` pair and add different class-specific files on top: Class E adds `data-model.md`, `schemas.md` (whenever the module ships a `*.validators.js`), and an optional `runtime.md`; Class F stores add `schema.md` and `cleanup.md`; Class F adapters ship only `api.md` + `configuration.md`.
+Class E feature modules (`auth`, `verify`, `logger`, `http-gateway`) ship a `docs/` folder. Class F dependent adapters ship one too. These include stores (`auth-store-*`, `verify-store-*`, `logger-store-*`) and adapters (`http-gateway-adapter-*`). This guide defines the structure and content patterns for both classes. Both classes ship the universal pair `docs/api.md` + `docs/configuration.md`. Class E adds `data-model.md` and an optional `runtime.md`. It also adds `schemas.md` whenever the module ships a `*.validators.js`. Class F stores add `schema.md` and `cleanup.md`. Class F adapters ship only `api.md` + `configuration.md`.
 
 ## When to Create a docs/ Folder
 
-Every helper module ships a `docs/` folder. Per-backend operational detail (DDL, indexes, TTL behavior, IaC notes) is dense enough to warrant its own pages, and keeping it out of the README lets the README stay short. The shape of the folder differs by class, as the sections below detail.
+Every helper module ships a `docs/` folder. Each backend's operational details (DDL, indexes, TTL behavior, IaC notes) need their own pages. This keeps the README short. The shape of the folder differs by class, as the sections below show.
 
 Which class-specific pages a module adds depends on what it has:
 
@@ -85,7 +85,7 @@ Explain why things are the way they are:
 
 ### schemas.md
 
-**Purpose:** Document every validated contract at the module boundary: what a caller must pass, what an injected dependency (a store, an adapter) must provide, and what comes back. This is the home for everything `[module].validators.js` enforces. Every module ships a validators file (see `module-structure.md` - Universal Companion Files), but `schemas.md` ships only when that file enforces real contracts - a no-op validators file needs no schemas page.
+**Purpose:** Document every validated contract at the module boundary. State what the caller must pass, what an injected store or adapter must provide, and what the module returns. This page covers everything `[module].validators.js` enforces. Every module ships a validators file (see `module-structure.md` - Universal Companion Files). Ship `schemas.md` only when the file enforces real contracts. A no-op validators file needs no schemas page.
 
 **Disjoint from data-model.md.** `schemas.md` documents the boundary contracts (call inputs, the injected-dependency contract, the response envelope). `data-model.md` documents the persisted record shape. The two cross-link and never overlap.
 
@@ -120,7 +120,7 @@ A realistic `schemas.md` is **100-150 lines**. Each contract is a table, not pro
 
 **Structure:**
 
-```markdown
+````markdown
 # Configuration
 
 ## Required Configuration
@@ -157,7 +157,7 @@ Grouped by category:
 ## Environment-Specific Configuration
 
 How to handle dev/staging/prod differences.
-```
+````
 
 ---
 
@@ -165,16 +165,16 @@ How to handle dev/staging/prod differences.
 
 **Purpose:** Document **only** what differs when the module runs in a persistent-server runtime versus a serverless-function runtime. Nothing else.
 
-**What this file is for.** A persistent server (Express, Fastify, Koa, plain Node HTTP, ...) and a serverless function (AWS Lambda, Google Cloud Functions, Azure Functions, ...) construct the per-request `instance` differently and write responses differently. The rest of the module's call shape is identical. `runtime.md` exists to surface those two or three concrete adaptations and nothing more.
+**What this file is for.** Persistent servers include Express, Fastify, Koa, and plain Node HTTP. Serverless functions include AWS Lambda, Google Cloud Functions, and Azure Functions. The two runtime shapes construct the per-request `instance` and write responses differently. The rest of the module's call shape is identical. `runtime.md` documents only those two or three concrete adaptations.
 
-**Why "runtime", not "runtimes".** Singular: one document about runtime-shape adaptation, not a per-runtime cookbook. There is no per-framework integration guide on this page (no Express middleware tutorial, no Lambda handler boilerplate, no login/refresh/logout endpoint code). Those belong to the user's application code, not to module docs. The auth module documents its own call shape in [`api.md`](api.md) and its own configuration in [`configuration.md`](configuration.md); the user wires those into whatever framework they like.
+**Why "runtime", not "runtimes".** The singular names one document about runtime-shape adaptation, not a cookbook for each runtime. Do not include an Express middleware tutorial, Lambda handler boilerplate, or login/refresh/logout endpoint code. That integration belongs in the application, not the module docs. The auth module documents its call shape in `api.md` and its configuration in `configuration.md`. Users wire those into their chosen framework.
 
 **What does NOT go here:**
 
 - Bootstrap walk-throughs (covered by `configuration.md`).
 - Auth-module function call sites (covered by `api.md`).
 - Express middleware, login/refresh/logout endpoint code, active-devices UI examples (framework-specific application code, not module documentation).
-- Cold-start cost figures or RDS Proxy / connection-pool guidance (those depend on the storage adapter; covered in each Class F adapter's README).
+- Cold-start cost figures or RDS Proxy / connection-pool guidance. These depend on the storage adapter. Each Class F adapter's README covers them.
 - Schema provisioning (covered in each Class F adapter's README).
 - Error-type → HTTP status mapping (covered by `api.md`).
 
@@ -233,7 +233,7 @@ The README explains what the adapter enables and why its backend-specific approa
 
 ### docs/api.md (Class F)
 
-**Purpose:** Document the store contract this adapter implements. The contract is identical across all sibling adapters of the same parent (all `auth-store-*` packages implement the same eight methods), but each adapter documents its own version because the semantics around the contract can differ per backend (timing-safe lookups, batch deletes, programmer-error guards, integer coercion at the driver boundary).
+**Purpose:** Document the store contract this adapter implements. All sibling adapters of the same parent implement the same contract. For example, all `auth-store-*` packages implement the same eight methods. Each adapter documents its own behavior because backends can differ. Examples include timing-safe lookups, batch deletes, programmer-error guards, and integer coercion at the driver boundary.
 
 **Structure:**
 
@@ -372,7 +372,7 @@ A realistic Class F `docs/` folder is **~300-400 lines total** (api.md ~100, con
 - A one- or two-sentence selection rule (typically: match your application's database).
 - A pointer to each adapter package for backend-specific details. Each adapter's `docs/` folder has `api.md`, `configuration.md`, `schema.md`, `cleanup.md`.
 
-**Why no separate doc?** Each Class F adapter is a standalone package with its own README and its own `docs/` folder. Duplicating the per-backend operational detail in the Class E parent's `docs/` folder created two sources of truth: the parent might say one thing about index requirements while the adapter package said another. The framework's principle is one canonical source per concern. The adapter package is the authoritative source for that backend; the parent's README only points to the list.
+**Why no separate doc?** Each Class F adapter is a standalone package with its own README and `docs/` folder. Copying backend details into the Class E parent's `docs/` folder created two sources of truth. For example, the parent and the adapter could describe different index requirements. The framework has one canonical source per concern. The adapter package is the source of truth for its backend. The parent's README only points to the list.
 
 **README subsection template** (the only documentation the parent owns about adapters):
 
@@ -460,7 +460,7 @@ Extension modules consume parent modules. This is the extension pattern (differe
 
 ## Writing Style for docs/
 
-Reference mode, third-person, per [`documentation-authoring.md`](../../principles/documentation-authoring.md). The full voice doctrine, banned-vocabulary list, and review checklist live there; this section lists only the `docs/`-specific habits.
+Use third person for reference prose, per [`documentation-authoring.md`](../../principles/documentation-authoring.md). That document has the full voice rules, banned vocabulary, and review checklist. This section lists only habits specific to `docs/`.
 
 1. **Lead with the use case, stated about the module.** "This page applies when a flow needs...", not "You need this when...".
 2. **Progressive examples.** Start simple, add complexity. Examples use real, specific values.
@@ -493,7 +493,7 @@ For backend-specific configuration, schema, indexes, and TTL behavior, see each 
 ### Class E parent modules
 
 - [ ] Every record field is documented in `docs/data-model.md`
-- [ ] Every validated contract is documented in `docs/schemas.md` (config schema, per-call options, the injected-dependency contract, the response envelope), with the throw-versus-return discipline stated once at the top
+- [ ] `docs/schemas.md` documents every validated contract: the config schema, per-call options, the injected-dependency contract, and the response envelope. State the throw-versus-return discipline once at the top.
 - [ ] `docs/schemas.md` and `docs/data-model.md` are disjoint and cross-link (boundary contracts vs persisted shape)
 - [ ] Design decisions explained (not just what, but why)
 - [ ] Code examples are runnable
@@ -508,10 +508,10 @@ For backend-specific configuration, schema, indexes, and TTL behavior, see each 
 - [ ] `docs/configuration.md` documents every config key the adapter owns, peer dependency, environment variable, and the testing tier
 - [ ] `docs/schema.md` contains the verbatim DDL or createIndex / CreateTable calls and backend-specific syntax notes
 - [ ] `docs/cleanup.md` states the TTL behavior of this backend and the recommended cleanup mechanism
-- [ ] No `docs/data-model.md` (the parent owns the data model; document only mapping divergences in `docs/schema.md`)
+- [ ] No `docs/data-model.md`. The parent owns the data model. Document only mapping divergences in `docs/schema.md`.
 - [ ] No `docs/runtime.md` (cross-link to the parent's `docs/runtime.md` from `docs/cleanup.md` instead)
 - [ ] No comparison with sibling adapters anywhere in the package
-- [ ] README follows the full Universal Section list (Title, Tagline, What This Is, Why Use This Module, Hot-Swappable, Aligned with Superloom Philosophy, Extended Documentation, Adding to Your Project, Testing Status, License) condensed to ~70-90 lines
+- [ ] README follows the full Universal Section list, condensed to ~70-90 lines. It starts with Title, Tagline, What This Is, and Why Use This Module. Next come Hot-Swappable, Aligned with Superloom Philosophy, and Extended Documentation. It ends with Adding to Your Project, Testing Status, and License.
 - [ ] No `## Install` block in the README. Section 9 ("Adding to Your Project") points to the parent module's install instructions and the loader-pattern doc
 - [ ] No `## Usage` or Quick Start in the README
 
