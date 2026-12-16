@@ -35,10 +35,12 @@ The rule: **every file has one audience, and the audience sets the register.** A
 
 | Register | Style | Files in Superloom | Files in an adopted project |
 |---|---|---|---|
-| Agent | ASD-STE100 Simplified Technical English | `AGENTS.md`, workflow files, skill wrappers, plans and their working files in `__dev__/` | `AGENTS.md`, `MEMORY.md`, `docs/principles/`, `docs/platform/`, `docs/ai/`, decision records, `docs/conventions.md`, plans, skills, the closing "For AI agents" section of `README.md` |
-| Human | The voice and prose mechanics in this document | `docs/` (the public site), `README.md` above its closing section, module READMEs, code comments | `README.md` above its closing section, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, operator guides, code comments and docstrings, interface copy |
+| Agent | ASD-STE100 Simplified Technical English | All authored files except the human-first files in this table | `AGENTS.md`, `MEMORY.md`, `docs/principles/`, `docs/platform/`, `docs/ai/`, decision records, `docs/conventions.md`, plans, skills, the closing "For AI agents" section of `README.md` |
+| Human | The voice and prose mechanics in this document | Each `README.md` and the website business pages: `website/index.md`, `website/privacy.md`, and `website/terms.md` | `README.md` above its closing section, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, operator guides, code comments and docstrings, interface copy |
 
-Superloom's `docs/` stay in the human register because they are the public site; `AGENTS.md` carries their rules to agents in the agent register. Every `README.md` ends with a short "For AI agents" section in the agent register: the read order, the commands to run before a commit, and the files that hold the rules.
+Write the Superloom `docs/` in the agent register, except for files named `README.md`. The docs section of the website shows the same text. `AGENTS.md` summarizes the rules for agents.
+
+Every `README.md` ends with a short "For AI agents" section in the agent register. The section gives the read order, the commands to run before a commit, and the files that hold the rules.
 
 The agent register applies the writing rules of ASD-STE100, the controlled language of aircraft maintenance manuals:
 

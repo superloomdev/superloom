@@ -195,7 +195,7 @@ Question: do the changed files follow the documented writing rules for their reg
 
 Source of truth: `docs/principles/documentation-authoring.md` (Two Registers, Prose Mechanics, Banned Vocabulary).
 
-First, put each changed file in its register. Agent register: `AGENTS.md`, workflow files, skill wrappers and plan files. Human register: `docs/` and READMEs.
+First, put each changed file in its register. Each `README.md` and each website business page is human-first. Other Superloom files use the agent register. This includes `docs/` except its `README.md` files.
 
 Mandatory checks for every file:
 
@@ -224,7 +224,8 @@ Mandatory checks for agent-register files:
 // turbo
 ```bash
 # Cwd = codebase-superloom
-python3 website/scripts/ste-check.py AGENTS.md .devin/workflows/*.md
+git ls-files -z -- ':(glob)docs/**/*.md' ':(glob,exclude)docs/**/README.md' |
+  xargs -0 python3 website/scripts/ste-check.py AGENTS.md .devin/workflows/*.md .devin/skills/*/SKILL.md
 ```
 
 Before you trust a zero result, prove that the STE check finds a planted sentence with a semicolon.
