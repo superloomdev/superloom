@@ -9,6 +9,7 @@ Rules checked (docs/principles/documentation-authoring.md, Two Registers):
   CONTR   a contraction
 A code span, a link, a path or a number with its unit counts as one word.
 Skipped: frontmatter, fenced code blocks, headings, table separator rows.
+Skipped also: the generated `## On This Page` block. It repeats the headings.
 Exit: 0 when no finding, 1 otherwise. Output: one line per finding, then a count line.
 """
 
@@ -40,6 +41,7 @@ def list_units(path):
     # Yield (line number, text) for each prose unit: a line, or one table cell
     lines = open(path, encoding="utf-8").read().splitlines()
     in_code = False
+    in_toc = False
     in_front = bool(lines) and lines[0].strip() == "---"
     for number, raw in enumerate(lines, 1):
         text = raw.strip()
@@ -50,7 +52,17 @@ def list_units(path):
         if text.startswith("```"):
             in_code = not in_code
             continue
-        if in_code or not text or text.startswith("#") or re.fullmatch(r"\|?[\s:|-]+\|?", text):
+        if in_code:
+            continue
+        # The generated block ends at its `---` line, or at the next H2
+        if text == "## On This Page":
+            in_toc = True
+            continue
+        if in_toc:
+            if text != "---" and not text.startswith("## "):
+                continue
+            in_toc = False
+        if not text or text.startswith("#") or re.fullmatch(r"\|?[\s:|-]+\|?", text):
             continue
         cells = [c for c in text.strip("|").split("|")] if text.startswith("|") else [text]
         for cell in cells:
