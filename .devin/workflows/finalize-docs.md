@@ -91,7 +91,7 @@ Evidence required:
 - The count of Markdown links scanned in the blast-radius files.
 - The file-existence result of each relative file link.
 - The anchor-existence result of each cross-file `path#anchor` link **and** each same-file bare `#fragment` link. This includes the `On This Page` list of a file.
-- The anchor checks use the built HTML as ground truth. Run the anchor audit script after the website build:
+- The anchor checks use the built HTML as ground truth. In full mode, run the anchor audit after the website build. In `check` mode, use existing HTML only if it reflects the docs under review. If the HTML is missing or stale, report the anchor check as unverified. Do not build in `check` mode:
 
 ```
 python3 website/scripts/anchor-audit.py [repo-root]
@@ -245,7 +245,7 @@ Question: can readers find the files, are the files in the correct place, and is
 Evidence required:
 
 - For new or moved files: the chosen folder and the reason.
-- For each blast-radius file: the `On This Page` block, checked against the heading ids of the built HTML. Run the TOC check script after the website build:
+- For each blast-radius file: the `On This Page` block, checked against the heading ids of the built HTML. In full mode, run the TOC check after the website build. In `check` mode, use the same HTML freshness condition as Pass 2. If the HTML is missing or stale, report the TOC check as unverified:
 
 ```
 python3 website/scripts/toc-generate.py [repo-root] --check
@@ -316,10 +316,9 @@ Question: does the docs website build, and does it include the current docs surf
 
 Evidence required:
 
-- Run `npm run build` from `website/` when the repository has a `website/package.json`.
-- Verify exit code 0.
-- Record the critical build errors and the informational warnings separately.
-- Verify that the `website/docs/` sync output exists after the build, when the site uses a docs sync step.
+- In full mode, run `npm run build` from `website/` if `website/package.json` exists. Verify exit code 0. Record critical build errors and informational warnings separately.
+- In `check` mode, do not run the build. Record whether existing HTML reflects the docs under review. If the HTML is missing or stale, report the build and HTML-dependent checks as unverified.
+- If the build keeps its synced `website/docs/` output, verify that it exists. If the build removes the sync output on success, verify the published HTML instead.
 - Check that the sidebar, the nav, the index or a parent page links to each touched doc.
 
 Output:

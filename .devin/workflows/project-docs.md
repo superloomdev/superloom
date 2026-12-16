@@ -15,7 +15,7 @@ This mode writes the management layer for a product whose main repository does n
 1. Make sure that the target is the product's **main repository** (usually the server). If the target is a satellite repository, stop and name the main repository.
 2. Collect the items below from the user, or from a product definition that the user gives. Items: identity (problem, solution, one-line description), actors, applications, services, common thread, scale assumptions. Do not invent an item. Ask for each missing item. Scale numbers can be examples. Label them as assumptions and make sure that they agree with each other.
 3. Write `PROJECT.md` with all ten sections in the fixed order of the principles document. If a section does not apply, write "Not applicable" and the reason.
-4. Write the first rows of the feature ledger. Each row names at least one application, one entity and one module. Reject a row that names none. IDs start at `F-001` and do not change.
+4. Write the first rows of the feature ledger. Each row names at least one application, one entity and one module. Reject a row if any of the three is missing. IDs start at `F-001` and do not change.
 5. Write `CHANGELOG.md` in the Keep a Changelog format, with only an `[Unreleased]` section.
 6. Add the `PROJECT.md` link line to the `README.md` of each satellite repository that the applications table names.
 7. Run the audit mode before you report the work as done.

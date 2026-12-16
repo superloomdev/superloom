@@ -8,7 +8,7 @@ This workflow turns knowledge from a conversation into documentation. The input 
 
 Invoke as: `/learn [knowledge]` or `/learn` (harvest mode).
 
-When this workflow is done, run `/finalize-docs` to validate and propagate. This workflow captures. That workflow makes the change official.
+When this workflow is done, recommend `/finalize-docs` to validate and propagate. Do not invoke it automatically.
 
 ## Operating Principle
 
@@ -91,10 +91,10 @@ If you renamed or reworded a term, search for the old term. Fix each hit in the 
 // turbo
 ```bash
 # Cwd = codebase-superloom
-grep -rn "[old-term]" docs/ | tail -20
+set -o pipefail; grep -rn "[old-term]" docs/ | tail -20
 ```
 
-Run the search again after the fixes. Stop only when the search finds nothing, or only historical mentions that you justify one by one.
+After each fix, run the search again. Exit 1 with no output means there are no matches. Treat any other nonzero status as a command failure. Keep only justified historical mentions, such as pitfall entries that document the original failure. Report the file, line and reason for each retained hit. If the output reaches the limit, inspect the remaining hits before passing the gate.
 
 ## Step 6 - Hand off and report
 

@@ -283,7 +283,7 @@ The owner starts a session with the prompt `dev mode. Continue plan NNNN.` The s
 3. The last two lines of `__dev__/execution/NNNN/progress.md`.
 4. Only the sections of the plan file that `now.md` names.
 
-The session never reads the whole plan, a log, or `plans/history/`. A conversation summary is never a source. When a summary and `now.md` disagree, `now.md` is correct.
+The session never reads the whole plan, the logs of a plan, or `plans/history/`. A conversation summary is never a source. When a summary and `now.md` disagree, `now.md` is correct.
 
 A session that opens a `blocked` plan stops and tells the owner the blocker.
 

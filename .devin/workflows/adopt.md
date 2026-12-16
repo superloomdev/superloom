@@ -168,9 +168,10 @@ Fix each finding and run the sweep again. Two clean passes in a row end the phas
 
 ## Phase 8 - Detach
 
-1. Commit locally with a Conventional Commit message and no AI attribution. If Git has no author identity, ask the owner which identity to use. Do not change the Git configuration.
-2. Tell the owner: "Adoption done. Remove Superloom from this workspace, open a new session, and say start."
-3. The owner's new `start` must return the project's own session block. The cold-feature check of "The Detach Test" runs in that session.
+1. Present the planned documentation changes and the Phase 7 evidence. STOP for the owner's approval of the local commit.
+2. After approval, commit locally with a Conventional Commit message and no AI attribution. If Git has no author identity, ask the owner which identity to use. Do not change the Git configuration.
+3. Tell the owner: "Adoption done. Remove Superloom from this workspace, open a new session, and say start."
+4. The owner's new `start` must return the project's own session block. The cold-feature check of "The Detach Test" runs in that session.
 
 ## Mode: refresh
 
@@ -200,6 +201,7 @@ Ask for the project name and the platform. Ask if the project inherits from an a
 - [ ] `MEMORY.md` written, and `README.md` ends with "For AI agents"
 - [ ] Credit line in `README.md` and the principles index, and nowhere else
 - [ ] Phase 7: two clean passes
+- [ ] Planned documentation changes and Phase 7 evidence reviewed, and local commit approved
 - [ ] Local commit, no remote, no attribution
 - [ ] No file in `[SUPERLOOM]` changed
 
