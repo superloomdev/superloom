@@ -2,7 +2,7 @@
 
 > Conventional Commits to structured CHANGELOG.md
 
-`CHANGELOG.md` is an optional companion file. It exists only when a module has a meaningful, consumer-visible change to record. Add an entry for breaking changes, new features, behavior-changing bug fixes, and security fixes; skip cosmetic or internal-only changes (renames, `var`-to-`let` swaps, spacing cleanup, function reordering, comment edits, documentation-only improvements). A same-version republish writes nothing. See [`bump-checklist.md`](bump-checklist.md) Step 4 for the full rule.
+`CHANGELOG.md` is an optional companion file. It exists only when a module has a meaningful, consumer-visible change to record. Add an entry for breaking changes, new features, behavior-changing bug fixes, and security fixes. Skip cosmetic or internal-only changes. Examples include renames, `var`-to-`let` swaps, spacing cleanup, function reordering, comment edits, and documentation-only improvements. A same-version republish writes nothing. See [`bump-checklist.md`](bump-checklist.md) Step 4 for the full rule.
 
 ## Conventional Commits
 

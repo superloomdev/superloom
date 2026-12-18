@@ -157,7 +157,7 @@ The engine stub lives in `_test/` and implements the native module's JavaScript 
 
 ## Component Testing with react-test-renderer
 
-A Class I module that ships hooks (for example, a `useIdle` or `useTimer` hook) tests the hook's logic by calling it inside a test component rendered with `react-test-renderer`. The test asserts on the rendered output or on side effects.
+A Class I module that ships hooks (for example, `useIdle` or `useTimer`) tests each hook's logic inside a test component. The component calls the hook, and `react-test-renderer` renders the component. The test asserts on the rendered output or on side effects.
 
 ```javascript
 // _test/test.js
@@ -251,7 +251,7 @@ Integration testing with Metro and Expo is an application-level concern, not a m
 
 ### React Native Web Alias Tier
 
-Aliasing `react-native` to `react-native-web` in a test package lets shared components render under `node --test` with no Expo in the module graph. The alias maps the `react-native` import to `react-native-web` at resolution time, so components that call `View`, `Text`, and `StyleSheet` render through React DOM without Metro, without a browser, and without any `expo-*` package installed.
+Aliasing `react-native` to `react-native-web` in a test package lets shared components render under `node --test` with no Expo in the module graph. At resolution time the alias maps the `react-native` import to `react-native-web`. Components that call `View`, `Text`, and `StyleSheet` render through React DOM. They need no Metro, browser, or installed `expo-*` package.
 
 This makes the alias tier a portability check, not only a unit-test convenience. If a shared component imports `expo-router` or any other `expo*` package, the test fails with `MODULE_NOT_FOUND` because the test package has no Expo dependency. The failure is the signal: shared source has acquired an app-framework coupling that the portability fence forbids.
 
@@ -299,7 +299,7 @@ E2E tests are an application concern. Modules do not ship E2E tests. The contrac
 
 `FlatList` and `VirtualizedList` under React Native Web must have a bounded height to make windowing possible. An unbounded list expands to fit its content and mounts the full roster, so a row-count assertion that passes locally does not prove virtualization.
 
-A test that claims virtualization asserts an exact or fixed upper bound on the mounted-row count that is below the full roster, and reaches a late row by scrolling the real scroll node. A local-versus-CI row-count difference is evidence of a layout or viewport precondition, not permission to relax the threshold: loosening a threshold until it passes converts a real signal into a green check.
+A test that claims virtualization asserts an exact count or fixed upper bound for mounted rows. That count or bound is below the full roster. The test also reaches a late row by scrolling the real scroll node. A row-count difference between local and CI runs points to a layout or viewport precondition. It does not permit relaxing the threshold. Loosening a threshold until it passes hides a real signal.
 
 ### Application UI Acceptance
 
@@ -321,7 +321,7 @@ Unit tests do not claim browser layout coverage. Screenshot tests do not replace
 - Playwright visual comparisons: `expect(page).toHaveScreenshot()`, stable state first, same browser/OS environment, animations disabled.
 - WCAG 2.2 SC 1.4.10: no two-dimensional scrolling at 320 CSS px for vertical pages.
 - WCAG 2.2 SC 1.4.12: no clipping, overlap, or loss when line height, paragraph spacing, letter spacing, and word spacing are overridden to the criterion values.
-- Testing Library principle: functional locators prefer role/label/text; `data-testid` is reserved for geometry or otherwise inaccessible structure.
+- Testing Library principle: functional locators prefer role, label, or text. Reserve `data-testid` for geometry or otherwise inaccessible structure.
 
 #### Viewports and deterministic geometry
 
@@ -331,7 +331,7 @@ Run page acceptance at fixed viewports (e.g., 320x568, 375x667, 768x1024, 1280x7
 - No visible element extends left of `-1` or right of `viewport width + 1`.
 - No pair of designated page sections overlaps.
 - Root contains nonzero visible content and a route-ready sentinel is visible.
-- Vertical scrolling is allowed; a fixed page-height ceiling is forbidden.
+- Allow vertical scrolling. Do not set a fixed page-height ceiling.
 
 At the narrowest viewport, repeat overflow, visibility, and overlap checks after applying WCAG text-spacing overrides (line-height 1.5, paragraph margin-bottom 2em, letter-spacing 0.12em, word-spacing 0.16em).
 
@@ -345,17 +345,17 @@ Assert computed pixels exactly in Chromium for deterministic values. Do not use 
 - **Read after the layout settles.** A component that measures its content and then fits it renders twice. A test reads its boxes only after the text and control boxes hold still for a set time ([pitfall 128](../../../dev/pitfalls.md#_128-a-host-test-read-the-first-layout-pass-of-a-component-that-fits-by-measuring)).
 - **Find paint by what paints.** A heuristic that finds the box a text paints in ignores a transparent border or background ([pitfall 124](../../../dev/pitfalls.md#_124-a-transparent-border-became-a-text-box-and-hid-a-planted-overflow)).
 - **Model device text from every template.** A text model that predicts wrapping on a device reads the type of each template: size, weight and letter spacing. It also reads the font's pair kerning and measures every line, the last one included ([pitfall 127](../../../dev/pitfalls.md#_127-a-text-model-for-device-rooms-read-one-template-s-type)).
-- **Compare a window rule in every band.** Compare a rule read from the window in each band it draws: below the first breakpoint, between each pair, and past the last ([pitfall 130](../../../dev/pitfalls.md#_130-a-window-rule-with-three-bands-was-proven-in-two-of-them)).
+- **Compare a window rule in every band.** Compare a rule read from the window in each band it draws. Include the band below the first breakpoint, each band between breakpoints, and the band past the last ([pitfall 130](../../../dev/pitfalls.md#_130-a-window-rule-with-three-bands-was-proven-in-two-of-them)).
 - **Compare native against web at the CI width.** A local native walk compares each cell with a web walk at the window width CI uses ([pitfall 119](../../../dev/pitfalls.md#_119-a-local-native-walk-passed-while-the-ci-native-gate-failed)).
 - **Isolate what a reference reads from its page.** A reference cell for a component that reads its scrolling ancestor gets its own clipping box at offset zero ([pitfall 120](../../../dev/pitfalls.md#_120-reference-cells-far-down-a-page-drew-the-scrolled-state)). A debug dump is keyed by every dimension that repeats state names ([pitfall 126](../../../dev/pitfalls.md#_126-debug-dumps-keyed-by-state-overwrote-each-other-across-sets)).
 
 #### Dev-server freshness
 
-Production Playwright must always use a fresh server (`reuseExistingServer: false` in CI and `npm run verify`). A build identity (git SHA + lockfile hash) served at a known endpoint lets a freshness check compare the served identity to the identity computed before launch. A `dev:fresh` command checks the configured port, fails loudly with PID and remedy on a mismatch, and never silently increments the port. Killing a stale process remains an explicit human action.
+Production Playwright must always use a fresh server (`reuseExistingServer: false` in CI and `npm run verify`). A known endpoint serves the build identity (git SHA + lockfile hash). The freshness check compares it to the identity computed before launch. A `dev:fresh` command checks the configured port, fails loudly with PID and remedy on a mismatch, and never silently increments the port. Killing a stale process remains an explicit human action.
 
 #### Visual baseline environment
 
-A dedicated serial Playwright project runs visual regression in a pinned browser environment. Animations are disabled, color scheme is fixed, locale and timezone are fixed, and device scale factor is 1. Only stable page regions are captured after fonts and data are ready. Platform-specific snapshots use Playwright's standard naming; the CI-authoritative platform (Linux Chromium) is the only one committed. Use `maxDiffPixels: 0` after eliminating external font and network nondeterminism. If a proven platform antialiasing difference remains, use the smallest measured `maxDiffPixels` and document the reason; never use a percentage threshold.
+A dedicated serial Playwright project runs visual regression in a pinned browser environment. Animations are disabled, color scheme is fixed, locale and timezone are fixed, and device scale factor is 1. Only stable page regions are captured after fonts and data are ready. Platform-specific snapshots use Playwright's standard naming. Commit snapshots only for the CI-authoritative platform (Linux Chromium). Use `maxDiffPixels: 0` after eliminating external font and network nondeterminism. If a proven platform antialiasing difference remains, use the smallest measured `maxDiffPixels` and document the reason. Never use a percentage threshold.
 
 #### Script lifecycle
 

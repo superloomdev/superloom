@@ -903,7 +903,7 @@ Add to entity namespaces section:
 |--------|------|
 | **Package Index** | Returns `{ Entity: fn, ... }` - non-executed constructors |
 | **Entity Execution** | `Models.Entity(Lib, {})` - called individually in loader |
-| **Dependencies** | List in header comment; execute in dependency order |
+| **Dependencies** | List them in the header comment. Execute them in dependency order |
 | **Config Privacy** | `_config` stays in loader scope, never on `Lib.Entity` |
 | **Extended Pattern** | Base → Lib → Extended → Merge → Config Merge → Service/Controller |
 | **File Structure** | Follow exact 3-line header, spacing, and section patterns |

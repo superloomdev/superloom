@@ -25,7 +25,7 @@
 - Receive validated DTOs from controllers and return structured envelopes (`{ success, data }` or `{ success, error }`)
 - Act as the **brain** of the application - they decide *what happens* when a controller invokes an action
 
-In Domain-Driven Design terminology, this is the layer often called "Application Service" or "Use Case." We use the simpler name `Service` and the directory is `src/server/service/`.
+Domain-Driven Design often calls this layer "Application Service" or "Use Case." We use the simpler name `Service` and the directory `src/server/service/`.
 
 ---
 
@@ -34,7 +34,7 @@ In Domain-Driven Design terminology, this is the layer often called "Application
 | Principle | Detail |
 |---|---|
 | **All business rules and orchestration here** | Nowhere else |
-| **Receives `(instance, dto)` from controllers** | Execution context first, validated data second; never raw request data |
+| **Receives `(instance, dto)` from controllers** | Execution context first and validated data second. Never pass raw request data |
 | **Interacts with infrastructure only through `Lib`** | DBs, queues, cloud APIs are reached via injected helper modules |
 | **Stateless per request** | No hidden global state |
 | **Returns structured envelopes** | `{ success, data }` on success, `{ success, error }` on failure |
@@ -82,7 +82,7 @@ For example, the user service lives at `src/server/service/user.service.js`.
 
 ## Module Initialization Pattern
 
-Services receive `Lib` and `Config` via the loader. They use `Lib` to access helpers and other loaded modules; they use `Config` for environment-specific behavior.
+Services receive `Lib` and `Config` via the loader. They use `Lib` to access helpers and other loaded modules. They use `Config` for environment-specific behavior.
 
 ```javascript
 // src/server/service/user.service.js
