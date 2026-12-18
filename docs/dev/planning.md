@@ -21,6 +21,7 @@ This document tells how a developer and an AI agent keep track of long work. The
 - [Sessions](#sessions)
   - [Read order](#read-order)
   - [The autonomous word](#the-autonomous-word)
+  - [Standing Permissions](#standing-permissions)
   - [The status line](#the-status-line)
   - [The closing message](#the-closing-message)
   - [When the conversation drifts off-topic](#when-the-conversation-drifts-off-topic)
@@ -298,6 +299,25 @@ An autonomous session ends a turn for three things only:
 - A thing that only the owner can do, for example a login.
 
 An autonomous session never uses `OWNER ACTION:` to confirm an action that the plan names exactly. Without the word, the session asks one time before each action of the plan that destroys something.
+
+### Standing Permissions
+
+A plan cannot name each fact of the world. Two permissions stand in each plan. The executor uses them without a question.
+
+| Permission | The executor can do this | Conditions, all necessary |
+|---|---|---|
+| Consequence | Change a file that the plan does not name | The file is in a repository that the plan changes. The file states the old form of a rule, a name or a command that the plan changes. The change makes that statement agree with the new form, and it changes nothing else. The change starts no publish of a package |
+| Goal already true | Count a step as done without its action | The state that the step makes is true before the step runs. An example is a branch to delete that is not there |
+
+The executor records each use on the progress line of the unit, with the file or the step and what it saw. The closing message of the plan lists each use.
+
+These cases are not in the permissions. Each one is an escalation:
+
+- A file in a repository that the plan does not change.
+- A change that adds a rule, or that changes the meaning of a rule.
+- A destructive action on a target that the plan does not name.
+- A result that differs from the plan in a number, a name or a count.
+- A choice between two results that are both possible.
 
 ### The status line
 
