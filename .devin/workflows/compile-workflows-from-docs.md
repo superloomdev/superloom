@@ -218,7 +218,7 @@ The generator verifies itself with a headless workshop against dummy modules. Th
    - **Medium:** a Class F store adapter (for example `dummy-store-memory`), a stateful factory in memory
    - **Complex:** a Class E feature module (for example `dummy-feature`), with parts and several files
 
-   Each dummy module is minimal on purpose: the entry file, three companions, `package.json`, the `_test/` set, `README.md` and `ROBOTS.md`. They do not need a publish, and they do not need to pass lint. They exist to exercise the audit and fix phases of the workflow.
+   Each dummy module is minimal on purpose: the entry file, three companions, `package.json`, `eslint.config.js`, the `_test/` set, `README.md` and `ROBOTS.md`. The `eslint.config.js` is the re-export of the shared preset, as in each real module. Thus each sweep reads that legal import. They do not need a publish, and they do not need to pass lint. They exist to exercise the audit and fix phases of the workflow.
 
 3. **Run the Audit workflow** against each dummy module. Run it headless: read the workflow, execute its phases and produce the report in the conversation. Then verify these items:
    - The audit converges (two clean passes in a row, or documented findings).
