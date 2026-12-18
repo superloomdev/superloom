@@ -1,6 +1,6 @@
 # README Versioning Section (Template)
 
-This page provides a copy-paste **Versioning** section that every helper module's `README.md` should include. The module-local paths inside the snippet (`./ROBOTS.md`, `./CHANGELOG.md`) resolve from the **module's own `README.md`**, not from this docs page - which is why this page renders the snippet verbatim rather than hyperlinking each reference. Cross-repo documentation links use absolute `https://superloom.dev` URLs so they resolve from any module in any repository.
+This page provides a copy-paste **Versioning** section that every helper module's `README.md` should include. The module-local paths inside the snippet (`./docs/api.md`, `./docs/configuration.md`, `./CHANGELOG.md`) resolve from the **module's own `README.md`**, not from this docs page - which is why this page renders the snippet verbatim rather than hyperlinking each reference. Cross-repo documentation links use absolute `https://superloom.dev` URLs so they resolve from any module in any repository.
 
 ## How to use
 
@@ -21,7 +21,7 @@ See `package.json` for the current version number.
 
 ### Public API
 
-The public API is documented in [ROBOTS.md](./ROBOTS.md). All functions and configuration options listed there are subject to semantic versioning.
+The public API is documented in [docs/api.md](./docs/api.md) and [docs/configuration.md](./docs/configuration.md). All functions and configuration options listed there are subject to semantic versioning.
 
 ### Changelog
 

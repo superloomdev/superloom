@@ -24,7 +24,7 @@ export default {
 
 - Returns `false` on success (no errors)
 - Returns an array of error objects on failure. Each shaped `{ code, message, status }` from `[entity].errors.js`
-- The caller checks `if (validation_errors)`; truthy means errors exist
+- The caller checks `if (validation_errors)`. A truthy value means errors exist.
 
 ## On This Page
 
@@ -103,18 +103,18 @@ SurveyValidation.validateCreate(title, description, questions, rules);
 
 ## Use Utils Type-Check Primitives
 
-Hand-written validation does not mean hand-written type checks. `helper-utils` is the foundation module every other module already injects, and it owns the type-check primitives. **Type guards call those primitives; they never re-derive the check with a raw `typeof`.**
+Hand-written validation does not mean hand-written type checks. Every other module already injects `helper-utils`, the foundation module that owns the type-check primitives. **Type guards call those primitives. They never repeat the check with a raw `typeof`.**
 
-The reason is correctness before consistency. Two of the primitives are strictly stronger than the `typeof` expression they replace, and the raw form silently admits a value the validator was written to reject:
+Correctness comes before consistency. Two primitives are strictly stronger than the `typeof` expressions they replace. The raw form silently accepts a value that the validator must reject:
 
 | Raw check | Utils primitive | Why the primitive is not merely shorter |
 |---|---|---|
 | `typeof arg !== 'number'` | `!Lib.Utils.isNumber(arg)` | `typeof NaN` is `'number'`, so the raw form accepts `NaN`. `isNumber` rejects it |
 | `typeof arg === 'object' && arg !== null` | `Lib.Utils.isObject(arg)` | `typeof null` is `'object'`, so the raw form needs a second clause that is easy to omit |
-| `typeof arg !== 'function'` | `!Lib.Utils.isFunction(arg)` | Same predicate; called for uniformity so every type guard in the file reads alike |
-| `typeof arg !== 'string'` | `!Lib.Utils.isString(arg)` | Same predicate; called for uniformity |
-| `typeof arg !== 'boolean'` | `!Lib.Utils.isBoolean(arg)` | Same predicate; called for uniformity |
-| `arg == null` | `Lib.Utils.isNullOrUndefined(arg)` | Same predicate; names the intent instead of relying on loose equality |
+| `typeof arg !== 'function'` | `!Lib.Utils.isFunction(arg)` | Same predicate. Use it so every type guard in the file reads alike |
+| `typeof arg !== 'string'` | `!Lib.Utils.isString(arg)` | Same predicate. Use it for consistency |
+| `typeof arg !== 'boolean'` | `!Lib.Utils.isBoolean(arg)` | Same predicate. Use it for consistency |
+| `arg == null` | `Lib.Utils.isNullOrUndefined(arg)` | Same predicate. It names the intent instead of relying on loose equality |
 
 Range and sign checks stay inline next to the primitive, because they are domain rules rather than type questions: `if (!Lib.Utils.isNumber(ms) || ms <= 0)`.
 
@@ -125,7 +125,7 @@ The rule covers **both** validation surfaces of a module, not just the companion
 - `[module].validators.js` - load-time config assertions and per-call options assertions
 - `[module].js` - inline guards inside public functions that return an error envelope rather than throwing
 
-A module that reaches for `Lib.Utils.isNullOrUndefined` in one guard and a raw `typeof` in the next guard of the same function is the failure this rule exists to prevent. Mixed forms inside one module are a consistency violation, and the stronger primitives make them a correctness one.
+This rule prevents mixed guards in a function: `Lib.Utils.isNullOrUndefined` in one guard and a raw `typeof` in the next. Mixed forms in a module violate consistency. They also violate correctness where the primitives are stronger.
 
 ### Not a Type Guard: Argument-Shape Dispatch
 
@@ -141,17 +141,17 @@ start: function (key, options) {
   }
 ```
 
-This is dispatch on argument shape. It rejects nothing and produces no error, so no primitive applies. The same holds for duck-typing a host-supplied collaborator (`typeof source.subscribe === 'function'`), where the test is whether a capability is present rather than whether an input is well formed.
+This is dispatch on argument shape. It rejects nothing and produces no error, so no primitive applies. The same rule holds for duck-typing a collaborator from the host (`typeof source.subscribe === 'function'`). That check looks for a capability, not a well-formed input.
 
 ### Identifier Format and Wire Parsing
 
-When an identifier reaches a wire format that is parsed back into parts, prefer a parse that cannot be ambiguous over a constraint on the caller's data. A reserved character is justified only when relaxing it would break a correctness property, never merely to make parsing easier.
+If a parser splits a wire identifier into parts, prefer an unambiguous parse to a constraint on the caller's data. Reserve a character only when allowing it would break correctness, not just to make parsing easier.
 
-The technique is **fixed-width right-anchored parsing**. If the trailing segments have known lengths and character sets, the parser reads from the right: the last `N` characters are the final segment, the `M` characters before that are the middle segment, and everything remaining is the leading segment. No delimiter-based `split` is needed, and the leading segment may contain any character, including ones a naive split would treat as delimiters.
+The technique is **fixed-width right-anchored parsing**. If the trailing segments have known lengths and character sets, the parser reads from the right. The last `N` characters are the final segment. The `M` characters before that are the middle segment. All remaining characters form the leading segment. The parser needs no delimiter-based `split`. The leading segment can contain any character, even one a naive split would treat as a delimiter.
 
 `auth.parseAuthId` uses this technique. `token_key` is exactly 16 characters from an alphanumeric charset, `token_secret` is exactly 48 from the same charset, and `actor_id` is everything before them. A standard UUID containing hyphens parses correctly because the parser never splits on `-`.
 
-For composite internal keys (DynamoDB sort keys, MongoDB `_id` composites), the separator is `\u001F` (ASCII Unit Separator), a non-printable control character that cannot appear in any human-readable identifier. This eliminates the need for a caller-facing constraint on `actor_id` or `tenant_id`: `begins_with` queries on `actor_id + '\u001F'` are inherently safe because `\u001F` cannot appear in `actor_id`. This follows the precedent set by `helper-distinct-queue-store-dynamodb`, which uses `\u001F` as its sort key delimiter for the same reason. A belt-and-braces validation remains: callers must not include `\u001F` in any identifier, even though the character is not typeable through normal input methods.
+Composite internal keys include DynamoDB sort keys and MongoDB `_id` composites. Their separator is `\u001F` (ASCII Unit Separator), a non-printable control character that cannot appear in a human-readable identifier. This removes the need for a caller-facing constraint on `actor_id` or `tenant_id`. A `begins_with` query on `actor_id + '\u001F'` is safe because `\u001F` cannot appear in `actor_id`. The `helper-distinct-queue-store-dynamodb` module uses `\u001F` as its sort key delimiter for the same reason. As a safeguard, validation still forbids `\u001F` in identifiers, even though normal input methods cannot type it.
 
 ---
 

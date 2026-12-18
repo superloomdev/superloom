@@ -10,7 +10,7 @@ How a module's `package.json`, npmrc, test directory, and dependencies must be c
 - [`versioning/bump-checklist.md`](versioning/bump-checklist.md) - the step-by-step version-bump procedure including SemVer classification, commit format, multi-module bumps, and post-publish verification.
 - [`module-docs.md`](module-docs.md) - what every module README must contain (badges, sections, ordering). This file scopes only the `package.json` and `_test/` layout.
 
-This page scopes **package-configuration rules**; the companion docs scope **how to run the pipeline** and **how to bump a version**.
+This page defines **package-configuration rules**. The companion docs explain **how to run the pipeline** and **how to bump a version**.
 
 ## On This Page
 
@@ -104,19 +104,19 @@ Without it, `npm pack` includes everything that is not in `.gitignore` - meaning
 - Place `.npmignore` at the module root (alongside `package.json`).
 - It must exclude at minimum: `_test/`, `eslint.config.js`, `.github/`, `THOUGHTS.md`.
 - It must include (i.e. not accidentally exclude): the main entry file, `README.md`, `ROBOTS.md`, `docs/`, `package.json`, and any `parts/` or `src/` subdirectories that contain production code.
-- `README.md`, `ROBOTS.md`, and `docs/` ship intentionally - `README.md` links to both, and those links must resolve for anyone reading the package page or consuming the package.
+- `README.md`, `ROBOTS.md`, and `docs/` ship with the package. `README.md` links into `docs/`, and those links must resolve on the package page and in the package. `README.md` does not link to `ROBOTS.md` and does not name it. `ROBOTS.md` ships for AI agents, and an agent reads it in the package.
 - `THOUGHTS.md` is an internal engineering decision journal for contributors. It must never ship in the published tarball. See [THOUGHTS.md convention](module-thoughts-file.md).
 - Verify with `npm pack --dry-run` from the module root before publishing. The output lists every file that would be included.
 
-**Canonical reference:** For the exact file contents and the complete exclusion list, refer to `js-helper-utils` - it is the simplest base module and serves as the reference implementation for all JS helper modules. Copy its `.npmignore` as your starting point and adjust only for module-specific additions (e.g. `parts/` subdirectory modules need no adjustment; adapter modules with a `schema/` folder may need to verify it is included).
+**Canonical reference:** `js-helper-utils` is the simplest base module and the reference for all JS helper modules. It shows the exact file contents and the full exclusion list. Copy its `.npmignore`. Adjust it only for module-specific additions. A module with a `parts/` subdirectory needs no change. An adapter with a `schema/` folder may need to verify that the package includes it.
 
-Note: other languages have their own equivalent mechanisms (Python: `MANIFEST.in` or `pyproject.toml` exclude patterns; Java: Maven/Gradle publish configuration). Each language's publishing documentation covers its own convention. The principle is the same: every published package must explicitly control what ships.
+Other languages have equivalent mechanisms. Python uses `MANIFEST.in` or `pyproject.toml` exclude patterns. Java uses Maven or Gradle publish configuration. Each language's publishing docs cover its convention. Every published package must explicitly control what it ships.
 
 ## Linter Configuration
 
 Every JS module **must** have an `eslint.config.js` file at its root (ESLint flat config, required for ESLint v10+).
 
-Linter config is a three-line re-export of the shared `@superloomdev/js-helper-eslint-config` package. The shared config is the single source of truth for all lint rules; per-module overrides are not permitted. The config must be present for `npm run lint` to work as part of the pre-publish gate.
+Linter config is a three-line re-export of the shared `@superloomdev/js-helper-eslint-config` package. The shared config defines all lint rules. Modules must not override them. The pre-publish gate needs this config to run `npm run lint`.
 
 **Canonical consumer form:**
 
@@ -130,10 +130,10 @@ Application-tier repos with JSX and browser globals use the `app` preset instead
 Three properties of the shared config are policy, not preference:
 
 - **`ecmaVersion: 2022`** - matches the Node.js 24+ engine floor.
-- **No `argsIgnorePattern` / `caughtErrorsIgnorePattern`.** Underscore-prefixed parameters (`_param`, `catch (_err)`) are forbidden; lint must flag them. Parity parameters keep their real name with `// eslint-disable-line no-unused-vars`; unused catch bindings use `catch {`. See [`code-formatting.md` -> Parameter Naming](code-formatting.md#parameter-naming).
+- **No `argsIgnorePattern` / `caughtErrorsIgnorePattern`.** Lint must flag forbidden underscore-prefixed parameters (`_param`, `catch (_err)`). Parity parameters keep their real name with `// eslint-disable-line no-unused-vars`. Use `catch {` for unused catch bindings. See [`code-formatting.md` -> Parameter Naming](code-formatting.md#parameter-naming).
 - **`js-helper-eslint-config` is the head of the CI chain.** It must publish before any other module. The CI workflow (`ci-publish-helper-modules.yml`) chains `test-eslint-config` and `publish-eslint-config` ahead of all other test/publish jobs.
 
-Note: other languages have their own linter conventions (Python: `ruff` or `pylint` config; etc.). Each language's module structure documentation covers its own convention.
+Other languages have their own linter conventions. For example, Python can use `ruff` or `pylint` config. Each language's module structure docs cover its convention.
 
 ## Required Scripts
 
@@ -163,7 +163,7 @@ module-name/
 
 - `_test/package.json` must have `"private": true`
 - Reference the module under test as `"file:../"` in dependencies
-- Reference published `@your-org` packages by version for peer dependencies (never `file:` for siblings - that breaks in CI; see [`pitfalls.md` entry 8](../../dev/pitfalls.md))
+- Reference published `@your-org` packages by version for peer dependencies. A `file:` reference to a sibling breaks in CI. See [`pitfalls.md` entry 8](../../dev/pitfalls.md)
 - **No `.npmrc` in `_test/`** - use global npmrc
 
 ## Same-Version Republish for Generated Packages
