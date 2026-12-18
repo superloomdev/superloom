@@ -1,6 +1,6 @@
 # Server Controller Modules
 
-`server-controller` modules are the **thin adapters** between [`server-interfaces`](server-interfaces) and [`server-service`](server-service-modules.md). Their job is to translate a standardized internal request into validated DTOs, delegate the work to the service layer, and translate the service's structured result back into a standardized response. Controllers contain **no business logic**.
+`server-controller` modules are the **thin adapters** between [`server-interfaces`](server-interfaces) and [`server-service`](server-service-modules.md). They translate a standardized internal request into validated DTOs and delegate the work to the service layer. Then they translate the service's structured result into a standardized response. Controllers contain **no business logic**.
 
 ## On This Page
 
@@ -96,7 +96,7 @@ The controller uses the [base model and server model](model-modules.md) to:
 - Perform **domain sanitization** (canonical formatting)
 - Perform **domain validation** (rules, invariants)
 
-It then creates **input DTOs** using model-provided DTO builders, invokes the corresponding **service** functions with the validated DTOs, and maps service outputs and errors to a **transport-neutral response** envelope.
+It then creates **input DTOs** using DTO builders from the model. It calls the corresponding **service** functions with the validated DTOs. Then it maps service outputs and errors to a **transport-neutral response** envelope.
 
 ---
 

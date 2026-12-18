@@ -2,7 +2,7 @@
 
 > **Language:** JavaScript
 
-The model layer is where every entity defines its **shape, validation rules, errors, and business processes**. It is split into three peer packages - `base-model`, `server-model`, `client-model` - that compose into a single namespace at runtime via key-by-key merge in the loader. This document covers all three.
+The model layer is where every entity defines its **shape, validation rules, errors, and business processes**. It has three peer packages: `base-model`, `server-model`, and `client-model`. At runtime the loader merges their keys into a single namespace. This document covers all three.
 
 ## On This Page
 
@@ -97,7 +97,7 @@ Keys not provided (`undefined`) are simply **not added** to the resulting object
 
 ### `[entity].validation.js` Cross-Module Validation
 
-If validation delegates to another model (e.g., `User` validating an email via `Contact`), the validation module must use the **loader pattern** to receive `Lib` and access `Lib.OtherModel`.
+If validation delegates to another model, the validation module must use the **loader pattern**. For example, `User` can validate an email via `Contact`. The loader pattern lets the validation module receive `Lib` and access `Lib.OtherModel`.
 
 ```javascript
 // User validation that uses Contact's email validator
@@ -114,7 +114,7 @@ Never directly `import` another entity's model from inside a validation file - i
 | **DTO** (Data Transfer Object) | Documentation - describes the conceptual pattern of transforming data shapes |
 | **Data** | Code - the actual API uses `data` for the module name (e.g., `user.data.create()`, `user.data.toPublic()`) |
 
-This is intentional. Docs describe the **what** (DTO pattern); code implements the **how** (data module).
+This is intentional. Docs describe the **what** (DTO pattern). Code implements the **how** (data module).
 
 ### Base Model - Boundary Rules
 
@@ -135,7 +135,7 @@ This is intentional. Docs describe the **what** (DTO pattern); code implements t
 
 ## Server Model Modules
 
-`server-model` adds **server-only properties and methods** to base models - audit trails, internal IDs, admin-only DTOs, policy rules. They are **peer packages** to the base model, not subclasses. Both packages produce the same shape independently; the loader merges them at runtime.
+`server-model` adds **server-only properties and methods** to base models: audit trails, internal IDs, admin-only DTOs, and policy rules. They are **peer packages** to the base model, not subclasses. Both packages produce the same shape independently. The loader merges them at runtime.
 
 ### Peer Package Pattern
 
@@ -211,7 +211,7 @@ After the merge, callers access `Lib.Survey.data.*` transparently - both base an
 
 ## Client Model Modules
 
-`client-model` adds **client-relevant properties and methods** to base models - client-side metadata, state tracking, lightweight presentation validations. Same peer-package pattern as `server-model`. Independently loaded; merged by the client-side loader.
+`client-model` adds **client-relevant properties and methods** to base models: client-side metadata, state tracking, and lightweight presentation validations. It follows the same peer-package pattern as `server-model`. The client-side loader loads the packages independently and merges them.
 
 ### What Belongs in Client Model
 

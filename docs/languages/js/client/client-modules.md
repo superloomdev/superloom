@@ -48,7 +48,7 @@ A module with no browser or framework dependency never carries `client`. It goes
 
 ### Dev-Tooling Packages
 
-A `js-helper-*` package that is consumed only as a devDependency (never at runtime) is a dev-tooling package. It carries the `js-helper-*` prefix because it has no browser, Node, or framework runtime dependency, but it is excluded from peer dependency contracts and never appears in a consumer's `dependencies`. `js-helper-eslint-config` is the reference example: every module lists it in `devDependencies`, no module lists it in `peerDependencies` or `dependencies`.
+A `js-helper-*` package that is consumed only as a devDependency (never at runtime) is a dev-tooling package. It carries the `js-helper-*` prefix because it has no browser, Node, or framework runtime dependency. It is excluded from peer dependency contracts and never appears in a consumer's `dependencies`. `js-helper-eslint-config` is the reference example: every module lists it in `devDependencies`, no module lists it in `peerDependencies` or `dependencies`.
 
 ---
 
@@ -56,7 +56,7 @@ A `js-helper-*` package that is consumed only as a devDependency (never at runti
 
 The framework tier describes which React variant a module targets. These prefixes sit on top of the runtime tier: a framework-tier module still has a runtime classification, but its prefix reflects the framework constraint.
 
-The axis that separates these four prefixes is **what the module depends on**, not where it happens to run. Two modules can both run on web and native while sitting in different tiers, because one needs only `react` and the other needs the Expo SDK.
+The axis that separates these four prefixes is **what the module depends on**, not where it happens to run. Two modules can both run on web and native but belong to different tiers. One can need only `react` while the other needs the Expo SDK.
 
 | Prefix | Dependency budget | Runs on |
 |---|---|---|
@@ -65,13 +65,13 @@ The axis that separates these four prefixes is **what the module depends on**, n
 | `js-rn-helper-*` | `react-native` native modules (React optional: hooks/context only when present) | Native only |
 | `js-rnw-helper-*` | The **Expo SDK** (for example `expo-font`, `expo-sqlite`) plus `react-native-web` (React optional: hooks/context only when present) | The Expo/Metro pipeline: web, iOS, Android |
 
-`js-react-helper-*` is the tier for a **standalone** module that works on every React renderer because it touches nothing but React itself. Any platform input it needs (event sources, storage handles, native modules) arrives by injection through the `Lib` container, which is what keeps it out of the three narrower tiers.
+`js-react-helper-*` is the tier for a **standalone** module that works on every React renderer because it touches nothing but React itself. The `Lib` container supplies any platform input (event sources, storage handles, native modules) by injection. This keeps the module out of the three narrower tiers.
 
-A framework-tier prefix does not require React when the module's dependency is a platform native module or SDK rather than a framework API. A module that wraps `react-native-mmkv` (a JSI native module with no React usage) takes `js-rn-helper-*` because nothing lower fits: the core and client tiers cannot provide the RN runtime. A module that wraps `expo-sqlite` (an Expo SDK package with no React usage) takes `js-rnw-helper-*` for the same reason. In both cases React is optional: the module may additionally use hooks or context, but the tier is earned by the platform dependency, not the framework dependency.
+A framework-tier prefix does not require React when the module's dependency is a platform native module or SDK rather than a framework API. A module that wraps `react-native-mmkv` (a JSI native module with no React usage) takes `js-rn-helper-*`. No lower tier fits because the core and client tiers cannot provide the RN runtime. A module that wraps `expo-sqlite` (an Expo SDK package with no React usage) takes `js-rnw-helper-*` for the same reason. In both cases React is optional. The module may also use hooks or context, but the platform dependency determines the tier, not the framework dependency.
 
 `js-rnw-helper-*` means the module is bound to the Expo/Metro pipeline specifically. It does not mean "universal". A module that runs on web and native without needing Expo belongs in `js-react-helper-*`.
 
-`react` also appears as a **suffix** in `-ext-react`, where it means something different: a framework binding for a pure parent module that holds the logic. A standalone React module takes the `js-react-helper-*` prefix; a binding for a pure parent takes the `-ext-react` suffix. The next section decides which of the two applies.
+`react` also appears as a **suffix** in `-ext-react`, where it means something different: a framework binding for a pure parent module that holds the logic. A standalone React module takes the `js-react-helper-*` prefix. A binding for a pure parent takes the `-ext-react` suffix. The next section decides which of the two applies.
 
 ---
 
@@ -105,17 +105,17 @@ Once a module is known to need framework code, exactly two shapes are available.
 
 Answer in order. The first conclusive answer wins.
 
-1. **Is there a second consumer for the framework-free logic, today?** A second consumer is a non-framework caller that is real and named (a server module, a CLI, a data-export path) **or** a second framework extension that is actually planned and scheduled. A framework someone might adopt one day is not a second consumer.
+1. **Is there a second consumer for the framework-free logic, today?** A real, named caller outside a framework qualifies (a server module, a CLI, a data-export path). A second framework extension also qualifies if it is planned and scheduled. A framework someone might adopt one day is not a second consumer.
    - **NO** -> Shape 2. Stop here.
    - **YES** -> continue to question 2.
 
-2. **Strip every framework call and every platform API from the design, assuming platform inputs arrive by injection. Is what remains a self-contained algorithm, engine, or state machine?** It does not qualify if it is a thin wrapper over a runtime built-in (`setTimeout`, `fetch`, `JSON`) or if it duplicates a function another helper already ships.
+2. **Strip every framework call and every platform API from the design, assuming platform inputs arrive by injection. Is what remains a self-contained algorithm, engine, or state machine?** A thin wrapper over a runtime built-in (`setTimeout`, `fetch`, `JSON`) does not qualify. A duplicate of a function another helper already ships does not qualify either.
    - **NO** -> Shape 2.
    - **YES** -> Shape 1.
 
 ### Size Is Not the Test
 
-**The amount of framework-free logic never justifies a split on its own.** A 300-line state machine with only one React consumer is still Shape 2. Splitting it produces a second package whose sole caller is its own extension, which buys nothing and costs a full module footprint: roughly ten files, a CI job pair, a publish cycle, and a version range to keep pinned between the two.
+**The amount of framework-free logic never justifies a split on its own.** A 300-line state machine with only one React consumer is still Shape 2. A split produces a second package whose sole caller is its own extension. That adds no benefit and costs a full module footprint. The footprint is roughly ten files, a CI job pair, a publish cycle, and a version range to keep pinned between the two packages.
 
 If a second consumer appears later, the [Promotion Rule](#promotion-rule) extracts the core at that point. Deferring the split costs one rename when the evidence arrives. Making the split early costs double maintenance for every release until then, and is unrecoverable if the second consumer never materializes.
 
@@ -127,7 +127,7 @@ A pure module (`js-helper-*`, `js-client-helper-*`) must **never** depend on a f
 
 ### Loader Pattern Follows From the Surface
 
-Name and tier do not settle the loader pattern; the public surface does. A module exposing a React hook is a factory, and a hook-free computation module may be a singleton. That rule and the `js-react-helper-idle` versus `js-client-helper-themer` contrast live in [React Hook Modules Are Factories](../module-structure.md#react-hook-modules-are-factories), which this page does not restate.
+The public surface determines the loader pattern, not the name or tier. A module exposing a React hook is a factory, and a hook-free computation module may be a singleton. That rule and the `js-react-helper-idle` versus `js-client-helper-themer` contrast live in [React Hook Modules Are Factories](../module-structure.md#react-hook-modules-are-factories), which this page does not restate.
 
 ### Worked Verdicts
 
@@ -136,7 +136,7 @@ Name and tier do not settle the loader pattern; the public surface does. A modul
 | `themer` | Yes. Theme output is consumed as data outside React (token export, server-rendered output) | Yes. A derivation engine over template plus values | 1: `js-client-helper-themer` plus `-ext-react` |
 | `timer` | No. Every planned caller is a React view. Node would call `setTimeout` directly | Not reached. Would fail anyway: a bookkeeping layer over `setTimeout`, with date math belonging to `js-helper-time` | 2: `js-react-helper-timer` |
 | `idle` | No. Every planned caller is a React view | Not reached. The state machine is substantial, which does **not** override question 1 | 2: `js-react-helper-idle` |
-| `font` | No | Yes. `@font-face` CSS string construction is pure computation; the adapter contract (web DOM injection, RN native registration, Expo `loadAsync`) is the only platform-bound part | 1: `js-client-helper-font` plus `-ext-web`, `-ext-rn`, `-ext-expo` |
+| `font` | No | Yes. `@font-face` CSS string construction is pure computation. Only the adapter contract (web DOM injection, RN native registration, Expo `loadAsync`) is platform-bound | 1: `js-client-helper-font` plus `-ext-web`, `-ext-rn`, `-ext-expo` |
 
 The `idle` row is the one most likely to be re-litigated. It is settled: a substantial core with a single framework consumer is Shape 2. Do not split it without first naming a second consumer.
 
@@ -147,7 +147,7 @@ The `idle` row is the one most likely to be re-litigated. It is settled: a subst
 1. A module takes the lowest tier whose dependency budget it fits
 2. Pure JS with no browser or framework dependency goes to core (`js-helper-*`)
 3. A module needing Web APIs but no framework takes `js-client-helper-*`
-4. A module needing React resolves its shape with the [decision test](#pure-core-with-extensions-or-a-single-framework-module) **before** picking a name: a binding for a pure parent takes the `-ext-react` suffix, a standalone module takes a framework-tier prefix
+4. If a module needs React, use the [decision test](#pure-core-with-extensions-or-a-single-framework-module) to determine its shape **before** picking a name. A binding for a pure parent takes the `-ext-react` suffix. A standalone module takes a framework-tier prefix
 5. A standalone React module needing nothing beyond `react` takes `js-react-helper-*`
 6. A module needing the Expo/Metro pipeline specifically takes `js-rnw-helper-*`
 7. A module needing DOM only takes `js-rw-helper-*`
@@ -200,7 +200,7 @@ Example: a module that initially used `window.requestAnimationFrame` for a timer
 
 The promotion direction is always toward core. A module never demotes to a higher tier.
 
-The same rule covers **core extraction**. When a framework module built as Shape 2 acquires a genuine second consumer, its framework-free logic is extracted into a pure parent and the original becomes an `-ext-[framework]` binding. This is the sanctioned path from Shape 2 to Shape 1, and it is why the decision test is allowed to prefer the simpler shape when no second consumer exists yet.
+The same rule covers **core extraction**. If a Shape 2 framework module acquires a genuine second consumer, extract its framework-free logic into a pure parent. The original module becomes an `-ext-[framework]` binding. This is the approved path from Shape 2 to Shape 1. It lets the decision test prefer the simpler shape when no second consumer exists yet.
 
 ---
 
@@ -215,7 +215,7 @@ Client-tier helper modules follow boundary rules imported from the client-utilit
 | No duplication of core utils | If a utility exists in `js-helper-utils`, the client module imports it rather than reimplementing |
 | Explicit state documentation | Any module maintaining state (cache, timer, observer) documents the state lifecycle in its README |
 | No hidden polling | Any polling or interval-based behavior is explicit in the module's API and documented |
-| No direct global-store mutation | A helper module never writes to Redux, Zustand, or any app-level store. It returns data; the app decides what to do with it |
+| No direct global-store mutation | A helper module never writes to Redux, Zustand, or any app-level store. It returns data. The app decides what to do with it |
 
 ---
 
@@ -230,7 +230,7 @@ Client-tier helper modules follow boundary rules imported from the client-utilit
 
 ### Example 2: A module that provides accessible focus trap logic for React modals
 
-- Uses React across DOM and RN; the focusable-node list is injected by the host, so no DOM API is imported
+- Uses React across DOM and RN. The host injects the list of focusable nodes, so the module does not import a DOM API
 - Decision test question 1: the only named consumer is the React component library, so there is no second consumer today
 - Determined shape: Shape 2, a single framework module
 - Determined tier: `js-react-helper-*`
@@ -255,7 +255,7 @@ If the component library later ships a Vue variant, the Promotion Rule extracts 
 ### Example 5: Key-value storage per backend
 
 - Two same-signature KV modules over different engines: browser Web Storage and `react-native-mmkv`
-- Determined pattern: driver wrapper (Class C, like the server SQL/NoSQL families), not adapter (Class E/F) - a client KV core has no meaningful work of its own, so independent same-signature modules per backend are the correct shape, swapped at the loader by platform
+- Use a driver wrapper (Class C, like the server SQL/NoSQL families), not an adapter (Class E/F). A client KV core has no meaningful work of its own. Each backend has an independent module with the same signature. The loader selects the module by platform
 - `kv-localstorage` takes the client tier (browser Web API, no React): `js-client-helper-kv-localstorage`
 - `kv-mmkv` takes the RN tier (requires the RN runtime for the JSI native module, no React usage): `js-rn-helper-kv-mmkv`
 
@@ -279,11 +279,11 @@ The question is never "where can this run". It is "what must be installed for th
 
 ### "Font is NOT `js-helper`"
 
-The font module calls `expo-font.useFonts()` and imports `.ttf` assets. These are bundler-bound and Expo-specific. The Expo binding is `-ext-expo`; the core is pure and the tier question applies per package. The core (`js-client-helper-font`) sits at the client tier because `@font-face` string construction is a client-domain concept with no platform dependency. Each extension takes the tier its platform dependency earns: `-ext-web` is client-tier (DOM), `-ext-rn` is RN-tier (native module), `-ext-expo` is RNW-tier (Expo SDK).
+The font module calls `expo-font.useFonts()` and imports `.ttf` assets. These are bundler-bound and Expo-specific. The Expo binding is `-ext-expo`. The core is pure and each package has its own tier. The core (`js-client-helper-font`) sits at the client tier because `@font-face` string construction is a client-domain concept with no platform dependency. Each extension takes the tier its platform dependency earns: `-ext-web` is client-tier (DOM), `-ext-rn` is RN-tier (native module), `-ext-expo` is RNW-tier (Expo SDK).
 
 ### "A React hook for theme access is NOT `js-rnw-helper`"
 
-The themer React extension provides `useTheme()` and `useStyles()`. It works across React DOM, React Native, and RNW. It is a binding for the pure themer parent. Therefore it is `js-client-helper-themer-ext-react`, not `js-rnw-helper-themer`. The `-ext-react` suffix captures the framework binding; the `client` prefix captures the parent's tier.
+The themer React extension provides `useTheme()` and `useStyles()`. It works across React DOM, React Native, and RNW. It is a binding for the pure themer parent. Therefore it is `js-client-helper-themer-ext-react`, not `js-rnw-helper-themer`. The `-ext-react` suffix names the framework binding. The `client` prefix names the parent's tier.
 
 ---
 

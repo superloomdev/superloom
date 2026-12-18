@@ -2,7 +2,7 @@
 
 > **Language:** JavaScript
 
-Expo is the app framework for the Superloom client stack. This page documents what Expo provides, when to build a Superloom adapter versus using Expo directly, the capability injection pattern, prebuild and CNG, SDK versioning, and the cloud account features that require an Expo account.
+Expo is the app framework for the Superloom client stack. This page explains what Expo provides and when to build a Superloom adapter instead of using Expo directly. It covers capability injection, prebuild, CNG, SDK versioning, and the cloud features that require an Expo account.
 
 ## On This Page
 
@@ -65,7 +65,7 @@ The reason is decoupling. A helper module that imports `expo-font` directly is b
 | Condition | Action |
 |---|---|
 | The capability is needed inside a helper module | Wrap behind a capability-named injection slot |
-| The capability is needed inside a Class H extension | The extension imports the Expo package directly; the parent stays pure |
+| The capability is needed inside a Class H extension | The extension imports the Expo package directly. The parent stays pure |
 | The capability is needed only in app code | Use the Expo API directly in the app |
 
 ### When a Pure Parent Exists

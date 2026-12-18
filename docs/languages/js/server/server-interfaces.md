@@ -2,9 +2,9 @@
 
 > **Language:** JavaScript
 
-`server-interfaces` are the **entry points** into the server application. They handle protocol translation - converting transport-specific requests (HTTP, Lambda event, webhook payload) into a **standardized internal format** before passing to `server-controller`, then converting controller responses back into transport-specific responses.
+`server-interfaces` are the **entry points** into the server application. They convert transport-specific requests (HTTP, Lambda event, webhook payload) into a **standardized internal format** before passing them to `server-controller`. Then they convert controller responses back into transport-specific responses.
 
-The key design goal: **the entire application logic is transport-agnostic**. Only the interface layer knows whether the request came from Express, AWS Lambda, or any other gateway. Add a new transport (Fastify, Hapi, message queue) by writing a new adapter - the controller, service, and model layers do not change.
+The key design goal: **the entire application logic is transport-agnostic**. Only the interface layer knows whether the request came from Express, AWS Lambda, or any other gateway. To add a transport (Fastify, Hapi, message queue), write a new adapter. The controller, service, and model layers do not change.
 
 ## On This Page
 
@@ -75,7 +75,7 @@ The key design goal: **the entire application logic is transport-agnostic**. Onl
 
 ## The Dual Entry Point Pattern
 
-The central problem this architecture solves: **run the same application as a Docker container (Express) AND as AWS Lambda functions, without duplicating validation or controller logic.**
+This architecture runs the same application as a Docker container (Express) and as AWS Lambda functions. It does not duplicate validation or controller logic.
 
 ### Solution: Shared Controller, Separate Adapters
 

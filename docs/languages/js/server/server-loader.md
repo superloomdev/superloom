@@ -40,7 +40,7 @@ The loader builds two runtime objects and returns them.
 
 ### `Lib` - Dependency Container
 
-The central registry of all loaded dependencies (external helpers + internal project modules). Passed **as-is** to every module that needs it. Modules ask `Lib` for what they need; nothing else.
+The central registry holds all loaded dependencies: external helpers and internal project modules. The loader passes it **as-is** to every module that needs it. Modules ask only `Lib` for what they need.
 
 ### `Config` - Resolved Application Config
 
@@ -76,15 +76,15 @@ const buildLib = function (runtime_config) {
 };
 ```
 
-The persistent entry point passes `false`; the request-isolated entry point passes `true`. The loader constructs `Lib.Instance` once, so every module registers against the same process cleanup queue.
+The persistent entry point passes `false`. The request-isolated entry point passes `true`. The loader constructs `Lib.Instance` once, so every module registers against the same process cleanup queue.
 
 ---
 
 ## Why Dependency Injection
 
-The alternative is direct `import` calls scattered across modules. The problem with direct imports is coupling: if a service hard-codes `import db from '../helpers/db.js'`, you cannot test that service without a real database. With `Lib`, you can replace any dependency by swapping what the loader puts in the container: a real DB connection in production, a lightweight stub in tests.
+The alternative is direct `import` calls scattered across modules. The problem with direct imports is coupling: if a service hard-codes `import db from '../helpers/db.js'`, you cannot test that service without a real database. With `Lib`, you can replace any dependency by changing what the loader puts in the container. For example, use a real DB connection in production and a lightweight stub in tests.
 
-The loader also controls initialization order. Helpers load first (they have no dependencies on entity code), then models (they depend on helpers), then services (they depend on both), then controllers (they depend on everything). Nothing reads `process.env` or loads a config file outside this sequence. The entire dependency graph is visible in one file.
+The loader also controls initialization order. Helpers load first because they do not depend on entity code. Models load next because they depend on helpers. Services load after both because they depend on both. Controllers load last because they depend on everything. Nothing reads `process.env` or loads a config file outside this sequence. The entire dependency graph is visible in one file.
 
 ---
 

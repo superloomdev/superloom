@@ -104,7 +104,7 @@ Test `package.json` files use wildcards:
 
 **Gate 1 - Is the version being bumped?** A same-version republish writes nothing to the changelog. No version bump means no entry.
 
-**Gate 2 - Is the change meaningful to a consumer?** Add an entry only when the bump reflects a breaking change (major), a new feature or capability (minor), a bug fix that changes observable behavior, or a security fix. Skip the entry for cosmetic or internal-only changes even when a version is bumped: variable renames inside a file, `var`-to-`let` swaps, whitespace or vertical-spacing cleanup, function reordering, comment edits, or documentation-only improvements.
+**Gate 2 - Is the change meaningful to a consumer?** Add an entry only if the bump reflects one of the following changes. The first two are a breaking change (major) and a new feature or capability (minor). A bug fix that changes observable behavior and a security fix also qualify. For cosmetic or internal-only changes, skip the entry even when the version changes. Examples include variable renames inside a file, `var`-to-`let` swaps, whitespace or vertical-spacing cleanup, function reordering, comment edits, and documentation-only improvements.
 
 The test: if a consumer's behavior or API surface is unaffected, it does not belong in the changelog.
 
@@ -189,7 +189,7 @@ open https://github.com/superloomdev/superloom/packages
 npm view @superloomdev/js-helper-utils versions
 ```
 
-A version appearing in that listing proves the version name exists, not that the new content shipped. Compare the published shasum against the shasum this commit packs; they must match. On a deliberate same-version republish it must also differ from the value recorded before the delete. See [`cicd-publishing.md` - The Publish Guard Compares Content, Not Version Presence](../../../dev/cicd-publishing.md#the-publish-guard-compares-content-not-version-presence).
+A version appearing in that listing proves the version name exists, not that the new content shipped. Compare the published shasum against the shasum this commit packs. They must match. On a deliberate same-version republish, the shasum must also differ from the value recorded before the delete. See [`cicd-publishing.md` - The Publish Guard Compares Content, Not Version Presence](../../../dev/cicd-publishing.md#the-publish-guard-compares-content-not-version-presence).
 
 ```bash
 npm view @superloomdev/js-helper-utils@1.0.2 dist.shasum
@@ -224,7 +224,7 @@ git commit -m "chore: bump all modules to 1.0.2
 git push origin main
 ```
 
-**Risk**: If CI fails mid-batch, some modules publish, others don't. May need manual intervention.
+**Risk**: If CI fails mid-batch, some modules publish and others do not. The failure may require manual intervention.
 
 ## Post-Bump Verification
 
@@ -309,7 +309,7 @@ A: `0.1.0`, `0.2.0`, etc. until API stabilizes, then `1.0.0`.
 - [ ] Tests passing locally
 - [ ] Linter passing
 - [ ] `package.json` version updated
-- [ ] `CHANGELOG.md` updated (only if the change is meaningful; see Step 4)
+- [ ] `CHANGELOG.md` updated only if the change is meaningful (see Step 4)
 - [ ] Conventional Commit message written
 - [ ] Changes pushed to main
 - [ ] CI pipeline monitored

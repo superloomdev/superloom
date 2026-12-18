@@ -50,12 +50,12 @@ The caller still releases the resource explicitly in `finally`. The fallback rem
 
 ## Deployment Policy
 
-`CLOSE_ON_CLEANUP` belongs to `helper-instance`. The composition root supplies it when it builds `Lib.Instance`; connection-holding modules receive the resulting lifecycle API and do not inspect the environment.
+`CLOSE_ON_CLEANUP` belongs to `helper-instance`. The composition root supplies it when it builds `Lib.Instance`. Modules that hold connections receive the resulting lifecycle API and do not inspect the environment.
 
 | Runtime profile | `CLOSE_ON_CLEANUP` | Shared-resource behavior |
 |---|---|---|
-| Persistent process | `false` | `addProcessCleanupRoutine` stores cleanup in the process queue; requests reuse the resource |
-| Request-isolated process | `true` | `addProcessCleanupRoutine` stores cleanup in the current instance queue; request cleanup closes the resource |
+| Persistent process | `false` | `addProcessCleanupRoutine` stores cleanup in the process queue. Requests reuse the resource |
+| Request-isolated process | `true` | `addProcessCleanupRoutine` stores cleanup in the current instance queue. Request cleanup closes the resource |
 
 The persistent profile favors connection reuse and closes shared resources during graceful shutdown. The request-isolated profile favors deterministic teardown after each request and accepts the cost of reopening resources later.
 
@@ -73,7 +73,7 @@ The module declares what it owns. The composition root decides how long that own
 
 Under the request-isolated profile, shared-resource routines are filed in the instance queue when they register. They normally run during step 2. Step 3 remains the final process-queue sweep performed by the lifecycle API.
 
-Background routines gate cleanup; they are not cleanup routines. A module that starts deferred work registers it with `addBackgroundRoutine(instance)` and calls the returned signal from `finally`.
+Background routines gate cleanup. They are not cleanup routines. A module that starts deferred work registers it with `addBackgroundRoutine(instance)` and calls the returned signal from `finally`.
 
 The wait has no timeout. Abandoning in-flight work can lose durable state or leave a state transition incomplete. A routine that never signals is a defect and remains visible as a host timeout.
 

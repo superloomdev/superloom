@@ -1,6 +1,6 @@
 # README Versioning Section (Template)
 
-This page provides a copy-paste **Versioning** section that every helper module's `README.md` should include. The module-local paths inside the snippet (`./docs/api.md`, `./docs/configuration.md`, `./CHANGELOG.md`) resolve from the **module's own `README.md`**, not from this docs page - which is why this page renders the snippet verbatim rather than hyperlinking each reference. Cross-repo documentation links use absolute `https://superloom.dev` URLs so they resolve from any module in any repository.
+This page provides a copy-paste **Versioning** section that every helper module's `README.md` should include. The module-local paths (`./docs/api.md`, `./docs/configuration.md`, `./CHANGELOG.md`) resolve from the **module's own `README.md`**, not this page. This page therefore shows the snippet verbatim instead of turning its references into links. Cross-repo documentation links use absolute `https://superloom.dev` URLs so they resolve from any module in any repository.
 
 ## How to use
 
@@ -102,4 +102,4 @@ For full versioning rules:
 
 ## Why this is wrapped in a code fence
 
-When VitePress renders this page, every relative link inside the snippet would resolve relative to `docs/versioning/`, not the destination module. By keeping the snippet inside a fenced code block the links display verbatim, the build passes strict link-checking, and the only thing a module author needs to do is copy everything between the outer code fences into their own README.
+When VitePress renders this page, every relative link inside the snippet would resolve relative to `docs/versioning/`, not the destination module. The fenced code block shows the links verbatim and lets the build pass strict link checks. Module authors only need to copy everything between the outer fences into their own README.

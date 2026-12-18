@@ -90,7 +90,7 @@ function parse(str, options = {strict: true}) { }
 
 ### 5. New Thrown Errors
 
-**Breaking**: Throwing where code didn't throw before.
+**Breaking**: Throwing where code did not throw before.
 
 ```javascript
 // Before: 1.0.0
