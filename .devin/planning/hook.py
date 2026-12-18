@@ -71,6 +71,7 @@ def make_stop_test(plans):
         "end the turn again now. "
         "(1) You are inside a unit and work is left: do not stop. Write the next file or hand the next recipe. "
         "Do not ask for permission that the plan or the standing authority gives. "
+        "A standing permission of the planning doc needs no question. "
         "In an autonomous session an action that the plan names exactly needs no second confirmation. "
         "An escalation is asked now, not at the end of the unit. "
         "(2) The session ends: the last message has the status line, a summary of five lines at most, and exactly "

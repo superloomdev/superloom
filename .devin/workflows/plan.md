@@ -92,6 +92,8 @@ The scripts are in `codebase-superloom/.devin/planning/`. Each script has a `sel
 
 With the word `autonomous` in the owner prompt, the executor does each action that the plan names exactly. It asks for no second confirmation. It asks at once when it has an escalation (`docs/dev/planning.md` - The autonomous word).
 
+Before an escalation, read the standing permissions (`docs/dev/planning.md` - Standing Permissions). When one applies, use it, record it, and go on.
+
 ## Amend
 
 Only a planner session amends a plan.
@@ -168,6 +170,7 @@ The executor does not ask questions, and it improvises when the plan has a gap. 
 - [ ] List each shipped file that a plan rule can change in the changed-file ledger. Do not list only the entry files.
 - [ ] When the plan changes a language document, name each workflow file compiled from that document.
 - [ ] When a planned change makes a check invalid, remove the check before you make the change.
+- [ ] The Roles section of the plan has one line for the standing permissions. The line names each repository that the plan changes.
 
 ## Anti-Patterns to Reject at Authoring Time
 
