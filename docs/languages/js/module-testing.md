@@ -11,7 +11,7 @@ How to test helper modules. This document covers the **strategy** (testing tiers
 - [`integration-testing.md`](integration-testing.md) - integration testing against real cloud services (sandbox accounts).
 - [`pitfalls-migration.md`](pitfalls-migration.md) - testing issues encountered while migrating modules.
 
-Use this file for **what to test and which tier**; use the companion docs for **how to run the tests** and **how to write a test file**.
+Use this file to decide **what to test and in which tier**. The companion docs explain **how to run the tests** and **how to write a test file**.
 
 ## On This Page
 
@@ -73,7 +73,7 @@ README header badges follow the [canonical section order](module-docs.md#univers
 
 ### Testing Section (Standard)
 
-Every module README must include a `## Testing` section **near the end** (after all API, config, and dependency sections, typically just before `## Notes` or end of file). The `## Testing` section is intentionally last - it is only relevant to contributors and maintainers, not to most users of the module. Keep it lean: status table + minimal run commands + link to the full ops guide. Full setup steps (docker-compose start, env var blocks, teardown) live exclusively in `_test/ops/` - never duplicated in the README.
+Every module README must include a `## Testing` section **near the end**, after all API, config, and dependency sections. It usually goes just before `## Notes` or at the end of the file. The `## Testing` section comes last because it serves contributors and maintainers, not most users. Include a status table, minimal run commands, and a link to the full ops guide. Keep full setup steps (docker-compose start, env var blocks, teardown) only in `_test/ops/`.
 
 **Offline modules** (1 row):
 
@@ -151,7 +151,7 @@ When a module reads any environment variable in `_test/loader.js`, that variable
 - Every key present in `.env.dev` must also be present in `.env.integration` - never skip a key in one file
 - Dummy values for dev must match the credentials in `_test/docker-compose.yml` exactly
 - Use `us-east-1` as the default region for all dummy/placeholder values
-- Never hard-code env var values inside `_test/loader.js` - the module's own `config.js` handles defaults; the loader only reads `process.env`
+- Never hard-code env var values in `_test/loader.js`. The module's `config.js` handles defaults. The loader only reads `process.env`.
 - The `_test/ops/00-local-testing/` setup guide must include an explicit block showing exactly which keys to add to `__dev__/.env.dev` and their dummy values
 
 ## Environments
@@ -255,7 +255,7 @@ Every module's `_test/` directory should use a **loader.js** that mirrors the ma
 - **NEVER accesses `process.env`** - uses `Config` from loader for everything
 - Owns all test infrastructure (e.g., AdminClient for table setup/teardown)
 - Test infrastructure uses `Config` values (region, credentials, endpoint)
-- `DYNAMODB_ENDPOINT` is only present in `Config` for emulated testing; for integration testing it is `undefined` - SDK uses real AWS
+- `DYNAMODB_ENDPOINT` is present in `Config` only for emulated testing. In integration tests it is `undefined`, so the SDK uses real AWS.
 
 This means the same test code runs against both emulated and real services - only the environment variables change.
 
@@ -275,7 +275,7 @@ See `js-server-helper-nosql-aws-dynamodb/_test/loader.js` for the reference impl
 
 ## Adding Tests to a New Module
 
-Before writing tests, identify each external dependency the module has (storage backend, runtime adapter, cloud SDK, storage engine) and decide which test double pattern to use for each. See [Test Double Patterns](unit-test-authoring.md#test-double-patterns-memory-store-vs-stub-adapter-vs-engine-stub-vs-emitter-stub) in the unit-test authoring guide - the four patterns (`memory-store`, `stub-adapter`, `engine-stub`, `emitter-stub`) are not mutually exclusive and a module may need several.
+Before writing tests, identify every external dependency: storage backend, runtime adapter, cloud SDK, or storage engine. Choose a test double pattern for each. See [Test Double Patterns](unit-test-authoring.md#test-double-patterns-memory-store-vs-stub-adapter-vs-engine-stub-vs-emitter-stub) in the unit-test authoring guide. The four patterns are `memory-store`, `stub-adapter`, `engine-stub`, and `emitter-stub`. A module can use more than one.
 
 1. Create `_test/` directory in the module
 2. Create `_test/loader.js` - reads env vars, builds `Lib` container
@@ -293,16 +293,16 @@ Before writing tests, identify each external dependency the module has (storage 
 
 ## Framework Module Testing (Class H / Class I)
 
-Framework modules (Class H extensions and Class I standalone framework modules) and client-side driver wrappers (Class C) test in **pure Node** with no Metro, no emulator, and no browser. The framework or engine is injected through `shared_libs` in the test loader, exactly as server modules inject adapters and cloud SDKs.
+Framework modules (Class H extensions and Class I standalone framework modules) and client-side driver wrappers (Class C) test in **pure Node**. They need no Metro, emulator, or browser. The test loader injects the framework or engine through `shared_libs`. Tests for server modules inject adapters and cloud SDKs the same way.
 
 ### What Gets Injected
 
 | Module tier | Injected as | Stub strategy |
 |---|---|---|
 | `js-react-helper-*` (Class I) | `shared_libs.React` | Real `react` + `react-test-renderer` from `node_modules` - no stub needed |
-| `js-rnw-helper-*` (Class I) | `shared_libs.React`, `shared_libs.FontLoader`, etc. | Real `react` + `react-test-renderer`; platform APIs are stub objects with the surface the module calls (e.g. `{ useFonts: () => [true] }`) |
-| `js-client-helper-*-ext-react` (Class H) | `shared_libs.React`, `shared_libs.Themer` (or other parent) | Real `react` + `react-test-renderer`; parent module loaded from registry or `file:../` |
-| `js-client-helper-kv-*` / `js-rn-helper-kv-*` (Class C) | `shared_libs.WebStorage` or `shared_libs.MMKV` | Engine stub in `_test/` implementing the engine's native interface (Web Storage or MMKV); see `engine-stub` pattern in [`unit-test-authoring.md`](unit-test-authoring.md#pattern-3-engine-stub-an-engine-fake) |
+| `js-rnw-helper-*` (Class I) | `shared_libs.React`, `shared_libs.FontLoader`, etc. | Real `react` and `react-test-renderer`. Stubs expose the platform API the module calls (e.g. `{ useFonts: () => [true] }`) |
+| `js-client-helper-*-ext-react` (Class H) | `shared_libs.React`, `shared_libs.Themer` (or other parent) | Real `react` and `react-test-renderer`. Load the parent from the registry or `file:../` |
+| `js-client-helper-kv-*` / `js-rn-helper-kv-*` (Class C) | `shared_libs.WebStorage` or `shared_libs.MMKV` | An engine stub in `_test/` implements the native interface (Web Storage or MMKV). See the `engine-stub` pattern in [`unit-test-authoring.md`](unit-test-authoring.md#pattern-3-engine-stub-an-engine-fake) |
 
 ### Test Loader Shape
 
@@ -331,7 +331,7 @@ const Idle = helperIdle({
 export default { React, ReactTestRenderer, Idle, Utils, Debug };
 ```
 
-For a module that needs a font-loading capability, the loader injects a stub. The slot is named for the capability, never for the vendor that happens to satisfy it, so the same module runs against an Expo-backed loader, a bare loader, or this stub with no edit:
+If a module needs font loading, the loader injects a stub. Name the slot for the capability, not the vendor. The same module can then use an Expo-backed loader, a bare loader, or this stub without an edit:
 
 ```javascript
 import helperFont from 'helper-font';
@@ -350,7 +350,7 @@ const Font = helperFont({
 
 ### CI Placement
 
-Framework modules are **offline modules**. They need no Docker, no AWS credentials, and no dedicated CI job. Add the module path to the `test-offline` matrix in `.github/workflows/ci-publish-helper-modules.yml`, and the publish job auto-detects it from the `detect` job output.
+Framework modules are **offline modules**. They need no Docker, no AWS credentials, and no dedicated CI job. Add the module path to the `test-offline` matrix in `.github/workflows/ci-publish-helper-modules.yml`. The publish job detects it from the `detect` job output.
 
 ### What About Component Tests?
 

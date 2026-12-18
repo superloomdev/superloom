@@ -2,7 +2,7 @@
 
 > **Language:** JavaScript
 
-Common issues encountered when **migrating an existing helper module** to current standards, with the fix for each. Use this as a checklist when bringing a legacy module up to spec, or when a CI run fails on a freshly-migrated module.
+Use this checklist when **migrating an existing helper module** to current standards. Use it also when CI fails on a newly migrated module. Each entry gives a problem and its fix.
 
 ## On This Page
 
@@ -82,7 +82,7 @@ The full verb catalog, return shapes, confusable pairs, and banned verbs are set
 
 ### Inconsistent naming across similar services
 
-**Symptom:** `js-server-helper-mysql` and `js-server-helper-aws-dynamodb` don't follow the same pattern.
+**Symptom:** `js-server-helper-mysql` and `js-server-helper-aws-dynamodb` do not follow the same pattern.
 
 **Fix:** Use category-based naming. See [`code-formatting.md`](code-formatting.md#module-naming) for the full table:
 
@@ -120,7 +120,7 @@ See [`module-structure.md`](module-structure#helper-module-pattern-factory) for 
 
 ### Formatting drift after a refactor pass
 
-**Symptom:** After renaming variables, restructuring blocks, or moving functions, the file has correct logic but: missing or stale inline step comments, incorrect vertical spacing around modified blocks, and comment text still referencing old names.
+**Symptom:** After a rename, block restructure, or function move, the file has correct logic but incorrect formatting. Inline step comments are missing, stale, or still name old terms. The vertical spacing around changed blocks is incorrect.
 
 **Root cause:** The edit tools apply changes surgically, one block at a time. Each edit focuses on the structural change. Comment coverage of new/moved blocks, spacing around modified sections, and stale wording in nearby comments are not re-evaluated during the logic pass. They only surface on a dedicated formatting read.
 
@@ -133,23 +133,23 @@ See [`module-structure.md`](module-structure#helper-module-pattern-factory) for 
   - (c) No stale comment text referencing old names
   - (d) Consistent banner widths
   - (e) **No single-line `return { ... }` objects.** All object returns must be multi-line (see [Return Objects](code-formatting.md#return-objects))
-  - (f) **Private helpers in `_Name` enclosure.** No bare `Name.method = function(...)` assignments; all private helpers live inside `const _Name = { ... }` (see [Private Functions Enclosure](code-formatting.md#private-functions-enclosure))
+  - (f) **Private helpers in `_Name` enclosure.** Do not use bare `Name.method = function(...)` assignments. All private helpers live inside `const _Name = { ... }`. See [Private Functions Enclosure](code-formatting.md#private-functions-enclosure).
   - (g) **`};` combined with END banner.** No standalone `};` line before `///...END...///` banners (see [Section Closing Banners](code-formatting.md#section-closing-banners))
   - Run `npm run lint` again.
 
 ### Verification scoped to the fix list instead of the class skeleton
 
-**Symptom:** A module passes its unification pass (fix list applied, lint green, tests green, sweep battery clean) but still deviates structurally from the standard - for example a loader with no step comments, a validators loader taking `(Lib)` instead of `(Lib, ERRORS)`, or an adapter with inline `ERRORS` and inline config validation instead of companion files. The `http-gateway` loader shipped without step comments this way: every check verified the enumerated fix list, and the fix list never contained "add step comments" because the audit that produced it predated the check.
+**Symptom:** A module passes unification but still differs from the standard structure. The fix list is complete, lint and tests pass, and the sweeps are clean. A loader can still lack step comments. A validators loader can take `(Lib)` instead of `(Lib, ERRORS)`. An adapter can use inline `ERRORS` and config validation instead of companion files. The `http-gateway` loader shipped without step comments. Every check verified the fix list, which did not say "add step comments". The audit that produced it predated the check.
 
-**Cause:** The verification pass answered "did I do everything on my list?" instead of "does this file match the canonical skeleton?". Fix lists are derived from point-in-time audits; the skeleton in [`module-structure.md`](module-structure) is the living standard. Anything the audit missed stays invisible to a list-scoped verification, no matter how many passes run.
+**Cause:** The verification pass checked whether all fixes on the list were done. It did not check whether the file matched the canonical skeleton. An audit captures one point in time. The skeleton in [`module-structure.md`](module-structure) is the current standard. Repeating a list-scoped check never finds gaps the audit missed.
 
-**Fix:** The final verification pass must include a **skeleton conformance diff**: open the class's skeleton section in `module-structure.md` (factory skeleton for Class A/B, Storage Adapter Skeleton or Adapter Skeleton for Class F, and so on) side by side with the module's entry file and compare structure element by element - info banner shape, loader statement groups and their step comments, companion-file wiring, `createInterface` slots, section banners, and function bodies (the skeleton's worked body is normative for comment density). Structural conformance is a distinct checklist item from the fix list, the lint gate, and the sweep battery; none of those three catch a missing step comment.
+**Fix:** Include a **skeleton conformance diff** in the final verification pass. Open the matching class section of `module-structure.md` beside the module's entry file. For Class A/B, use the factory skeleton. For Class F, use Storage Adapter Skeleton or Adapter Skeleton. Compare the structure element by element. The comparison covers info banner shape, loader statement groups and step comments, companion-file wiring, `createInterface` slots, section banners, and function bodies. The worked body sets the standard for comment density. Check structural conformance separately from the fix list, lint, and sweeps. None of those three catches a missing step comment.
 
 ### Step-comment drift on fresh module creation
 
-**Symptom:** A newly created module passes every verification gate (lint, tests, sweep battery, skeleton conformance diff) with function bodies that carry almost no inline step comments, violating [Inline Step Comments Inside Functions](code-formatting.md#comment-style). Writing the missing comments afterward can expose latent logic bugs: a block whose intent cannot be stated honestly in a comment is often a block that does the wrong thing.
+**Symptom:** A new module passes lint, tests, sweeps, and the skeleton conformance diff. Its function bodies have almost no step comments, which violates [Inline Step Comments Inside Functions](code-formatting.md#comment-style). Writing the missing comments can expose logic bugs. A block whose intent is hard to state honestly often does the wrong thing.
 
-**Cause:** The rule existed but no gate measured function bodies. The skeleton conformance diff covers loader statement groups and their step comments only; skeleton function bodies were stubs with nothing to diff against; lint and tests cannot see comments. Fresh creation is where the standard is weakest: migrations inherit comment density from the human-refined original they diff against, but a new module has no prior version. Generation-time compliance is also unreliable across long sessions - binding rules absorbed during re-grounding do not survive summarization checkpoints - so soft properties must be enforced at check time, not generation time.
+**Cause:** The rule existed but no gate measured function bodies. The skeleton conformance diff covered only loader statement groups and their comments. Skeleton function bodies were stubs and offered no baseline. Lint and tests do not check comments. A migration inherits comment density from the version that a human refined, but a new module has no prior version. Rules read during re-grounding can disappear at summarization checkpoints in long sessions. Enforce these properties at check time, not generation time.
 
 **Fix:** Three enforcement layers, each generic across module classes and shapes:
 
@@ -157,7 +157,7 @@ See [`module-structure.md`](module-structure#helper-module-pattern-factory) for 
 - The factory skeleton in [`module-structure.md`](module-structure#helper-module-pattern-factory) carries a worked function body whose step comments are normative, so the skeleton conformance diff covers bodies, not just loaders.
 - The build and audit workflow archetypes ([`workflow-archetypes.md`](../../ai/workflow-archetypes.md)) include a step-comment conformance gate in their verify phases, so every recompiled workflow inherits the check.
 
-Discovered while creating a NoSQL admin module, where the comment pass also surfaced a created-vs-skipped classification bug that a weak disjunction assertion had masked - see the exact-value assertion rule in [`testing.md`](../../principles/testing.md).
+This came up while creating a NoSQL admin module. The comment pass also found a created-vs-skipped classification bug that a weak disjunction assertion had masked. See the exact-value assertion rule in [`testing.md`](../../principles/testing.md).
 
 ### Patching when complete rewrite is needed
 
@@ -170,15 +170,15 @@ Discovered while creating a NoSQL admin module, where the comment pass also surf
 - Delete the old file and write a new one from scratch
 - Use the [reference implementations](module-structure#reference-implementations) as a template
 - Copy the structure exactly, then adapt the content
-- Don't try to preserve old code structure when the pattern changes
+- Do not try to preserve the old code structure when the pattern changes
 
 ### Orphaned root artifacts carried over during repo extraction
 
-**Symptom:** A repo-root `package.json` (plus its `package-lock.json` and `node_modules/`) sits at the top of the modules repository, declaring a root `lint` script that has no matching root `eslint.config.js` and has been broken since the initial commit.
+**Symptom:** The modules repository root has a `package.json`, a `package-lock.json`, and a `node_modules/` directory. The manifest declares a root `lint` script without a matching root `eslint.config.js`. The script has been broken since the initial commit.
 
 **Root cause:** During a repo extraction or restructure, the generic "every repo gets a root package.json" habit was applied instead of the framework's layout. Nothing consumed it: CI lints per module with `working-directory` set, and every module carries its own `package.json` and `eslint.config.js`. No audit dimension checked the repository root, so the orphan survived undetected.
 
-**Fix:** The modules repository root carries no `package.json`, lockfile, or `node_modules/`. Modules are self-contained; repo-wide tooling belongs in CI job definitions, not a root package. After any extraction or restructure, diff the new repo root against the root-content rule in [`org-structure.md`](../../dev/org-structure.md) and delete anything the rule does not name.
+**Fix:** The modules repository root has no `package.json`, lockfile, or `node_modules/`. Modules are self-contained. Repo-wide tooling belongs in CI job definitions, not a root package. After an extraction or restructure, compare the new root with the root-content rule in [`org-structure.md`](../../dev/org-structure.md). Delete anything the rule does not name.
 
 ### Module not added to CI/CD workflow
 
@@ -328,9 +328,9 @@ When renaming an entire module, also check **other modules' README and ROBOTS** 
 
 ### Underscore-prefixed createInterface slots instead of canonical names
 
-**Symptom:** After a unification pass, `createInterface` reads `function (Lib, _CONFIG, _ERRORS, _Validators)` - the underscore prefix silences ESLint's `no-unused-vars` (via `argsIgnorePattern: '^_'`) but breaks the grep-identical fixed-slots signature that [Module Structure](module-structure) mandates.
+**Symptom:** After a unification pass, `createInterface` reads `function (Lib, _CONFIG, _ERRORS, _Validators)`. The underscore prefix silences ESLint's `no-unused-vars` through `argsIgnorePattern: '^_'`. It breaks the grep-identical fixed-slots signature that [Module Structure](module-structure) mandates.
 
-**Cause:** The module's `createInterface` does not consume every fixed slot, ESLint flags the unused trailing params, and the agent reaches for the underscore escape hatch the lint config appears to bless - without checking the skeleton. The rule was already written ("Unused fixed slots are kept, not removed" in Module Structure): keep canonical names and suppress with `// eslint-disable-line no-unused-vars` on the `createInterface` line. The gap was enforcement, not documentation - the skeleton conformance greps checked step comments and companion wiring but not parameter names.
+**Cause:** The module's `createInterface` does not use every fixed slot. ESLint flags unused trailing parameters. The agent uses the underscore escape that the lint config appears to allow, without checking the skeleton. Module Structure already said "Unused fixed slots are kept, not removed". Keep canonical names. Suppress the warning with `// eslint-disable-line no-unused-vars` on the `createInterface` line. Skeleton conformance greps checked step comments and companion wiring, but not parameter names. The gap was enforcement, not documentation.
 
 **Fix:** Restore canonical names `(Lib, CONFIG, ERRORS, Validators)`, add `// eslint-disable-line no-unused-vars` on the signature line, and fix the JSDoc `@param` names to match. A grep for `createInterface = function \(.*_(CONFIG|ERRORS|Validators)` catches this violation.
 
@@ -338,9 +338,9 @@ When renaming an entire module, also check **other modules' README and ROBOTS** 
 
 ### JSDoc blocks left at old indentation after nesting-depth change
 
-**Symptom:** After a singleton-to-factory restructure, JSDoc `/***` blocks inside `createInterface` sit at 2 spaces while the function declarations they document sit at 4 spaces (e.g. `js-server-helper-storage-aws-s3-url-signer` post-unification). Lint passes; the misalignment survives every gate.
+**Symptom:** After a singleton-to-factory restructure, JSDoc `/***` blocks inside `createInterface` sit at 2 spaces. The function declarations they document sit at 4 spaces. One example was `js-server-helper-storage-aws-s3-url-signer` after unification. Lint passes. No gate catches the misalignment.
 
-**Cause:** Restructuring moves code one level deeper, then `eslint --fix` is used to correct indentation. ESLint's `indent` rule auto-fixes **code only - it never touches comment indentation**. Comments keep their pre-restructure column. Neither the sweep battery (pattern greps), the skeleton conformance diff (element presence, not whitespace), nor the two-pass checklist (which did not name this checkpoint) caught it.
+**Cause:** The restructure moves code one level deeper. The editor runs `eslint --fix` to correct indentation. ESLint's `indent` rule fixes **code only**, not comment indentation. Comments keep their old column. The sweeps check patterns. The skeleton diff checks element presence, not whitespace. The two-pass checklist did not name this checkpoint. None caught the problem.
 
 **Fix:** Re-indent every comment block (JSDoc and single-line) to the exact column of the next non-comment line. Detect with: for each `/***` line, compare its leading-space count against the following declaration line - any mismatch is a violation.
 
@@ -352,23 +352,23 @@ When renaming an entire module, also check **other modules' README and ROBOTS** 
 
 ### `performanceAuditLog` reference_time is a constant, not the operation start
 
-**Symptom:** `elapsed_ms` in audit logs grows monotonically across a request instead of reporting each operation's duration. A 5 ms queue send that runs 200 ms into the request logs `elapsed_ms: 200`. In the worst variant, `Init-Start`/`Init-End` calls pass a *freshly created* timestamp as `reference_time`, so `elapsed_ms` is always ~0 and the line carries no signal at all.
+**Symptom:** `elapsed_ms` in audit logs grows across the request instead of reporting each operation's duration. A 5 ms queue send that runs 200 ms into the request logs `elapsed_ms: 200`. In the worst case, `Init-Start`/`Init-End` calls pass a fresh timestamp as `reference_time`. Then `elapsed_ms` is always ~0 and the line provides no useful timing.
 
-**Cause:** A self-contradiction inside the [Performance Logging](code-formatting.md#performance-logging) rules. The Phase 0 standards freeze added "one call per operation, `action: 'End'`, the reference time carries the start" - a rule that implicitly requires a local `start_ms` captured at operation entry - while a pre-existing bullet in the same section said "prefer `instance['time_ms']` over `time_start`". `instance['time_ms']` is the request-start timestamp set once by `helper-instance` and never updated, so it cannot "carry the start" of any individual operation. The debug module's own `docs/api.md` compounded the contradiction with a canonical example showing a `'Start'`/`'End'` *pair* both passing `instance.time_ms`. Six modules were unified against the contradictory rule and every pass faithfully preserved the wrong reference time - no sweep, lint, or skeleton check examines `performanceAuditLog` arguments.
+**Cause:** The [Performance Logging](code-formatting.md#performance-logging) rules contradicted each other. The Phase 0 standards freeze added this rule: "one call per operation, `action: 'End'`, the reference time carries the start". That implies a local `start_ms` captured at operation entry. An old bullet said "prefer `instance['time_ms']` over `time_start`". The `helper-instance` module sets `instance['time_ms']` at request start and never updates it. That timestamp cannot give the start of an individual operation. The debug module's `docs/api.md` showed a canonical `'Start'`/`'End'` pair that passed `instance.time_ms` in both calls. Unification preserved the wrong reference time in six modules. No sweep, lint, or skeleton check examines `performanceAuditLog` arguments.
 
 **Fix:** In every operation, capture `const start_ms = Lib.Utils.getUnixTimeInMilliSeconds();` at entry and pass it as the third argument to the single `performanceAuditLog('End', routine, start_ms)` call. For client/SDK initialization, capture `init_start_ms` before the import/connect work and emit one `'End'` call after it. Never pass `instance['time_ms']` and never pass a timestamp created on the same line as the call.
 
-**Lesson:** When a standards freeze adds a rule to an existing section, every pre-existing bullet in that section must be re-validated against the new rule - a frozen standard that contradicts itself propagates the wrong half to every module unified against it. And semantic argument errors (a plausible-looking but wrong variable) are invisible to lint, tests, and structural sweeps: rules about *which value* to pass need their own grep in the verification battery.
+**Lesson:** If a standards freeze adds a rule to a section, check every existing bullet against it. A contradictory standard spreads the wrong rule to every module unified against it. Lint, tests, and structural sweeps do not catch a plausible but incorrect argument. Add a separate grep for rules about which value to pass.
 
 ### Duplicate audit lines from layered performance logging
 
 **Symptom:** One logical operation emits stacked, near-identical `[AUDIT]` lines. A `DistinctQueue.enqueue()` on MongoDB logged three: `DistinctQueue enqueue` (composite module), `DistinctQueue mongodb writeRecord - [collection]` (store adapter), and `MongoDB writeRecord` (driver). The adapter and driver intervals differ by ~1 ms of in-process mapping - the middle line carries no information the other two do not.
 
-**Cause:** The [Performance Logging](code-formatting.md#performance-logging) rule said "every external service operation must log performance" without saying *which layer* owns the call. Unification passes read a store adapter's `writeRecord` as an "external service operation" and added `performanceAuditLog` to every adapter method (and to the composite module's public functions), even though the driver beneath already logs every roundtrip and its client/connection initialization. The result diverged from the rest of the codebase: all other store adapters (`logger-store-*`, `verify-store-*`, `auth-store-*`) and their parents have no perf logging at all - the distinct-queue family became a triple-logging outlier.
+**Cause:** The [Performance Logging](code-formatting.md#performance-logging) rule said "every external service operation must log performance". It did not name the owner. Unification treated the adapter's `writeRecord` as an external service operation. It added `performanceAuditLog` to every adapter method and the composite module's public functions. The driver already logs each roundtrip and client or connection initialization. Other store adapters (`logger-store-*`, `verify-store-*`, `auth-store-*`) and their parents do not log performance. The distinct-queue family logged the work at three layers.
 
-**Fix:** Timing instrumentation follows ownership: each interval is logged exactly once, by the layer that performs the work. Built-in instrumentation is part of every driver's contract (`nosql-*`, `sql-*`, `queue-*`, `storage-*`, `http`) - roundtrips plus client/connection init - and callers assume it. Remove `performanceAuditLog` from any non-driver call site that wraps delegated I/O; delete the now-unused local `start_ms` captures with it. A non-driver module keeps a call only where it measures its **own** substantial in-process work (batch analysis, heavy transformation), with a routine name describing that work. A multi-roundtrip composite operation appears in the logs as its sequence of driver lines - that sequence IS the timeline; no wrapper summary line is added.
+**Fix:** The layer that performs the work logs each interval exactly once. Every driver (`nosql-*`, `sql-*`, `queue-*`, `storage-*`, `http`) logs roundtrips and client or connection initialization as part of its contract. Callers rely on this. Remove `performanceAuditLog` from non-driver sites that wrap delegated I/O. Remove the unused local `start_ms` captures. Non-drivers keep calls only to measure their **own** substantial in-process work, such as batch analysis or heavy transformation. The routine name describes the work. A sequence of driver lines gives the timeline for a composite operation with multiple roundtrips. Do not add a wrapper summary line.
 
-**Lesson:** A rule that names an action ("log performance") without naming its owner gets applied at every layer that plausibly matches, multiplying the action. The correct framing is ownership, not a location ban - `performanceAuditLog` is a general timing instrument (legitimate for in-process work too), so the rule must distinguish "your own work" from "delegated work" rather than whitelist module classes. Ownership rules need a placement grep in the verification battery - structural sweeps only check *how* a call is written, never *whether the measured interval belongs to this module at all*.
+**Lesson:** If a rule names an action but not its owner, multiple layers can apply it. This happened with "log performance". Define ownership, not a ban by location. `performanceAuditLog` can time in-process work too. Distinguish "your own work" from "delegated work" instead of allowing only certain module classes. Add a placement grep for ownership rules. Structural sweeps check how the call is written, not whether the measured interval belongs to the module.
 
 ---
 
@@ -380,9 +380,9 @@ When renaming an entire module, also check **other modules' README and ROBOTS** 
 
 **Cause:** In POSIX Extended Regular Expressions (`-E`), `\b` is not a word-boundary escape - it matches a literal backspace character, not a zero-width word boundary. The pattern matched nothing in every file. The sweep script used `|| echo "(clean)"` as a fallback, so an empty result from a broken pattern was indistinguishable from a genuine zero-match. The agent trusted the empty output without first proving the pattern could match a known-bad string.
 
-**Fix:** Use `[[:<:]]` and `[[:>:]]` for word boundaries in POSIX ERE, or use `-P` (PCRE) where `\b` works as expected. Always verify a grep pattern against a known-matching string before trusting an empty result - plant a deliberate stale reference in a scratch file, confirm the pattern matches it, delete the scratch file, then run for real. This is the same principle as governing protocol section 2.5 (prove every check fires before trusting an empty result), applied to the audit tool itself rather than the code under audit.
+**Fix:** Use `[[:<:]]` and `[[:>:]]` for word boundaries in POSIX ERE. Or use `-P` (PCRE), where `\b` works as expected. Verify the pattern against a known match before trusting an empty result. Put a stale reference in a scratch file. Confirm the match. Delete the scratch file. Run the check on the real input. Governing protocol section 2.5 requires proof that each check fires before an empty result counts. Here the proof applies to the audit tool, not the code under audit.
 
-**Lesson:** A broken regex and a genuine zero-match produce identical output. The `|| echo "(clean)"` fallback masks the difference. When a sweep reports zero findings, the first question is not "what did it find" but "could it have found anything" - and the answer requires proving the pattern matches a known-bad input, not merely reading the empty output.
+**Lesson:** A broken regex and a genuine zero-match produce identical output. The `|| echo "(clean)"` fallback masks the difference. If a sweep reports zero findings, first prove the check could have found a violation. Match the pattern against known-bad input instead of relying on empty output.
 
 ---
 
@@ -390,19 +390,19 @@ When renaming an entire module, also check **other modules' README and ROBOTS** 
 
 ### `scripts/` files left as CJS inside a `"type": "module"` package throw at startup
 
-**Symptom:** A module is converted to ESM (`"type": "module"` in `package.json`, all source files use `import`/`export`), but a `scripts/generate.js` or `scripts/build-data.js` file is left using CJS import and export syntax. Running the script throws `ReferenceError: require is not defined` or `SyntaxError: Cannot use import statement outside a module` before any code executes.
+**Symptom:** A module moves to ESM: `package.json` sets `"type": "module"` and the source files use `import`/`export`. But `scripts/generate.js` or `scripts/build-data.js` still uses CJS syntax. Running the script throws `ReferenceError: require is not defined` or `SyntaxError: Cannot use import statement outside a module` before any code executes.
 
-**Cause:** `"type": "module"` in `package.json` applies to **every** `.js` file in the package, including `scripts/`. A CJS script inside an ESM package is not silently treated as CJS - it is parsed as ESM and fails at the first CJS syntax the parser encounters. The conversion pass focused on the module's source and test files and missed the `scripts/` directory because it is excluded from the published tarball.
+**Cause:** `"type": "module"` in `package.json` applies to **every** `.js` file in the package, including `scripts/`. The parser treats a CJS script inside an ESM package as ESM and fails at the first CJS syntax. The conversion covered source and test files. It missed `scripts/` because the published tarball excludes it.
 
-**Fix:** Convert every file in `scripts/` to ESM in the same change as the module conversion. `scripts/` files are part of the module and follow the package's module type. If a script genuinely cannot be converted (e.g. it is a third-party tool wrapper), rename it to `.cjs` so Node applies CJS parsing despite the package-level `"type": "module"`.
+**Fix:** Convert every file in `scripts/` to ESM in the same change as the module conversion. Files in `scripts/` follow the package's module type. If conversion is not possible, for example for a third-party tool wrapper, rename the file to `.cjs`. Node then parses it as CJS despite the package-level `"type": "module"`.
 
 ### CJS import of an ESM package returns a module namespace object, not the default export
 
 **Symptom:** A test loader wraps a peer dependency import in `try/catch` to handle optional dependencies. After migrating the peer dependency to ESM, the `try/catch` silently swallows a `TypeError` and the dependency is set to `null`. Tests pass against the `null` value (they skip the dependent tests) instead of failing loudly on the missing dependency.
 
-**Cause:** The CJS import function of an ESM package returns a module namespace object, not the default export. Calling the namespace object as a function throws `TypeError: ... is not a function`. When the loader wraps the call in `try/catch`, the `TypeError` is caught and the dependency is set to `null` - the loader interprets the caught error as "package not installed" rather than "package installed but called incorrectly". The failure is silent because the `catch` block was designed for `MODULE_NOT_FOUND`, not for `TypeError`.
+**Cause:** The CJS import function of an ESM package returns a module namespace object, not the default export. Calling that object throws `TypeError: ... is not a function`. The loader catches the `TypeError` in `try/catch` and sets the dependency to `null`. It treats an incorrect call to an installed package as a missing package. The failure is silent because the `catch` block expects `MODULE_NOT_FOUND`, not `TypeError`.
 
-**Fix:** Never wrap a required peer dependency import in `try/catch`. Absence is a setup error and must fail loudly. When migrating a test loader from CJS to ESM, replace the CJS import function with `await import()` and access `.default` for the default export. Verify that every `try/catch` around an import is removed - a peer dependency that is absent should produce an `ERR_MODULE_NOT_FOUND` at load time, not a silent `null`.
+**Fix:** Never wrap a required peer dependency import in `try/catch`. A missing dependency is a setup error and must fail loudly. In a CJS-to-ESM test loader migration, replace the CJS import function with `await import()`. Access `.default` for the default export. Verify that no import remains inside `try/catch`. A missing peer dependency must produce `ERR_MODULE_NOT_FOUND` at load time, not a silent `null`.
 
 ---
 
@@ -410,9 +410,9 @@ When renaming an entire module, also check **other modules' README and ROBOTS** 
 
 ### Generated profile retains stale values completed from a defective base artifact
 
-**Symptom:** A base template package is republished with corrected typography (replacing step-based type sets with explicit `font_size` and `line_height_px`). Consumer clean installs pick up the new base artifact, but a generated downstream profile package (e.g., Carbon) retains the old step-based values for contract keys that were completed from the base rather than mapped explicitly. The browser renders a `caption02` token at 42px/60px instead of 14px/18px, producing a 300px banner and a 762px page. Presence-only E2E tests pass because the text is present and the interaction works.
+**Symptom:** A republished base template replaces step-based type sets with explicit `font_size` and `line_height_px`. Clean installs get the new base. A generated downstream profile such as Carbon still has the old step-based values for contract keys it copied from the base without explicit mappings. The browser renders a `caption02` token at 42px/60px instead of 14px/18px. This produces a 300px banner and a 762px page. Presence-only E2E tests pass because the text is present and the interaction works.
 
-**Cause:** The generator completed unmapped contract keys by copying the base template's values at generation time. When the base was republished with corrected values, the generated package was not regenerated. Its committed data files still carry the stale step-based shapes. A consumer clean install fetches the corrected base and the stale generated package side by side; nothing detects the mismatch because the generated package has no provenance recording which base version and shasum it was generated from.
+**Cause:** The generator filled unmapped contract keys by copying the base template values. The base was later republished with corrections, but the generated package was not regenerated. Its committed data files still have the old step-based shapes. A clean install fetches the corrected base and the stale generated package. Nothing detects the mismatch because the generated package does not record the source base version and shasum.
 
 **Fix:** Generated packages record source provenance (base package version, base distribution shasum, generator schema revision) in their metadata. A generator check compares the installed base shasum against the registry shasum and refuses to write on mismatch. A generated-artifact test regenerates into a temporary directory and byte-compares every committed data file. After a same-version base republish, every downstream generated package is regenerated and republished at the same version, and every consumer lockfile is refreshed. Contract keys with no explicit semantic mapping use the documented completion table, not blind copies of old base values.
 
@@ -439,14 +439,14 @@ Before completing any migration:
 - [ ] **CI/CD paths use the new module directory name**
 - [ ] **Documentation cross-references use new module names**
 - [ ] **`exports` map present and `"main"` removed** - every module uses `"type": "module"` with an `"exports"` map. The legacy `"main"` field is not used. See [Publishing](publishing.md#the-exports-map)
-- [ ] **Two-pass check done after any refactor** touching 3+ functions or renaming variables: logic pass first, then a dedicated formatting read (step comments, 3/2/1 spacing, stale comment text, banner widths, return objects multi-line, private helpers in `_Name` enclosure, `};` combined with END banners, JSDoc-block indentation matches declaration indentation)
-- [ ] **Comment indentation matches code** after any nesting-depth change - every JSDoc `/***` block and single-line comment sits at the exact column of the next non-comment line. `eslint --fix` does NOT fix comment indentation; check manually or via the leading-space comparison in [JSDoc blocks left at old indentation](#jsdoc-blocks-left-at-old-indentation-after-nesting-depth-change)
-- [ ] **Every `performanceAuditLog` interval is logged once, by the owner of the work** - drivers (`nosql-*`, `sql-*`, `queue-*`, `storage-*`, `http`) instrument their own roundtrips and client init as part of their contract; non-driver modules never re-log delegated I/O and carry a call only for their own substantial in-process work. See [Duplicate audit lines from layered performance logging](#duplicate-audit-lines-from-layered-performance-logging)
-- [ ] **Skeleton conformance diff done** - the module's entry file compared element by element against its class's skeleton section in `module-structure.md` (loader statement groups + step comments, companion-file wiring, `createInterface` slots, banners). A fix list, lint, and the sweep battery do not substitute for this
-- [ ] **Every `performanceAuditLog` call passes a local `start_ms`** captured at operation entry as `reference_time` - never `instance['time_ms']` (request-start constant) and never a timestamp created on the same line as the call (see [Performance Logging Issues](#performance-logging-issues))
-- [ ] **Step-comment conformance checked on every function body** - each public I/O function carries the [Mandatory Step-Comment Set](code-formatting.md#comment-style) (validate, init, driver calls, success returns, error returns, early-return branches); this is a distinct gate from the skeleton conformance diff and applies to fresh creations, not just migrations (see [Step-comment drift on fresh module creation](#step-comment-drift-on-fresh-module-creation))
+- [ ] **Two-pass check done after any refactor** touching 3+ functions or renaming variables. Check logic first. Then check step comments, 3/2/1 spacing, stale comment text, banner widths, and multi-line return objects. Check that private helpers are in `_Name`, `};` shares the END banner, and JSDoc indentation matches the declaration.
+- [ ] **Comment indentation matches code** after any nesting-depth change. Align every JSDoc `/***` block and single-line comment with the next non-comment line. `eslint --fix` does NOT fix comment indentation. Check manually or use the leading-space comparison in [JSDoc blocks left at old indentation](#jsdoc-blocks-left-at-old-indentation-after-nesting-depth-change).
+- [ ] **Every `performanceAuditLog` interval is logged once, by the owner of the work.** Drivers (`nosql-*`, `sql-*`, `queue-*`, `storage-*`, `http`) log their own roundtrips and client init as part of their contract. Non-drivers never log delegated I/O again. They log only their own substantial in-process work. See [Duplicate audit lines from layered performance logging](#duplicate-audit-lines-from-layered-performance-logging).
+- [ ] **Skeleton conformance diff done.** Compare each element of the module's entry file with its class skeleton in `module-structure.md`. Check loader statement groups and step comments, companion-file wiring, `createInterface` slots, and banners. A fix list, lint, and sweeps do not replace the diff.
+- [ ] **Every `performanceAuditLog` call passes a local `start_ms`** captured at operation entry as `reference_time`. Never pass `instance['time_ms']`, the request-start constant. Never create the timestamp on the same line as the call. See [Performance Logging Issues](#performance-logging-issues).
+- [ ] **Step-comment conformance checked on every function body.** Each public I/O function carries the [Mandatory Step-Comment Set](code-formatting.md#comment-style): validate, init, driver calls, success returns, error returns, and early-return branches. This gate is separate from the skeleton conformance diff. Apply it to new modules as well as migrations. See [Step-comment drift on fresh module creation](#step-comment-drift-on-fresh-module-creation).
 - [ ] **`eslint.config.js` is the canonical three-line re-export** of `@superloomdev/js-helper-eslint-config` - no per-module rule overrides, no standalone config. See [Shared ESLint Configuration](code-formatting.md#shared-eslint-configuration)
-- [ ] **Grep patterns proven against a known-bad input** before trusting an empty result - use `[[:<:]]`/`[[:>:]]` for word boundaries in POSIX ERE (`-E`), or `-P` (PCRE) with `\b`. A broken pattern and a genuine zero-match produce identical output. See [Broken regex pattern reported a clean pass](#broken-regex-pattern-reported-a-clean-pass-that-hid-stale-references)
+- [ ] **Grep patterns proven against a known-bad input** before trusting an empty result. Use `[[:<:]]`/`[[:>:]]` for word boundaries in POSIX ERE (`-E`), or `-P` (PCRE) with `\b`. A broken pattern and a genuine zero-match produce identical output. See [Broken regex pattern reported a clean pass](#broken-regex-pattern-reported-a-clean-pass-that-hid-stale-references).
 - [ ] **Generated packages record base provenance** (version, shasum, schema revision) and a generator check refuses to write on installed/registry shasum mismatch. After a same-version base republish, regenerate every downstream generated package and refresh consumer lockfiles. See [Generated profile retains stale values](#generated-profile-retains-stale-values-completed-from-a-defective-base-artifact)
 
 ## Further Reading

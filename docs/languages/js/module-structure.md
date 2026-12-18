@@ -2,7 +2,7 @@
 
 > **Language:** [JavaScript](module-structure)
 
-A reference for how every module in Superloom is shaped: the standard application-module skeleton, the helper-module factory pattern, the model package index, and the server-extension merge mechanics. Use this when creating a new module or migrating an existing one.
+Use this reference when creating or migrating a Superloom module. It covers the standard application-module skeleton, the helper-module factory pattern, the model package index, and the server-extension merge.
 
 ## On This Page
 
@@ -206,7 +206,7 @@ Helper modules use **Pattern 2 (Multi-Instance Factory)**. Each loader call retu
 
 > **Pattern 1 (Singleton Config) is legacy** and no longer used in new modules. Do not use it for new modules.
 
-The canonical shape is a thin `loader` function that delegates to a `createInterface` factory. The loader stays minimal (merge config, wire companions, build state) and `createInterface` holds all public/private function bodies, where they close over `Lib`, `CONFIG`, `ERRORS`, `Validators`, and `state` without module-level globals.
+The canonical shape is a thin `loader` function that delegates to a `createInterface` factory. The loader merges config, wires companions, and builds state. All public and private functions live in `createInterface`. They close over `Lib`, `CONFIG`, `ERRORS`, `Validators`, and `state` without module-level globals.
 
 ### Universal Companion Files
 
@@ -218,13 +218,13 @@ The canonical shape is a thin `loader` function that delegates to a `createInter
 | `[module].errors.js` | `export default Object.freeze({});` | `import ERRORS from './[module].errors.js'` |
 | `[module].validators.js` | Returns a Validators object with a no-op `validateConfig` | `import createValidators from './[module].validators.js'` then `const Validators = createValidators(Lib, ERRORS)` |
 
-**Rationale.** Extending a module with its first config key, error, or validator must never require refactoring the loader, the `createInterface` signature, or any call site - only filling in the already-wired file. Uniform signatures across every module also mean a developer or AI assistant scanning any loader sees the identical shape everywhere. An empty frozen object costs nothing at runtime.
+**Rationale.** Add the first config key, error, or validator to the companion file already wired for it. Keep the loader, the `createInterface` signature, and call sites unchanged. Uniform signatures also let a developer or AI assistant see the same shape in every loader. An empty frozen object costs nothing at runtime.
 
 **Single-import rule.** The main module file (`[module].js`) is the only file that may `import` the module's companion files and static data files (`data/*.json`). Everything else - validators, parts - receives them by injection from the loader:
 
 - `ERRORS` is imported once in `[module].js` and injected into the validators singleton and forwarded to `createInterface` - even when no interface function consumes it yet. Removing the parameter is a consistency violation, not a dead-code cleanup.
 - Static reference data (`data/*.json`) is loaded once at module scope in `[module].js` and injected wherever needed (validators, parts). No other file imports it directly.
-- `[module].validators.js` never self-imports the error catalog or data files. The ESM module registry would make a second import harmless at runtime, but it hides the dependency from the loader's wiring, breaks the single-owner principle, and makes the injection graph unauditable.
+- `[module].validators.js` never imports the error catalog or data files itself. The ESM module registry makes a second import harmless at runtime. But a second import hides the dependency from the loader, violates single ownership, and prevents an audit of the injection graph.
 
 ### Loader Body
 
@@ -442,7 +442,7 @@ const createInterface = function (Lib, CONFIG, ERRORS, Validators, state) {
 
 > Standalone store adapters (`[parent]-store-[backend]`) follow the same fixed-slots rule - they own their own `Lib`, `CONFIG`, `ERRORS`, and `Validators`. See [Storage Adapter Skeleton](#storage-adapter-skeleton).
 
-> **Unused fixed slots are kept, not removed.** When a module has an empty error catalog or a no-op validators file, the parameters stay in the signature. If a trailing parameter is unused, suppress the lint warning with `// eslint-disable-line no-unused-vars` on the `createInterface` line (the `after-used` ESLint setting, defined in `@superloomdev/js-helper-eslint-config`, already ignores unused params that precede a used one). Remove the directive the day the parameter is first consumed. `js-server-helper-crypto` is the reference precedent: its `ERRORS` catalog is empty, forwarded anyway, with a JSDoc note explaining it is kept for cross-module consistency.
+> **Unused fixed slots are kept, not removed.** When a module has an empty error catalog or a no-op validators file, the parameters stay in the signature. If a trailing parameter is unused, add `// eslint-disable-line no-unused-vars` on the `createInterface` line. The `after-used` setting in `@superloomdev/js-helper-eslint-config` already ignores unused parameters before a used one. Remove the directive when a function first uses the parameter. Refer to `js-server-helper-crypto` for the precedent. It forwards its empty `ERRORS` catalog and explains in JSDoc that this keeps modules consistent.
 
 > **Legacy minimal shapes are deprecated.** Older modules with `createInterface()`, `createInterface(CONFIG)`, or `createInterface(Lib, CONFIG)` are brought to the fixed-slots shape during their unification pass.
 
@@ -459,7 +459,7 @@ Parameters passed to `createInterface` (and to module loaders in general) follow
 
 **Why `store` and `adapter` are lowercase - and why that is intentional:**
 
-`store` is a ready-to-use store object received via `CONFIG.Store` (the caller loads the adapter, then passes the resulting object in). The module did not build this object from its own parts; the caller chose the adapter and injected the resulting store through config. It is the module's external boundary - the one thing it cannot reason about internally. Lowercase signals: *"this came from outside; we hold it but we did not build it."*
+`store` is a ready-to-use store object that the module receives via `CONFIG.Store`. The caller chooses and loads the adapter, then injects the resulting object through config. The module does not build it from its own parts. The store forms the module's external boundary, which the module cannot reason about internally. Lowercase signals: *"This came from outside. We hold it but did not build it."*
 
 This is the same reason `state` is lowercase in simpler stateful modules: `state` is a mutable container, not a named namespace.
 
@@ -471,12 +471,12 @@ Parameters follow **internal-before-external** ordering. The full ordering rule:
 createInterface(Lib, CONFIG, ERRORS, Validators, [Parts,] [store | adapter | state])
 ```
 
-1. **`Lib`** - always first; the shared dependency container
-2. **`CONFIG`** - always second; merged runtime configuration
-3. **`ERRORS`** - always third; frozen error catalog (empty object when the module has no errors yet)
-4. **`Validators`** - always fourth; internally-built singleton from `[module].validators.js` (no-op when the module has nothing to validate yet)
-5. **`Parts`** - fifth when present; internally-built container of `parts/` sub-modules
-6. **`store` / `adapter` / `state`** - always last; the externally-supplied or mutable resource
+1. **`Lib`** - always first: the shared dependency container
+2. **`CONFIG`** - always second: merged runtime configuration
+3. **`ERRORS`** - always third: frozen error catalog (empty object when the module has no errors yet)
+4. **`Validators`** - always fourth: internal singleton from `[module].validators.js` (no-op when the module has nothing to validate yet)
+5. **`Parts`** - fifth when present: internal container of `parts/` sub-modules
+6. **`store` / `adapter` / `state`** - always last: the externally supplied or mutable resource
 
 The rule is: **everything the module built for itself comes before the one thing that was handed to it from outside.** This makes the signature self-documenting - a reader scanning the parameter list sees the module's own infrastructure first and the external dependency at the end.
 
@@ -503,24 +503,24 @@ createInterface(Lib, CONFIG, ERRORS, Validators, Parts, store)
 |---|---|
 | **Cached adapters at module scope** | `let [AdapterRef] = null;` declared above the loader. A descriptive comment explains each cached reference and why it is shared across instances |
 | **Config defaults inlined in the loader** | Use `DEFAULT_CONFIG` (the imported default from `./[module].config.js`) as one of the operands of `Object.assign` - no top-level `const CONFIG_DEFAULTS` |
-| **Canonical loader body** | Loader does exactly these jobs in order: build `Lib`, build merged `CONFIG`, build `Validators` (injecting `Lib`, `ERRORS`, and any static data), call `Validators.validateConfig(CONFIG)`, build mutable `state` (stateful modules only). Then call `createInterface(Lib, CONFIG, ERRORS, Validators[, state])` and return the result |
-| **Public first, private second** | `createInterface` hosts both objects; public is declared before private |
+| **Canonical loader body** | The loader does only these jobs, in order. Build `Lib`. Build merged `CONFIG`. Build `Validators` with `Lib`, `ERRORS`, and any static data. Call `Validators.validateConfig(CONFIG)`. For stateful modules only, build mutable `state`. Then call `createInterface(Lib, CONFIG, ERRORS, Validators[, state])` and return the result |
+| **Public first, private second** | `createInterface` hosts both objects. Declare the public object before the private object |
 | **Level 2 subsections when warranted** | Use `// ~~~~~~~ [Name] ~~~~~~~` + one-line purpose comment when public/private has 5+ functions or 2+ responsibility groups - see [`code-formatting.md`](code-formatting.md) |
-| **Top-down dependency order** | Order functions so the file reads top-to-bottom as a dependency chain. Put the most common caller-facing helper first; declare each function after its dependencies |
+| **Top-down dependency order** | Order functions so the file reads from top to bottom as a dependency chain. Put the most common caller-facing helper first. Declare each function after its dependencies |
 | **Escape-hatch primitives last** | Low-level primitives (manual checkout, raw connection access) go in the **last** public subsection, labelled with `(Escape Hatch)` and a copy-paste usage example |
 | **Prescriptive private helper names** | `ensureAdapter` loads the vendor library, `initIfNot` builds the per-instance resource, `destroyResource` tears it down. Do not invent new names per module |
 | **`export default function loader (...)`** | Assigned on the first executable line after the top-of-file block comment. No separate `const loader` declaration followed by `export default loader` at the bottom |
 | **No factory singletons** | Factory modules (`createInterface` pattern with `state`) must not be used as singletons. Callers hold the returned interface reference per logical instance. For genuinely stateless, shared concerns use the [Singleton Module Pattern](#singleton-module-pattern) instead |
 | **Header documents the pattern** | Top-of-file block comment describes factory pattern, lazy-load behavior, and version compatibility |
 
-> When naming a public or private function, the verb must come from the [function-naming.md](function-naming.md) catalog. The "Prescriptive private helper names" row above names the private helpers this skeleton uses; every other function follows the verb catalog.
+> When naming a public or private function, use a verb from the [function-naming.md](function-naming.md) catalog. The "Prescriptive private helper names" row above names the private helpers this skeleton uses. Every other function follows the verb catalog.
 
 ### Reference Implementations
 
 - **Stateful (full shape):** `js-server-helper-sql-mysql` in the JS implementation repository
 - **Stateless (no `state` param):** `js-server-helper-http` in the JS implementation repository
 
-When extending an existing Pattern 1 (Singleton) module to Pattern 2 (Factory), treat it as a breaking change for that module: update the header comment, move all functions into `createInterface`, switch the export to `export default function loader (...)`, and document the migration in `__dev__/notes/migration-log.md`.
+A move from Pattern 1 (Singleton) to Pattern 2 (Factory) is a breaking change for the module. Update the header comment. Move all functions into `createInterface`. Change the export to `export default function loader (...)`. Record the migration in `__dev__/notes/migration-log.md`.
 
 ### Class I Framework Module Deltas
 
@@ -536,19 +536,19 @@ A Class I framework module (see [`module-classes.md`](module-classes.md#class-i-
   };
 ```
 
-   This keeps `react` a peer dependency rather than a bundled one, and lets `_test/` inject a stub so tests run in pure Node with no Metro and no emulator. The same pattern applies to `shared_libs.FontLoader`, `shared_libs.Platform`, or any other framework/platform API a Class I module needs.
+   This keeps `react` a peer dependency instead of a bundled one. It lets `_test/` inject a stub so tests run in pure Node without Metro or an emulator. Follow the same pattern for `shared_libs.FontLoader`, `shared_libs.Platform`, or any other framework or platform API a Class I module needs.
 
-   **Name the slot for the capability, never for the vendor.** `shared_libs.FontLoader` and `shared_libs.KeyValueStore` are correct; `shared_libs.ExpoFont` and `shared_libs.MMKV` are not. A vendor-named slot re-couples the module to that vendor through its own source text even though no import exists, which defeats the reason the dependency was injected. A capability-named slot lets one module run against an Expo-backed adapter, a bare adapter, or a test stub with no edit.
+   **Name the slot for the capability, never for the vendor.** `shared_libs.FontLoader` and `shared_libs.KeyValueStore` are correct. `shared_libs.ExpoFont` and `shared_libs.MMKV` are not. A vendor name in the source ties the module to the vendor again, even without an import. That defeats the purpose of injection. A capability name lets the same module use an Expo-backed adapter, a bare adapter, or a test stub without an edit.
 
 2. **The entry filename is `[name].js`** (e.g. `idle.js`, `timer.js`), not `extension.js`. The `extension.js` filename is reserved for Class H extensions that bind to a pure parent. A Class I module is standalone, so it uses the standard entry filename.
 
-No other structural delta exists. The `createInterface` signature, companion files, Required Rules, and documentation footprint all match the factory skeleton. Framework-free logic (state machines, tick math) lives inside `createInterface` as regular public/private functions; framework-bound logic (hooks, effects) lives there too, closing over `Lib.React`.
+No other structural difference exists. The `createInterface` signature, companion files, Required Rules, and documentation footprint all match the factory skeleton. Framework-free logic (state machines, tick math) lives in `createInterface` as regular public or private functions. Framework-bound logic (hooks, effects) also lives there and closes over `Lib.React`.
 
 ### React Hook Modules Are Factories
 
 **A module whose public surface includes a React hook is always a factory, never a singleton.** The loader call is what creates the isolated state a hook then binds into rendering.
 
-The decision needs no judgment. Read the module's public functions: if any `use*` function calls `Lib.React.useState`, `Lib.React.useRef`, or `Lib.React.useEffect`, the module is a factory. If the module never touches a hook, it is eligible for the [Singleton Module Pattern](#singleton-module-pattern) and is then judged against the five singleton criteria like any other module.
+Read the module's public functions. If any `use*` function calls `Lib.React.useState`, `Lib.React.useRef`, or `Lib.React.useEffect`, the module is a factory. If it never uses a hook, it is eligible for the [Singleton Module Pattern](#singleton-module-pattern). Apply the five singleton criteria as for any other module.
 
 **Why a singleton breaks here.** A singleton returns the same object, and therefore the same `state`, to every caller. The state a hook module holds is exactly the state that must not be shared: a threshold registry, a keyed timer table, a subscription list. Two screens mounting the same hook would write into one registry, and the first to unmount would tear down the second's timers. The factory pattern gives each loader call its own `state`, which is the module-level equivalent of the isolation `React.createContext` provides at the tree level.
 
@@ -561,9 +561,9 @@ The decision needs no judgment. Read the module's public functions: if any `use*
 | Holds mutable state | Yes: handler registry, timer table, pending timeouts | No: output is a pure function of the inputs |
 | Correct instance count | One per logical consumer | Exactly one, always |
 
-The crypto module is a singleton because `uuid()` returns the same kind of result no matter who calls it, so a second instance would be indistinguishable from the first. The idle module is a factory because a second instance is the entire point. A screen that idles after thirty seconds and one that idles after two minutes are independent state machines sharing an implementation.
+The crypto module is a singleton because `uuid()` returns the same kind of result for each caller. A second instance would behave like the first. The idle module is a factory because callers need separate instances. A screen that idles after thirty seconds and one that idles after two minutes are independent state machines. They share an implementation.
 
-Naming reinforces this: a framework-tier prefix (`js-react-helper-*`, `js-rnw-helper-*`) signals a hook surface and therefore a factory, while a runtime-tier prefix on a hook-free module (`js-client-helper-*`) leaves the singleton option open. The prefix tables live in [`client/client-modules.md`](client/client-modules.md#framework-tier-prefixes).
+A framework-tier prefix (`js-react-helper-*`, `js-rnw-helper-*`) signals a hook surface and thus a factory. A runtime-tier prefix (`js-client-helper-*`) on a module without hooks leaves the singleton option open. See the prefix tables in [`client/client-modules.md`](client/client-modules.md#framework-tier-prefixes).
 
 ---
 
@@ -573,17 +573,17 @@ Helper modules that grow beyond a few hundred lines split their pure stateless l
 
 ### When To Use
 
-Apply the Parts pattern when the module has **independent, named responsibilities** that can each be owned by a dedicated sub-module. The key signal is not line count - it is whether the main module's purpose is fundamentally different from the concerns that support it. In `js-server-helper-auth`, for example, the auth module owns session orchestration; sub-modules like `AuthId`, `Policy`, and `TokenSource` each own a single concern that assists that purpose. Physical separation makes each responsibility legible in isolation.
+If the module has **independent, named responsibilities** that distinct sub-modules can own, apply the Parts pattern. The key signal is a difference between the main module's purpose and the concerns that support it, not line count. In `js-server-helper-auth`, the auth module owns session orchestration. Sub-modules such as `AuthId`, `Policy`, and `TokenSource` each own one supporting concern. Separation lets a reader understand each responsibility on its own.
 
 Apply when **all** of these are true:
 
 - The module has distinct, nameable responsibilities (`AuthId`, `Policy`, `RecordShape`, `TokenSource`, `Cookie`, `Jwt`) - each a coherent concept that could be described independently
-- The main module's role is orchestration or a high-level concern; the parts exist only to serve that higher-level purpose
+- The main module's role is orchestration or a high-level concern. The parts serve only that purpose.
 - Each candidate part is **stateless and pure** - takes inputs, returns outputs, holds no per-instance resource
 
 > **Validators are not parts.** Config validators and per-call options validators belong in a module-root singleton (`[module].validators.js`), not in `parts/`. See [Singleton Module Pattern](#singleton-module-pattern) below.
 
-If a part would need to manage its own pool, persistent client, or other lifecycle state, it does not belong in `parts/` - lift it into a separate helper module and depend on it via `Lib`.
+If a part needs its own pool, persistent client, or other lifecycle state, it does not belong in `parts/`. Move it to a separate helper module. Depend on it via `Lib`.
 
 ### Folder Layout
 
@@ -671,7 +671,7 @@ const createInterface = function (Lib, CONFIG, ERRORS) {
 
 ### Parent Loader Body
 
-The parent module's `createInterface` (or its loader, before `createInterface` is invoked) builds a `Parts` object once per instance and threads it into every public method that needs it. Parts are imported at the top of the parent module file:
+The parent's `createInterface` builds a `Parts` object once per instance. The loader can also build it before calling `createInterface`. Pass `Parts` to every public method that needs it. Import the parts at the top of the parent module file:
 
 ```javascript
 import RecordShape from './parts/record-shape.js';
@@ -706,7 +706,7 @@ import Cookie from './cookie.js';
 Cookie(Lib, CONFIG, ERRORS);
 ```
 
-This convention keeps the parent loader free of part-ordering knowledge. If the part graph ever becomes deep enough that this self-resolution feels fragile, the part is too large and should be split, lifted to a sibling helper, or merged back into the parent.
+This convention keeps the parent loader from needing to know the order of the parts. If the part graph makes self-resolution fragile, the part is too large. Split it, move it to a sibling helper, or merge it back into the parent.
 
 ### Reference Implementation
 
@@ -718,7 +718,7 @@ The canonical example is `js-server-helper-auth` in the JS implementation reposi
 
 Some modules are **stateless, pure, and globally shared**. They need no per-instance state, no per-caller config variation, and no lifecycle management. These modules use the singleton pattern: one object, one `let Lib;` injection, same reference everywhere.
 
-> **Not the same as Legacy Pattern 1.** The old pattern also used module-level `let` variables but mutated them on every loader call, meaning the last caller's config won. The singleton pattern here injects `Lib` exactly once and never changes it. The ESM module registry guarantees the same module namespace object is returned on every subsequent `import` of the same specifier; the singleton is free.
+> **Not the same as Legacy Pattern 1.** The old pattern used module-level `let` variables but changed them on every loader call. The last caller's config won. This singleton pattern injects `Lib` exactly once and never changes it. The ESM module registry returns the same module namespace object on every later `import` of the same specifier. The singleton needs no extra mechanism.
 
 ### When To Use
 
@@ -735,7 +735,7 @@ Some modules are **stateless, pure, and globally shared**. They need no per-inst
 **Always use the factory pattern when:**
 
 - The module holds a DB connection pool, persistent client, or any per-instance resource → use the **factory pattern** with `state`
-- The module holds a per-instance cache (LRU, memoization, computed-result store) → use the **factory pattern** with `state`. A cache is mutable state even when its contents are derived from pure inputs, because two callers with different cache configurations (capacity, TTL) need isolated state
+- If the module holds a per-instance cache (LRU, memoization, computed-result store), use the **factory pattern** with `state`. A cache is mutable state even if it stores results from pure inputs. Two callers with different cache configurations (capacity, TTL) need isolated state.
 - Different callers legitimately need different `CONFIG` at runtime (different DB, different bucket, different queue) → use the **factory pattern**
 - The module wraps a vendor SDK or driver → use the **factory pattern** with `ensureAdapter`
 - The module is a `parts/` sub-module **and has at least one factory dependency** → use the factory `createInterface` shape (see [Part Shape: Singleton or Factory](#part-shape-singleton-or-factory))
@@ -893,7 +893,7 @@ Module-root singletons (`[module].validators.js`) are a **special case** of the 
 - **Accept `(Lib, ERRORS[, static data])`** - no `CONFIG`. Validators run before config is validated, so they cannot depend on a merged config object. When a per-call validator needs config values, the caller passes `CONFIG` as a per-call argument.
 - **Everything is injected, nothing self-imported** - the main module's loader owns the single import of the error catalog and any static data files, and injects them here. Validators never `import` from `./[module].errors.js` or load `./data/*.json` themselves. See [Universal Companion Files](#universal-companion-files).
 - **No config merging in the loader** - the loader assigns the injected values to module-scope `let` variables and returns.
-- **No `validateConfig` self-call** - validators *are* the config validation; they cannot validate themselves.
+- **No `validateConfig` self-call** - validators perform config validation. They cannot validate themselves.
 - **Two error styles** - validators throw `TypeError` for programmer errors (bad arguments). Domain-style validators return `false` on success or an array of error objects from the injected `ERRORS` catalog on failure. See [`validation.md`](validation.md).
 
 This shape should not be confused with the main-module singleton. It is a stripped-down, single-purpose pattern for config and input validation only.
@@ -1014,8 +1014,8 @@ The same 3/2/1 spacing and banner rules from [`code-formatting.md`](code-formatt
 
 | Element | Factory shape | Singleton shape |
 |---|---|---|
-| **Module-Loader body** | Builds `Lib`, `CONFIG`, `state`; calls `createInterface` | Sets `let Lib = shared_libs`; returns the module-scope public object directly |
-| **`createInterface`** | Present (closes over `Lib`, `CONFIG`, `state`) | **Absent** (not needed; closures are replaced by module-scope `let Lib`) |
+| **Module-Loader body** | Builds `Lib`, `CONFIG`, and `state`. Calls `createInterface` | Sets `let Lib = shared_libs`. Returns the module-scope public object directly |
+| **`createInterface`** | Present (closes over `Lib`, `CONFIG`, `state`) | **Absent**. Module-scope `let Lib` replaces closures |
 | **Public object** | Declared inside `createInterface` | Declared at **module scope**, after the loader section |
 | **Private object** | Declared inside `createInterface` | Declared at **module scope**, after the public object |
 | **3 blank lines** | Before `createInterface START` banner | Before `Public Functions START` banner (replaces `createInterface`) |
@@ -1042,7 +1042,7 @@ The same 3/2/1 spacing and banner rules from [`code-formatting.md`](code-formatt
 |---|---|---|
 | `[module].errors.js` | Data-only | Pure `Object.freeze({...})`, no loader |
 | `[module].config.js` | Data-only | Pure `Object.assign({}, defaults)` export, no loader |
-| `[module].validators.js` | Lib-injected | Config + options validators; `Lib.Utils` for type checks; `ERRORS` and static data injected by the main module's loader |
+| `[module].validators.js` | Lib-injected | Config and options validators use `Lib.Utils` for type checks. The main module's loader injects `ERRORS` and static data |
 
 ### Singleton Reference Example
 
@@ -1054,7 +1054,7 @@ The same 3/2/1 spacing and banner rules from [`code-formatting.md`](code-formatt
 - **No state** - each function operates only on its inputs and returns a result
 - **Test-friendly** - as a singleton, it can be safely used across all tests without isolation issues
 
-This module demonstrates the rare case where singleton pattern is appropriate: a foundational utility library with no external dependencies that provides identical behavior for all callers.
+This module shows a rare case for the singleton pattern. The foundational utility library has no external dependencies and behaves the same for all callers.
 
 **All other modules should use the factory pattern** to maintain testability and configuration flexibility.
 
@@ -1068,7 +1068,7 @@ This module demonstrates the rare case where singleton pattern is appropriate: a
 
 ## Adapter Pattern (Multi-Backend Helper Modules)
 
-Some helper modules need to support multiple interchangeable backends - different databases, different transports, different key/value stores. The framework convention is to publish each backend as its **own standalone npm package**, and have the parent module accept the adapter factory directly via configuration.
+Some helper modules support interchangeable backends such as databases, transports, or key/value stores. Publish each backend as its **own standalone npm package**. The parent module accepts the adapter factory directly via configuration.
 
 ### Naming
 
@@ -1106,13 +1106,13 @@ const Parent = ParentModule(Lib, {
 This pattern has four concrete benefits:
 
 1. **No dead requires.** The application bundle includes only the adapter package(s) actually used.
-2. **No string-keyed registries.** Adding a new backend is a new package; the parent module's source never changes.
+2. **No string-keyed registries.** A new backend is a new package. The parent module's source never changes.
 3. **Validation at loader time.** The adapter validates its own config at construction, and the parent validates the store contract - misconfiguration fails at startup, never on first request.
 4. **True decoupling.** Parent and adapter share only the return contract. The adapter can evolve its internals (error types, internal Lib structure) without affecting the parent.
 
 ### Adapter Architecture
 
-The adapter is a standalone module that builds its own `Lib` from injected `shared_libs`, defines its own `CONFIG` with its own config keys, and owns its own `ERRORS` catalog. The parent receives the ready-to-use store object and never forwards `Lib` or `ERRORS` to the adapter.
+The adapter is a standalone module. It builds its own `Lib` from injected `shared_libs`. It defines its own `CONFIG` and config keys. It owns its `ERRORS` catalog. The parent receives the ready-to-use store. It never forwards `Lib` or `ERRORS` to the adapter.
 
 ```javascript
 // Adapter loader - fully independent
@@ -1152,13 +1152,13 @@ export default function loader (shared_libs, config) {
 | `{ success: true, ... }` | Operation succeeded |
 | `{ success: false, error: { type, message } }` | Operation failed |
 
-Error types are adapter-defined; the parent forwards them transparently.
+The adapter defines error types. The parent forwards them unchanged.
 
 > **Adapter-internal structure is documented separately** (see [Storage Adapter Skeleton](#storage-adapter-skeleton)). This section covers only the parent-facing contract.
 
 ### Adapter Error Catalogs
 
-Each adapter module **owns its own error catalog** (`store.errors.js`). The parent does not forward its ERRORS to the adapter; instead, the adapter defines its own operational error types that are specific to its backend.
+Each adapter module **owns its own error catalog** (`store.errors.js`). The parent does not forward its ERRORS to the adapter. The adapter defines operational error types for its own backend.
 
 ```javascript
 // store.errors.js - adapter's own error catalog
@@ -1181,7 +1181,7 @@ Each parent module that uses the Adapter pattern publishes its **adapter contrac
 1. **Top-of-file comment** in the adapter source (e.g. `store.js`) listing every method, its signature, and its return shape.
 2. **Store Contract table** in the adapter's `README.md`, repeated verbatim across all adapters for the same parent module.
 
-When the parent module evolves the contract (adds a method, changes a return shape), every adapter updates synchronously - this is enforced via the shared contract test suite (see [`testing-strategy.md`](testing-strategy.md)).
+If the parent changes the contract (adds a method or changes a return shape), update every adapter at the same time. The shared contract test suite enforces this. See [`testing-strategy.md`](testing-strategy.md).
 
 ### Where Store Lives in the Parent
 
@@ -1201,11 +1201,11 @@ Validators.validateStoreContract(store);
 return createInterface(Lib, CONFIG, ERRORS, Validators, Parts, store);
 ```
 
-The parent never instantiates the store; it receives it already configured from the adapter. This keeps parent and adapter decoupled.
+The parent never instantiates the store. It receives the configured store from the adapter. This keeps the parent and adapter independent.
 
 ### Storage Adapter Skeleton
 
-Storage adapters (`-store-[backend]`) use the **same factory shape as every other helper module**: the loader takes `(shared_libs, config)`, picks its dependencies from the injected container by reference, and returns a ready-to-use store object. The adapter owns its own `CONFIG`, `ERRORS`, and `Validators` (companion files), but **never constructs its own `Lib`** - dependency injection is universal. One shared `Utils`/`Debug` instance serves the whole application; constructing duplicates inside an adapter loader wastes memory, breaks mock injection in tests, and creates a signature exception.
+Storage adapters (`-store-[backend]`) use the **same factory shape as every other helper module**. The loader takes `(shared_libs, config)`. It picks dependencies from the injected container by reference and returns a ready-to-use store. The adapter owns its `CONFIG`, `ERRORS`, and `Validators` through companion files. It **never constructs its own `Lib`**. Dependency injection applies to all modules. The application shares one `Utils`/`Debug` instance. Duplicates in an adapter loader waste memory, break mock injection in tests, and create a signature exception.
 
 #### Adapter File Structure
 
@@ -1354,24 +1354,24 @@ export default {
 };
 ```
 
-**Driver injection and container key naming.** The backend driver helper arrives through the `shared_libs` container and is picked into the adapter's `Lib` by reference, exactly like `Utils` and `Debug` - one injection mechanism for every live dependency. The container key is named by the operation family, not the dialect, wherever the injected contract is family-generic: SQL-backed stores take `Lib.SQL` (any `helper-sql-*` dialect satisfies it - this is what makes the dialect hot-swappable). NoSQL and cloud backends take the backend-specific key (`Lib.MongoDB`, `Lib.DynamoDB`) because those driver APIs are not interchangeable. `config` carries plain data only (table/collection names, timeouts, prefixes) - never live objects. Passing a driver through a `lib_*` config key (`lib_sql`, `lib_dynamodb`) is a **deprecated shape**: it split the injection mechanism in two, made the merged CONFIG non-serializable, and forced `validateConfig` to type-check live objects. Convert it on sight - replace `config.lib_*` reads with the `Lib.[Driver]` pick, and drop the `lib_*` key from `store.config.js`, the validators, and every docs row that lists it.
+**Driver injection and container key naming.** The adapter picks the backend driver from `shared_libs` into `Lib` by reference, like `Utils` and `Debug`. This is the one injection mechanism for every live dependency. If the contract covers an operation family, name the container key for the family, not the dialect. SQL-backed stores take `Lib.SQL`. Any `helper-sql-*` dialect satisfies that contract, so the dialect is hot-swappable. NoSQL and cloud backends take backend-specific keys (`Lib.MongoDB`, `Lib.DynamoDB`) because their driver APIs are not interchangeable. `config` carries only plain data such as table or collection names, timeouts, and prefixes, never live objects. A `lib_*` config key for a driver (`lib_sql`, `lib_dynamodb`) is a **deprecated shape**. It split injection in two, made merged CONFIG non-serializable, and forced `validateConfig` to check live objects. Convert it on sight. Replace `config.lib_*` reads with the `Lib.[Driver]` pick. Remove the `lib_*` key from `store.config.js`, the validators, and every docs row that lists it.
 
 #### Adapter Rules
 
 | Rule | Detail |
 |---|---|
-| **Injected Lib** | The loader takes `(shared_libs, config)` like every other factory module and picks its dependencies by reference (`Utils`, `Debug`, and the backend driver - see the driver-injection rule above). Constructing `Lib` inside the loader (importing `helper-utils` and calling it directly) is a violation: it duplicates instances, breaks mock injection, and creates a signature exception. Framework helpers still appear in the adapter's `peerDependencies` (see `dependencies.md` - Injected Dependencies Are Peer Dependencies): the host needs the manifest signal to know what to install and inject into the container |
-| **Own CONFIG** | Merge `config` over `DEFAULT_CONFIG` (imported from `./store.config.js`); pass the merged `CONFIG` forward, never the raw `config` |
-| **Own ERRORS** | Load from `store.errors.js`; never receive from parent |
-| **Own Validators** | Load from `store.validators.js` with `(Lib, ERRORS)` injected; call `Validators.validateConfig(CONFIG)` in the loader. Inline `if`/`throw` validation in the loader is a violation |
-| **Log level is the caller's concern** | The adapter uses the shared `Lib.Debug` instance; verbosity is set once by the application when it builds the container. Adapters never instantiate their own Debug and never carry a `LOG_LEVEL` config key |
+| **Injected Lib** | The loader takes `(shared_libs, config)` like every other factory module. It picks `Utils`, `Debug`, and the backend driver by reference. See the driver-injection rule above. Do not construct `Lib` in the loader by importing and calling `helper-utils` directly. That duplicates instances, breaks mock injection, and creates a signature exception. Framework helpers still appear in the adapter's `peerDependencies`. These tell the host what to install and inject into the container. See `dependencies.md` - Injected Dependencies Are Peer Dependencies |
+| **Own CONFIG** | Import `DEFAULT_CONFIG` from `./store.config.js`. Merge `config` over the defaults. Pass the merged `CONFIG` forward, never the raw `config` |
+| **Own ERRORS** | Load the catalog from `store.errors.js`. Never receive the catalog from the parent |
+| **Own Validators** | Load from `store.validators.js` with `(Lib, ERRORS)` injected. Call `Validators.validateConfig(CONFIG)` in the loader. Inline `if`/`throw` validation in the loader is a violation |
+| **Log level is the caller's concern** | The adapter uses the shared `Lib.Debug` instance. The application sets verbosity once when it builds the container. Adapters never instantiate their own Debug and never carry a `LOG_LEVEL` config key |
 | **Ready-to-use return** | Return store object directly, not a factory |
 | **Parent receives via CONFIG.Store** | Parent passes store object in config, not a factory |
 | **Implements store contract** | Same method set across all sibling adapters |
-| **`Lib.Utils` for type checks** | No inline `typeof`; use `Lib.Utils.isString`, etc. |
+| **`Lib.Utils` for type checks** | Use `Lib.Utils.isString` and related primitives, not inline `typeof` |
 | **Public before private** | `Store` declared before `_Store` |
 | **Driver errors -> SERVICE_UNAVAILABLE** | Log via `Lib.Debug.debug`, return `ERRORS.SERVICE_UNAVAILABLE` |
-| **Loader step comments** | Every statement group in the loader carries its one-line step comment, exactly as in the factory skeleton (Dependencies / Merge overrides / Error catalog / Validators / Validate config / Build interface). A loader without step comments fails the two-pass check |
+| **Loader step comments** | Follow the factory skeleton for the one-line step comment on every loader statement group. The groups are Dependencies, Merge overrides, Error catalog, Validators, Validate config, and Build interface. A loader without step comments fails the two-pass check |
 
 #### Parent Usage Pattern
 
@@ -1393,9 +1393,9 @@ Lib.[Parent] = ParentModule(Lib, {
 
 ### Adapter Skeleton
 
-This skeleton applies to any Class F adapter (`-adapter-[name]`): transport adapters (HTTP runtimes), integration adapters (notification channels, queue consumers), and any future adapter type. Adapters follow the **same injected-Lib factory shape as storage adapters** (and as every other helper module). Only three things differ: the entry-point name (`adapter.js` instead of `store.js`), the contract they implement (the parent's adapter contract instead of the store contract), and the parent config slot (`CONFIG.Adapter` instead of `CONFIG.Store`).
+This skeleton applies to every Class F adapter (`-adapter-[name]`). That includes transport adapters (HTTP runtimes), integration adapters (notification channels, queue consumers), and future adapter types. Adapters follow the **same injected-Lib factory shape as storage adapters** and all other helper modules. Only three things differ. The entry point is `adapter.js` instead of `store.js`. The adapter implements the parent's adapter contract instead of the store contract. The parent config slot is `CONFIG.Adapter` instead of `CONFIG.Store`.
 
-**One shape.** Every Class F module - store or adapter, stateful or stateless - uses the injected-Lib factory shape below, identical in signature to the main factory skeleton. Statelessness only means `createInterface` closes over nothing beyond its four fixed slots; it does not change the loader, the companion files, or the file layout.
+**One shape.** Every Class F module uses the injected-Lib factory shape below, whether it is a store or adapter, stateful or stateless. Its signature matches the main factory skeleton. If the module is stateless, `createInterface` closes over only its four fixed slots. The loader, companion files, and file layout stay the same.
 
 #### Adapter File Structure
 
@@ -1491,14 +1491,14 @@ Most transport adapters need no configuration at all. The companion file still e
 
 #### Adapter Rules
 
-All [Storage Adapter Rules](#adapter-rules) apply verbatim (injected Lib picked by reference from `shared_libs`, own CONFIG merged over defaults, own ERRORS, own Validators with `validateConfig` in the loader, log level owned by the caller, ready-to-use return, `Lib.Utils` for type checks, public before private, loader step comments). Adapter-specific additions:
+All [Storage Adapter Rules](#adapter-rules) apply verbatim. Pick injected Lib by reference from `shared_libs`. Own CONFIG merged over defaults, ERRORS, and Validators with `validateConfig` in the loader. The caller owns the log level. Return a ready-to-use object. Use `Lib.Utils` for type checks. Declare public functions before private functions. Include loader step comments. Adapter-specific additions:
 
 | Rule | Detail |
 |---|---|
 | **Parent receives via CONFIG.Adapter** | The application loads the adapter once and passes the ready-to-use object to the parent via `CONFIG.Adapter` |
-| **Adapter is a pure normalizer** | The adapter never holds per-request state and never writes to `instance`. It receives raw inputs and returns normalized data; the parent is the sole writer to `instance` |
-| **Error catalog usage** | Depends on the adapter's contract. Transport adapters typically do not return error envelopes (the parent handles errors); their `adapter.errors.js` may carry a single construction-time type. Other adapter types define richer catalogs when the contract requires returning envelopes |
-| **Contract documented twice** | Top-of-file `// Info:` comment lists every contract method with signature and return shape; the parent's `docs/api.md` owns the authoritative contract definition |
+| **Adapter is a pure normalizer** | The adapter never holds per-request state and never writes to `instance`. It receives raw inputs and returns normalized data. Only the parent writes to `instance` |
+| **Error catalog usage** | The adapter's contract determines usage. Transport adapters typically do not return error envelopes because the parent handles errors. Their `adapter.errors.js` may carry a single construction-time type. Other adapter types define richer catalogs if the contract requires envelopes |
+| **Contract documented twice** | The top-of-file `// Info:` comment lists each contract method with its signature and return shape. The parent's `docs/api.md` defines the authoritative contract |
 
 #### Parent Usage Pattern
 
@@ -1521,13 +1521,13 @@ Lib.[Parent] = ParentModule(Lib, {
 Several modules in the JS implementation repository implement the full adapter pattern, each for a different kind of adapter:
 
 - **Storage adapters** (`-store-[backend]`): `js-server-helper-auth` and `js-server-helper-verify` each ship a defined store contract and a matching set of storage adapters (one per backend: SQLite, Postgres, MySQL, MongoDB, DynamoDB). Refer to each module's `docs/api.md` for the current contract.
-- **Transport adapters** (`-adapter-[name]`): `js-server-helper-http-gateway` ships a defined adapter contract and separate adapter packages per HTTP runtime (e.g. Express, AWS API Gateway). The parent module is runtime-agnostic; only the adapter knows the transport.
+- **Transport adapters** (`-adapter-[name]`): `js-server-helper-http-gateway` ships a defined adapter contract and separate adapter packages for HTTP runtimes such as Express and AWS API Gateway. The parent is runtime-agnostic. Only the adapter knows the transport.
 
 ---
 
 ## Model Package Index
 
-Model modules return objects with named keys for clean loader assignment. **Only the `shared` module exports its config**; entity modules keep config private.
+Model modules return objects with named keys for loader assignment. **Only the `shared` module exports its config.** Entity modules keep config private.
 
 | Module type | Returns | Config visibility |
 |---|---|---|
@@ -1615,7 +1615,7 @@ Lib.Shared = SharedModule(Lib, {});
 
 ## Server Extension Merge Pattern
 
-Entities with server-only extensions use a six-step load and merge pattern. The base model executes first; the server extension merges into the same namespace key-by-key.
+Entities with server-only extensions use a six-step load and merge pattern. The base model executes first. The server extension merges each key into the same namespace.
 
 ```javascript
 // Step 1: Load base model package (returns { Contact: fn, User: fn, ... })
@@ -1740,9 +1740,9 @@ Most modules follow a consistent file structure:
 |---|---|
 | `index.js` | Public export surface |
 | `[name].js` | Main implementation |
-| `[name].config.js` | **Required** - module-specific constants and defaults; `export default {};` when the module has no config keys yet (see [Universal Companion Files](#universal-companion-files)). Content rules: [Root and Config File Hygiene](#root-and-config-file-hygiene) |
-| `[name].errors.js` | **Required** - frozen error catalog for operational errors; empty frozen object when the module has none yet (see [Module Error File Policy](#module-error-file-policy)) |
-| `[name].validators.js` | **Required** - singleton validators module; no-op `validateConfig` when the module has nothing to validate yet (see [Universal Companion Files](#universal-companion-files) and [Singleton Module Pattern](#singleton-module-pattern)) |
+| `[name].config.js` | **Required** for module-specific constants and defaults. If there are no config keys yet, use `export default {};`. See [Universal Companion Files](#universal-companion-files). Content rules: [Root and Config File Hygiene](#root-and-config-file-hygiene) |
+| `[name].errors.js` | **Required** frozen catalog for operational errors. If the module has none yet, use an empty frozen object. See [Module Error File Policy](#module-error-file-policy) |
+| `[name].validators.js` | **Required** singleton validators module. If the module has nothing to validate yet, use a no-op `validateConfig`. See [Universal Companion Files](#universal-companion-files) and [Singleton Module Pattern](#singleton-module-pattern) |
 | `data/` | (Optional) Static intrinsic reference data shipped with the module - see [Static Data Files](#static-data-files) |
 | `scripts/` | (Optional) Developer tooling scripts - data generators, fixture builders, migration helpers. Not published to the registry (excluded via `.npmignore`). Not part of the module's public surface. See [Dev Scripts](#dev-scripts) |
 | `package.json` | Module metadata and dependencies |
@@ -1766,7 +1766,7 @@ Most modules follow a consistent file structure:
 | **Root Markdown** | The root's published Markdown is exactly `README.md` and `ROBOTS.md`. `THOUGHTS.md` is an unpublished engineering journal (excluded from the tarball via `.npmignore`). Every other document lives under `docs/`. No `NOTES.md`, `USAGE.md`, or stray design memo at the root |
 | **Config file content** | When a module ships `[name].config.js`, it holds only the keys the module reads, each with a one-line reason for its default. Worked wiring examples and multi-line recipes live in `docs/configuration.md`, not in the config file |
 | **No dead keys** | A config key that no code reads is deleted, not annotated as "reserved". A key kept for parity states the real reason in one line |
-| **Key kinds are obvious** | Each config key is either an overridable default (a value the project may replace) or a required injection with a `null` placeholder the loader must satisfy (for example `Store: null`) |
+| **Key kinds are obvious** | Each config key is an overridable default or a required injection. The project can replace a default. A required injection has a `null` placeholder (for example `Store: null`) that the loader must satisfy |
 
 ### Module Error File Policy
 
@@ -1778,8 +1778,8 @@ Every module **must** include a `[name].errors.js` file to maintain consistency 
 |---|---|
 | **Complex server modules** (DB, cloud SDKs, HTTP, auth, logger, verify) | Full error catalog with all operational error types |
 | **Simple server modules** (crypto, instance) | Empty frozen object (consistency placeholder) |
-| **Core modules** (utils, debug, time, money) | Catalog of domain validation errors where present (money); empty frozen object otherwise |
-| **Client modules** | Catalog of operational errors where present; empty frozen object otherwise |
+| **Core modules** (utils, debug, time, money) | Catalog of domain validation errors if present (money). Empty frozen object otherwise |
+| **Client modules** | Catalog of operational errors if present. Empty frozen object otherwise |
 
 No module is exempt - see [Universal Companion Files](#universal-companion-files). An empty frozen object costs nothing and means the module's first error never requires loader refactoring.
 
@@ -1835,9 +1835,9 @@ Some modules ship with **intrinsic reference data** - facts that are immutable, 
 | Rule | Detail |
 |---|---|
 | **Intrinsic facts only** | Data files contain immutable, framework-neutral facts that ship as part of the module (e.g. `iso_alpha`, `iso_numeric`, `decimals` for a currency). Locale-specific names, country-to-language mappings, project-specific labels, or anything a consuming application might reasonably override do **not** belong here |
-| **Required once, in the main module only** | `const DATA = createRequire(import.meta.url)('./data/[name].json');` at module scope near the top of `[module].js` - and nowhere else. Validators and parts that need the data receive it by injection from the loader (see [Universal Companion Files](#universal-companion-files)). The data is not passed through the *public* loader signature (`(shared_libs, config)`) because it is part of the module's identity, not a per-instance dependency - but internally the main module owns the single load and distributes it |
+| **Required once, in the main module only** | Use `const DATA = createRequire(import.meta.url)('./data/[name].json');` at module scope near the top of `[module].js`, and nowhere else. The loader injects the data into validators and parts that need it. See [Universal Companion Files](#universal-companion-files). Do not pass the data through the *public* loader signature (`(shared_libs, config)`). It is part of the module's identity, not a per-instance dependency. The main module loads it once and distributes it internally |
 | **One concern per file** | Split independent data sets into separate files (`data/currencies.json`, `data/regions.json`) rather than one mega-file. Each file should answer one question |
-| **Lowercase keys, snake_case fields** | Match the JavaScript convention used elsewhere in the framework. Keys are normalized (lowercased) currency / country / locale codes; field names use snake_case |
+| **Lowercase keys, snake_case fields** | Match the JavaScript convention used elsewhere in the framework. Normalize currency, country, and locale codes to lowercase keys. Use snake_case for field names |
 | **No code in `data/`** | Pure JSON only. Any transformation logic belongs in the module body or validators, not in the data file |
 | **Plain JSON, no comments** | JSON files are loaded verbatim. If a fact needs explaining, document it in the module README under "Data Sources" or "Reference Data" |
 
@@ -1878,7 +1878,7 @@ When a module needs dev scripts, they live in a `scripts/` directory at the modu
 | **One script per file** | Each script is a standalone program with a clear name: `generate-[name].js`, `build-[name].js`, `migrate-[name].js` |
 | **Invoked via npm scripts** | Add a `"generate"` or `"build-data"` entry to `package.json` scripts so the script is discoverable and reproducible: `"generate": "node scripts/generate-[name].js"` |
 | **Generated output goes to `data/`** | If a script produces reference data, the output is a pure JSON file in `data/` (see [Static Data Files](#static-data-files)). The script produces JSON, not JavaScript. The generated JSON file is committed to the repo so consumers do not need to run the script |
-| **No `_data/` directory** | The `_data/` directory is not a recognized archetype. Generated data lives in `data/` (as JSON); the scripts that produce it live in `scripts/`. Mixing the two in one directory is a violation of the single-concern rule |
+| **No `_data/` directory** | The `_data/` directory is not a recognized archetype. Generated data lives in `data/` as JSON. Its generators live in `scripts/`. Mixing them in one directory violates the single-concern rule |
 
 **Reference Implementation**
 
@@ -1912,7 +1912,7 @@ External libraries (always wrapped)
 ### Key Rules
 
 - **Helpers** are stateless or factory-instantiated, reusable, and wrap external libraries
-- **Lib keys are alias-derived.** When a module optionally consumes a sibling helper through the shared `Lib` container, the key is the PascalCase form of the sibling's npm alias: `helper-http-gateway` -> `Lib.HttpGateway`, `helper-utils` -> `Lib.Utils`. A module never invents its own key for a sibling, and the optional dependency is documented in its `docs/configuration.md`
+- **Lib keys are alias-derived.** If a module uses an optional sibling helper through the shared `Lib` container, use the PascalCase form of the sibling's npm alias. For `helper-http-gateway`, use `Lib.HttpGateway`. For `helper-utils`, use `Lib.Utils`. Never invent a key for a sibling. Document the optional dependency in `docs/configuration.md`.
 - **Models** are pure and IO-free. Safe to share between server and client
 - **DTOs** use ONE complete shape per entity. Absent keys are not added. No separate create/update shapes
 - **Controllers** are thin adapters - no business logic

@@ -1,6 +1,6 @@
 # Architectural Philosophy
 
-The high-level rules that shape every project. Covers the reasoning behind the directory layout, the conventions that hold the codebase together, and the contract between framework code and application code. Specific patterns and templates are in the other `architecture/` documents; see [Further Reading](#further-reading).
+These rules shape every project. They explain the directory layout, the codebase conventions, and the contract between framework and application code. See [Further Reading](#further-reading) for patterns and templates in the other `architecture/` documents.
 
 ## On This Page
 
@@ -48,11 +48,11 @@ Four rules govern every line of code in the project. Full detail in [`code-forma
 | Rule | Summary |
 |---|---|
 | **Strict modular separation** | Every module has one responsibility. No "utility kitchen sinks" (modules that collect unrelated utility functions) |
-| **All external libraries wrapped** | Third-party packages are imported only by helper modules; business code uses the wrapper |
+| **All external libraries wrapped** | Only helper modules import third-party packages. Business code uses the wrapper |
 | **Identical coding standards across modules** | Same loader pattern, same vertical spacing rule, same JSDoc style, same error envelope |
 | **DRY helper functions** | Before writing inline utility functions, check all helper modules (`Lib.Utils`, `Lib.Debug`, `Lib.Time`, etc.). If it exists, use it. Application code focuses on integrations, business logic, and domain logic - utility functions belong in separate, reusable modules |
 
-The vertical spacing rule (3 lines between sections, 2 between functions, 1 between logical blocks within a function, etc.) is enforced in [`code-formatting.md`](code-formatting.md) - these examples illustrate the pattern, but the complete rules are in the formatting guide.
+The examples use 3 lines between sections, 2 between functions, and 1 between logical blocks within a function. [`code-formatting.md`](code-formatting.md) gives the complete vertical spacing rules.
 
 ---
 
@@ -172,7 +172,7 @@ Every contributor has a personal workspace folder called `__dev__/`. It lives at
 
 Nothing else is permitted at the root of `__dev__/`. The marked block in [`docs/dev/org-structure.md`](../../dev/org-structure.md#personal-workspace-dev) is the one list.
 
-The `__dev__/` convention guarantees that no developer's personal configuration or credentials ever accidentally reach any repository, while still giving each contributor a well-defined place to keep local context organized. Its workspace-level location means plans, secrets, and notes span all repos rather than being tied to one.
+The `__dev__/` convention gives contributors a place for local context and keeps personal configuration and credentials out of every repository. Because it lives at the workspace level, plans, secrets, and notes can cover all repositories.
 
 See [`docs/dev/org-structure.md`](../../dev/org-structure.md) for the full workspace layout.
 

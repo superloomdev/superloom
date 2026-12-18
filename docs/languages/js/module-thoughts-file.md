@@ -6,7 +6,7 @@ Every module file that captures the *why* behind design decisions, not the *what
 
 - [`module-structure.md`](module-structure.md) - Standard Files Per Module table which lists `THOUGHTS.md` alongside all other module files.
 - [`publishing.md`](publishing.md) - `.npmignore` and equivalent registry exclusion rules.
-- [`module-docs.md`](module-docs.md) - what goes in `README.md` and `docs/`; clarifies the boundary with `THOUGHTS.md`.
+- [`module-docs.md`](module-docs.md) - what goes in `README.md` and `docs/`. It explains what belongs in `THOUGHTS.md` instead.
 
 ---
 
@@ -70,7 +70,7 @@ There is no required format beyond addressing these five concerns. Free-form pro
 | Committed to git | Yes. Source documentation, not a build artifact |
 | Published to package registry | No. Always excluded via the module's registry ignore file |
 | Required for new modules | Yes, when significant design work was done. Skip if the module is trivial with no decisions to document. |
-| Required for existing modules | No. Add when the module is next touched for a non-trivial change, or when design decisions are not obvious from the code |
+| Required for existing modules | No. Add it at the next non-trivial change or when the code does not make the design decisions clear |
 
 ---
 
@@ -118,4 +118,4 @@ Apply the same principle: use whatever registry-publish exclusion mechanism your
 | Existing module undergoing significant work | Add `THOUGHTS.md` when the module is next touched for a non-trivial change. |
 | Stable module with no planned work | Skip. Do not create empty `THOUGHTS.md` files. An empty file is worse than no file. |
 
-**Do not create empty `THOUGHTS.md` files.** An empty or placeholder file carries negative information value: it tells future contributors that decisions were not recorded, which is indistinguishable from "there were no decisions worth recording." Only create the file when there is real content to put in it.
+**Do not create empty `THOUGHTS.md` files.** An empty file or a placeholder cannot tell contributors whether there were no decisions or whether the decisions went unrecorded. Create the file only when there is something to record.
