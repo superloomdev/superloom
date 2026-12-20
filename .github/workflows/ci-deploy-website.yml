@@ -37,6 +37,11 @@ jobs:
         run: npm run build
         working-directory: website
 
+      # The guard prints only the last lines of the build
+      - name: Show the full build log after a failure
+        if: failure()
+        run: cat website/_test/test-results/last-run.log
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
         with:

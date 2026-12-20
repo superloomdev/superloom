@@ -83,7 +83,7 @@ A lookup table of settled micro-conventions. One row per settled question, with 
 
 | # | Question | Settled answer | Evidence |
 |---|---|---|---|
-| 15 | How to test a module that fronts a cloud service | A local equivalent in Docker, never the real service. `pretest` runs `docker compose down -v` first, dummy credentials in the test script, `127.0.0.1:PORT:PORT` binding | 22 compose files, 0 cloud-credentialed suites (D6) |
+| 15 | How to test a module that fronts a cloud service | A local equivalent in Docker, never the real service. `scripts/docker-test.js` starts it as a new compose project on the first free host port. Dummy credentials in the test script, `127.0.0.1:${TEST_PORT:-PORT}:PORT` binding, `tmpfs` for the data | 22 compose files, 0 cloud-credentialed suites (D6) |
 
 ## Return Shapes
 

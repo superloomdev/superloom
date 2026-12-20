@@ -13,7 +13,8 @@
     "toc-check": "python3 scripts/toc-generate.py .. --check",
     "cleanup": "rm -rf ./docs/",
     "dev": "npm run sync-docs && vitepress dev .",
-    "build": "npm run sync-docs && vitepress build . && npm run anchor-audit && npm run toc-check && npm run cleanup",
+    "build": "node scripts/guard.js -- npm run build:raw --silent",
+    "build:raw": "npm run sync-docs && vitepress build . && npm run anchor-audit && npm run toc-check && npm run cleanup",
     "preview": "vitepress preview ."
   },
   "devDependencies": {

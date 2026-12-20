@@ -340,7 +340,7 @@ Four of the five value bullets transfer near-verbatim across Class C + Class D. 
 
 **Bullet 2. Pre-tested:**
 
-> **Pre-tested at every release.** CI runs the full test suite on every push. The suite uses [a real PostgreSQL instance | MongoDB single-node replica set | DynamoDB Local in Docker | MinIO | ...]. Your project trusts the wrapper instead of re-verifying [SQL | NoSQL | object-storage | ...] plumbing on each release.
+> **Pre-tested at every release.** CI runs the full test suite on every push. The suite uses [a real PostgreSQL instance | MongoDB single-node replica set | DynamoDB Local in Docker | Garage | ...]. Your project trusts the wrapper instead of re-verifying [SQL | NoSQL | object-storage | ...] plumbing on each release.
 
 **Bullet 3. Designed for human review:**
 
@@ -647,7 +647,7 @@ All AWS-service wrappers share:
 
 - **Value bullet 5.** The "Explicit credentials, not implicit ones" wording (no fallback to ambient SDK provider chain).
 - **`docs/configuration.md` "Credentials and IAM Permissions" section.** Minimum-IAM-action table per function, resource ARN format, and a worked example IAM policy in JSON.
-- **`docs/configuration.md` "Local Emulator vs Real Service" section.** Only if an emulator exists (DynamoDB Local, MinIO, LocalStack, ElasticMQ).
+- **`docs/configuration.md` "Local Emulator vs Real Service" section.** Only if an emulator exists (DynamoDB Local, Garage, LocalStack, ElasticMQ).
 - **`docs/configuration.md` "Multi-Region / Multi-Account Setup" section.** Reuse the same boilerplate. Change only the config keys.
 - **Configuration keys.** `REGION`, `KEY`, `SECRET`, `ENDPOINT`, and `MAX_RETRIES` apply across AWS modules. Add service-specific keys, such as `FORCE_PATH_STYLE` for S3-compatible stores.
 - **Environment variable convention.** `AWS_*` for cross-service shared values (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`), service-specific prefixes for overrides (`DYNAMODB_ENDPOINT`, `S3_ENDPOINT`, etc.).

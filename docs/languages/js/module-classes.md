@@ -141,7 +141,7 @@ Class C is not limited to server-side drivers. A client-side wrapper for a third
 
 ## Class D. Cloud Service Wrapper
 
-**Characteristics:** Wraps a **proprietary cloud service** whose engine operators **cannot self-host** on commodity infrastructure. The service runs only on the provider (DynamoDB on AWS, S3 on AWS, SQS on AWS) or through a dedicated emulator. An emulator mimics the provider for development (DynamoDB Local, MinIO, LocalStack, ElasticMQ). It is not a real self-hosted version of the service. It lets developers run tests without provider fees.
+**Characteristics:** Wraps a **proprietary cloud service** whose engine operators **cannot self-host** on commodity infrastructure. The service runs only on the provider (DynamoDB on AWS, S3 on AWS, SQS on AWS) or through a dedicated emulator. An emulator mimics the provider for development (DynamoDB Local, Garage, LocalStack, ElasticMQ). It is not a real self-hosted version of the service. It lets developers run tests without provider fees.
 
 The service domain does not change the class. DynamoDB looks like a database and has the same `addRecord` / `queryRecords` calling shape as Class C drivers. It is Class D because operators cannot run real DynamoDB themselves. S3 looks like file storage. SQS looks like a queue. The operational dependency on the provider determines the class, not the API shape.
 

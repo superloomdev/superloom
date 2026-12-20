@@ -361,15 +361,15 @@ Reserve `Blocking: false` for genuinely long-running foreground processes (serve
 
 **Symptom:** `Bind for 127.0.0.1:NNNN failed: port is already allocated`, or tests fail immediately with `ECONNRESET`.
 
-**Cause:** `pretest` runs `docker compose down -v --remove-orphans` for its own compose project name. The command does not touch a manually started container. Then `pretest` tries to bind the same port and fails.
+**Cause:** A manually started container held the fixed host port of the test. The test command stops only its own containers, so its start step failed.
 
-**Fix:** Pick one owner of the Docker lifecycle: `pretest` already owns it. Locally and in CI, never run a separate `docker run` or `docker compose up` for the same service before `npm test`.
+**Fix:** Pick one owner of the Docker lifecycle: `scripts/docker-test.js` owns it. It gives each run a new compose project and the first free host port, so this collision does not occur now. Locally and in CI, never run a separate `docker run` or `docker compose up` for the same service before `npm test`. The test does not use that container.
 
 #### D2. Stale containers from a crashed prior run
 
 **Symptom:** First test in a fresh session fails because a container from yesterday is still up but has stale state.
 
-**Fix:** `pretest` already runs `docker compose down -v --remove-orphans`. If `pretest` itself fails on the start step, run that command manually from the same `_test/` directory.
+**Fix:** `scripts/docker-test.js` starts a new container for each run, so a run never reads the state of an old container. The run record of a killed run names its containers, and the next run of a module with a service removes them. The entry [5. Stale container from a previous failed run](#_5-stale-container-from-a-previous-failed-run) names the one case that stays, and it has the commands that remove a container by hand.
 
 #### D3. `docker compose up -d` without `--wait`
 
@@ -385,6 +385,14 @@ Reserve `Blocking: false` for genuinely long-running foreground processes (serve
 
 **Fix:** Either define a real healthcheck, or have the test code retry the first connection a few times. DynamoDB Local is the typical case here - the image has no curl/wget/nc to probe with, so the test setup absorbs a brief retry instead.
 
+#### D5. A cleanup that selects containers by name and age
+
+**Symptom:** A test run removes a container and its volume that another person started by hand. The output of the run does not show it.
+
+**Cause:** The cleanup of leftover test containers searched the whole Docker daemon. It selected a compose project by the form of its name, by its folder and by its age. A project that a person started by hand can have each of the three.
+
+**Fix:** The runner writes a run record before it starts a container, and the record gets the identifiers of the containers. The cleanup reads only run records, and it removes a container only when a record names it. See [Module Testing](../languages/js/module-testing.md) - Service-Dependent Modules.
+
 ### Test-environment pitfalls
 
 #### T1. AWS SDK calls without dummy credentials
@@ -393,10 +401,10 @@ Reserve `Blocking: false` for genuinely long-running foreground processes (serve
 
 **Cause:** With no credentials in the env, the SDK walks the default credential provider chain. The last step of that chain is the EC2/ECS instance metadata service at `http://169.254.169.254`. There is no metadata service on a developer machine or a GitHub Actions runner, so the chain times out.
 
-**Fix:** Every AWS test must inject dummy credentials via the `_test/package.json` `test` script:
+**Fix:** Every AWS test must inject dummy credentials via the `_test/package.json` `test:raw` script:
 
 ```json
-"test": "AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=us-east-1 node --test test.js"
+"test:raw": "AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=us-east-1 node --test test.js"
 ```
 
 The dummies do not need to be valid - they just need to exist so the SDK skips the metadata lookup.
@@ -405,9 +413,9 @@ The dummies do not need to be valid - they just need to exist so the SDK skips t
 
 **Symptom:** Tests fail immediately with connection errors against the database or queue.
 
-**Cause:** `pretest` did not run, so the container is not up.
+**Cause:** `npm test` did not run, so `scripts/docker-test.js` never started the container.
 
-**Fix:** Always use `npm test`. The lifecycle scripts exist for a reason.
+**Fix:** Always use `npm test`. The runner owns the lifecycle for a reason.
 
 #### T3. Concurrent top-level `describe` blocks
 
@@ -673,9 +681,9 @@ Each entry below maps a CI symptom to its root cause and the durable fix. The si
 
 ### 1. `Bind for 127.0.0.1:NNNN failed: port is already allocated` in CI
 
-**Cause:** A workflow step started a container with `docker run -d --name foo -p 127.0.0.1:NNNN:NNNN ...` before the test step ran `npm test`. `pretest` then runs `docker compose down -v` (which does not touch the standalone container) followed by `docker compose up -d --wait`, which collides on the same port.
+**Cause:** A workflow step started a container with `docker run -d --name foo -p 127.0.0.1:NNNN:NNNN ...` before the test step ran `npm test`. The test command stops only its own containers, and its start step collided on the fixed port.
 
-**Lesson:** Pick one owner of the Docker lifecycle. `pretest` already owns it both locally and in CI. Do not also target that port with a workflow-level `docker run` step or a `services:` declaration. Keep one owner and remove the duplicate.
+**Lesson:** Pick one owner of the Docker lifecycle. `scripts/docker-test.js` owns it both locally and in CI, and it takes the first free host port. Do not also run a workflow-level `docker run` step or a `services:` declaration for the same service. Keep one owner and remove the duplicate.
 
 ### 2. `PROTOCOL_CONNECTION_LOST` only in CI
 
@@ -1040,24 +1048,25 @@ npm install && npm test
 
 **Symptom:** `Bind for 127.0.0.1:NNNN failed: port is already allocated`, or tests fail immediately with `ECONNRESET` / `socket hang up`, many tests cancelled.
 
-**Cause:** `pretest` runs `docker compose down -v --remove-orphans` first. That command only manages containers from its own compose project name - it does not touch a manually started container. Then `docker compose up` tries to bind the same port and fails. (The same conflict exists in CI when a workflow step runs `docker run` ahead of `npm test`.)
+**Cause:** A manually started container held the fixed host port of the test. The test command only manages containers from its own compose project name - it does not touch a manually started container. Then `docker compose up` failed on the same port. (The same conflict existed in CI when a workflow step ran `docker run` ahead of `npm test`.)
 
-**Lesson:** Pick one owner of the Docker lifecycle. `pretest` already owns it. Locally and in CI, never run a separate `docker run` or `docker compose up` for the same service before `npm test`.
+**Lesson:** Pick one owner of the Docker lifecycle. `scripts/docker-test.js` owns it, and it takes the first free host port for each run. Locally and in CI, never run a separate `docker run` or `docker compose up` for the same service before `npm test`.
 
 ### 4. `node --test test.js` directly without `pretest`
 
-**Cause:** `pretest` did not run. No container is up. Tests fail immediately with connection errors.
+**Cause:** `npm test` did not run, so `scripts/docker-test.js` never started the container. Tests fail immediately with connection errors.
 
-**Lesson:** Use `npm test`, not `node --test test.js`. The lifecycle scripts exist for a reason.
+**Lesson:** Use `npm test`, not `node --test test.js`. The runner owns the lifecycle for a reason.
 
 ### 5. Stale container from a previous failed run
 
-**Cause:** A prior run died before its `posttest` could clean up.
+**Cause:** A prior run died before `scripts/docker-test.js` could clean up.
 
-**Fix:** `pretest` already handles this with `docker compose down -v --remove-orphans`. If `pretest` itself fails because of a deeper conflict, clean up manually from the same `_test/` directory:
+**Fix:** A new run is not affected: it has its own compose project and its own port. The run record in `__dev__/docker-volumes/` names the containers of the killed run, and the next run of a module with a service removes them. A run that was killed while Docker made its containers can leave a container that no record names, and no run removes it. To remove a container by hand, find the project and stop it from the same `_test/` directory. The project is the first part of the container name:
 
 ```bash
-docker compose down -v --remove-orphans
+docker ps -a --filter name=test_ --format '{{.Names}}'
+docker compose -p test_<five characters> down -v --remove-orphans
 ```
 
 ### 6. Tests pass locally, fail in CI with `Connection lost: The server closed the connection`
@@ -1092,10 +1101,10 @@ docker compose down -v --remove-orphans
 
 **Lesson:** Every test that uses an AWS SDK client must inject dummy credentials, even when no real network call is made (URL signing, command construction, etc.). The dummies do not need to be valid - they just need to exist so the SDK does not enter the default-chain code path.
 
-The canonical pattern is to set them in the `test` script of `_test/package.json`:
+The canonical pattern is to set them in the `test:raw` script of `_test/package.json`:
 
 ```json
-"test": "AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=us-east-1 ... node --test test.js"
+"test:raw": "AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=us-east-1 ... node --test test.js"
 ```
 
 For service-specific env vars (`S3_ACCESS_KEY`, `DYNAMODB_ENDPOINT`, etc.), use the names the module's loader reads. The same env vars must also exist in `__dev__/.env.dev` and `docs/dev/.env.dev.example` per the four-file rule.

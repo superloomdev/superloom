@@ -22,7 +22,7 @@ This guide shows how to run integration tests against **real cloud services** in
 
 | Term | Meaning |
 |---|---|
-| **Emulated integration testing** | Tests against local emulators (DynamoDB Local, MinIO, etc.) via Docker |
+| **Emulated integration testing** | Tests against local emulators (DynamoDB Local, Garage, etc.) via Docker |
 | **Integration testing** | Tests against real cloud services in an isolated non-production (sandbox) AWS account |
 
 Both are forms of integration testing. The key difference is whether the external service is emulated locally or real.
