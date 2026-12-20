@@ -45,7 +45,7 @@ The project follows the standard 4-tier testing model. **This framework handles 
 
 | # | Tier | Scope | What It Tests | Where | CI/CD |
 |---|---|---|---|---|---|
-| 1 | **Emulated** | Module | Logic against local emulators (DynamoDB Local, MinIO, etc.) | Developer machine (Docker) | ✅ Automated |
+| 1 | **Emulated** | Module | Logic against local emulators (DynamoDB Local, Garage, etc.) | Developer machine (Docker) | ✅ Automated |
 | 2 | **Integration** | Module | Module against real cloud services (real DynamoDB, real S3, etc.) | AWS sandbox account (isolated resources) | ✅ Can be automated (needs credentials) |
 | 3 | **Staging** (Sandbox) | Application | Full application end-to-end in a production-mirror environment | Dedicated AWS account | ✅ Automated (app CI/CD) |
 | 4 | **Production** | Application | Live system | Production AWS account | N/A |
@@ -110,7 +110,7 @@ See [Module Testing](https://github.com/superloomdev/superloom/blob/main/docs/la
 cd _test && npm install && npm test
 \`\`\`
 
-Docker lifecycle is automatic: `pretest` starts the [emulator] container, `posttest` stops and removes it (containers and volumes only; images are cached). No manual `docker compose up` needed.
+Docker lifecycle is automatic: `npm test` runs `scripts/docker-test.js`, which starts the [emulator] container on a free host port, waits for its healthcheck and stops it after the tests. No manual `docker compose up` needed.
 
 Full guide: `_test/ops/00-local-testing/[module]-setup.md`
 
@@ -172,7 +172,7 @@ The contract every module follows:
 - **Location:** `_test/test.js` inside each module
 - **Naming:** `should [expected behavior] when [condition]`
 - **Coverage:** Every exported function must have at least one test
-- **Lifecycle:** `npm test` is self-contained. For service-dependent modules, `pretest` starts the emulator and `posttest` stops it. No manual `docker compose up/down` needed.
+- **Lifecycle:** `npm test` is self-contained. For service-dependent modules, `scripts/docker-test.js` starts the emulator, waits for its healthcheck and stops it. No manual `docker compose up/down` needed.
 
 For the **operational** step-by-step (which directory to `cd` into, when to re-run `npm install`, the pre-publish lint+test gate, healthcheck philosophy, test concurrency rules), see [`../../dev/testing-local-modules.md`](../../dev/testing-local-modules.md).
 
@@ -186,29 +186,24 @@ These run with just Node.js installed. No credentials, no Docker, no network.
 
 ### Service-Dependent Modules (need Docker or cloud credentials)
 
-These require external services. Each module has a `_test/docker-compose.yml` for local emulation and a dedicated CI job with `services:` container.
+These require external services. Each module has a `_test/docker-compose.yml` for local emulation.
 
-**Version pinning rule:** pin the emulator image to a specific patch version that matches the latest version of the target managed service. This keeps local testing aligned with production capabilities. Bump the pin when the managed service adds support for a newer version.
+**The rules for a test that needs a service:**
+
+- The test starts the service in Docker through `scripts/docker-test.js`. The runner owns the lifecycle. It starts a new container for each run and waits for the healthcheck. After the tests it removes the container.
+- The runner gives the containers of each run a name that starts with `test_` and has five random characters. Two runs do not collide, also two runs of the same module. No compose file has a fixed project name or a fixed container name.
+- The runner removes a container or a network only when a run record names it. Before it starts a container, it writes a run record in `__dev__/docker-volumes/<name of the run>/` at the root of the repository. The record has the name of the run and the process number of the runner. Docker then makes the containers and the network of the run, and starts nothing. The runner writes their identifiers into the record. Only then it starts the containers. After the tests the runner removes the containers and the network that the record names, each by its identifier. Then it removes the record. It never removes an image.
+- A container of a run that was killed stays, and its record stays. A later run of a module with a service reads each record. It removes the containers of a record when the runner of that record does not run now. It also removes them when the record is older than two hours. It removes a container or a network only when a record names it, and it removes each by its identifier. It never searches Docker for a container to remove by a name or by a folder. With a container, Docker removes the anonymous volumes of that container. The runner removes no other volume.
+- One case stays. A run that was killed while Docker made its containers can leave a container that no record names. No run removes such a container. Remove it by hand.
+- A test container has no volume that Docker manages. The data of the service is in memory: the compose file has a `tmpfs` line for each data path of the image. The runner fails the run when a container has such a volume. A file that must be on the disk goes into the folder of the run. The runner gives its path in `TEST_VOLUMES`.
+- Each image has an exact version tag, never `latest`.
+- A plan that changes a test setup moves the image to the newest stable version. An exception is a project that states it must stay compatible with an older version.
+- The host port is not fixed. The runner starts at the usual port of the service and takes the next free number. The compose file maps the port as `"127.0.0.1:${TEST_PORT:-<usual>}:<port>"` and the test reads it from the environment the runner sets.
+- The S3 emulator is Garage. The key-value emulator is Valkey.
 
 ### CI/CD for Service-Dependent Modules
 
-GitHub Actions supports `services:` which starts Docker containers alongside the job. Each service-dependent module gets its own CI job (not a matrix entry) because it needs a specific service container. In the unified `ci-publish-helper-modules.yml`, this applies to **both** the test job (`test-*`) and the publish job (`publish-*`).
-
-Example from `.github/workflows/ci-publish-helper-modules.yml` (`test-nosql-aws-dynamodb`):
-```yaml
-test-nosql-aws-dynamodb:
-  services:
-    dynamodb:
-      image: amazon/dynamodb-local:latest
-      ports:
-        - 8000:8000
-  env:
-    AWS_ACCESS_KEY_ID: local
-    AWS_SECRET_ACCESS_KEY: local
-    DYNAMODB_ENDPOINT: http://localhost:8000
-```
-
-**No Docker Compose needed in CI** - GitHub Actions `services:` replaces it. The same `docker-compose.yml` in `_test/` is for local developer use only.
+Each service-dependent module gets its own CI job (not a matrix entry). The job runs `npm test` in `_test/`, which starts the module's `_test/docker-compose.yml` through `scripts/docker-test.js`, the same as a local run. CI fails the run when a compose file uses `latest`, a fixed host port, a fixed name or a named volume. CI also fails the run when a test script does not go through `scripts/docker-test.js`.
 
 ## Integration Testing
 
@@ -280,7 +275,7 @@ Before writing tests, identify every external dependency: storage backend, runti
 1. Create `_test/` directory in the module
 2. Create `_test/loader.js` - reads env vars, builds `Lib` container
 3. Create `_test/test.js` - imports from loader, uses `Lib.ModuleName`
-4. Add `"test": "node --test _test/test.js"` to the module's `package.json` scripts
+4. Add `"test": "cd _test && npm test"` to the scripts of the module's `package.json`. Add `test` and `test:raw` to `_test/package.json`, as [Memory Guard](testing-strategy.md#memory-guard) shows
 5. Document required environment variables in the module's `README.md`
 6. Add env vars to `docs/dev/.env.dev.example` and `.env.integration.example`
 7. For service-dependent modules: add `_test/docker-compose.yml` with emulator

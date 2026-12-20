@@ -46,13 +46,14 @@ The few seconds saved by skipping the wipe are never worth a broken CI run, a fi
 npm test
 ```
 
-That is all. For modules with Docker dependencies, `npm test` manages the full container lifecycle automatically via `pretest` and `posttest`:
+That is all. For modules with Docker dependencies, `npm test` runs `scripts/docker-test.js`, which manages the full container lifecycle:
 
-1. `pretest` - tears down any leftover container and starts a fresh one, waiting for the healthcheck to pass before proceeding
-2. `test` - runs the Node.js test suite
-3. `posttest` - tears down the container and removes its volumes
+1. It reads the run records in `__dev__/docker-volumes/`. For each record whose runner does not run now, it removes the containers and the networks that the record names
+2. It writes the run record of this run. Docker makes a new container, and the runner writes its identifier into the record. Then the container starts on the first free host port, and the runner waits for the healthcheck to pass. The compose project of the run has the name `test_` and five random characters
+3. It runs the Node.js test suite
+4. It removes the container and the network that the record names, and then the run record. The data of the service was in memory, so no volume stays
 
-**Never start Docker containers manually before running `npm test`.** `pretest` runs `docker compose down` first. A manually started container will conflict on port allocation or be deleted mid-run.
+**Never start Docker containers manually before running `npm test`.** The runner never uses and never stops a manually started container: it removes a container only when a run record names it. A manually started container only holds a port and stale state.
 
 ---
 

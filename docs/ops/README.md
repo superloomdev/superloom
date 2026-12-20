@@ -30,7 +30,7 @@ Each directory represents a vendor-agnostic infrastructure category. Inside each
 | `source-control/` | Repository and CI/CD | GitHub, GitLab, Bitbucket |
 | `identity-access/` | Authentication and authorization | AWS IAM, GCP IAM |
 | `networking/` | Network configuration | VPC, Security Groups |
-| `object-storage/` | File storage | AWS S3, GCP GCS, MinIO |
+| `object-storage/` | File storage | AWS S3, GCP GCS, Garage |
 | `parameter-management/` | Configuration and secrets | AWS SSM, HashiCorp Vault |
 | `relational-database/` | SQL databases | AWS RDS, Cloud SQL |
 | `nosql-database/` | NoSQL databases | DynamoDB, MongoDB, Firestore |

@@ -144,7 +144,7 @@ Every module `package.json` must include:
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "node --test _test/test.js"
+    "test": "cd _test && npm test"
   }
 }
 ```
@@ -162,6 +162,7 @@ module-name/
 ```
 
 - `_test/package.json` must have `"private": true`
+- `_test/package.json` has the scripts `test` and `test:raw`. `test` starts the memory guard. See [Memory Guard](testing-strategy.md#memory-guard)
 - Reference the module under test as `"file:../"` in dependencies
 - Reference published `@your-org` packages by version for peer dependencies. A `file:` reference to a sibling breaks in CI. See [`pitfalls.md` entry 8](../../dev/pitfalls.md)
 - **No `.npmrc` in `_test/`** - use global npmrc

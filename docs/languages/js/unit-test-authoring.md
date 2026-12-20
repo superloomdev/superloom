@@ -72,9 +72,11 @@ npm test
 The module's `package.json` must have:
 ```json
 "scripts": {
-  "test": "node --test _test/test.js"
+  "test": "cd _test && npm test"
 }
 ```
+
+The test command itself is in `_test/package.json`. Its `test` script starts the memory guard. See [Memory Guard](testing-strategy.md#memory-guard).
 
 ---
 

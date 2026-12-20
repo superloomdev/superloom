@@ -318,6 +318,7 @@ Question: does the docs website build, and does it include the current docs surf
 Evidence required:
 
 - In full mode, run `npm run build` from `website/` if `website/package.json` exists. Verify exit code 0. Record critical build errors and informational warnings separately.
+- The `build` script starts the memory guard, and the guard prints only the last 60 lines of the run. Read the full output in `website/_test/test-results/last-run.log`. An exit code of 137 or 124 is a kill by the guard. A kill is not a result of the build.
 - In `check` mode, do not run the build. Record whether existing HTML reflects the docs under review. If the HTML is missing or stale, report the build and HTML-dependent checks as unverified.
 - If the build keeps its synced `website/docs/` output, verify that it exists. If the build removes the sync output on success, verify the published HTML instead.
 - Check that the sidebar, the nav, the index or a parent page links to each touched doc.

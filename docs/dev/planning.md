@@ -613,6 +613,7 @@ The scripts in `.devin/planning/` of the Superloom repository check the rules of
 | `close-check.py` | The close check of a unit. Prints `CLOSE-CHECK: PASS` or `CLOSE-CHECK: FAIL` |
 | `writes-check.py` | The handoff check of [Fusion Handoff Checks](../ai/model-tiering.md#fusion-handoff-checks) |
 | `layout-check.py` | Compares `__dev__/` with the marked layout block and the tracker exceptions |
+| `guard-check.py` | Checks the memory guard of each repository: the copies and the scripts that start it. The rule is [Testing - Containment](../principles/testing.md#containment) |
 | `hook.py` | The session-start message, and the stop test at the end of a turn |
 | `setup-workspace.py` | Writes the workspace hook file and the empty layout, `notes/` included |
 

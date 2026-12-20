@@ -18,6 +18,7 @@ The test **layout** defines where tests live, how they load, and what runs them.
   - [Reference Implementations](#reference-implementations)
 - [Testing Modules with Dependencies (Simulating Loader)](#testing-modules-with-dependencies-simulating-loader)
 - [Global Test Runner Pattern](#global-test-runner-pattern)
+- [Memory Guard](#memory-guard)
 - [Rules](#rules)
 - [Further Reading](#further-reading)
 
@@ -241,6 +242,28 @@ For complex layers like Models, we use a single global test runner that executes
 
 **Location:** `src/model/_test/test.js`  
 **Execution:** `node --test test.js [sub-test-paths]`
+
+---
+
+## Memory Guard
+
+The guard of [Testing - Containment](../../principles/testing.md#containment) is two files with no dependency: `scripts/guard.js` and `scripts/guard-memory.js`.
+
+- **Each repository has its copy.** The copies are equal. The unit tests of the guard are in the component library. Change the guard there first. Then copy both files to each other repository in the same piece of work.
+- **A script starts the guard.** The script that a person or an agent runs keeps its usual name, such as `test` or `build`. It starts the guard. The guard runs the real command, which is in a script with the suffix `:raw`.
+- **A helper module has both scripts in `_test/package.json`.** `test:raw` holds the test command with its environment variables. `test` is the same line in each module. Its path goes from `_test/` to the root of the repository. For a module that needs a service, `test:raw` starts `scripts/docker-test.js`, which owns the Docker lifecycle. The scripts `pretest` and `posttest` do not exist.
+
+```json
+"scripts": {
+  "test": "node ../../../../scripts/guard.js -- npm run test:raw --silent",
+  "test:raw": "node --test test.js"
+}
+```
+
+- **The `test` script of a module root starts the script of `_test/`.** It is `cd _test && npm test`. It never starts `node --test` directly.
+- **The guard prints the last 60 lines of a run.** The full output of the last run is in `_test/test-results/last-run.log`, beside the `scripts/` folder of the guard. Each kill adds one line to `guard.log` in the same folder. Git ignores both files.
+- **The limits have defaults.** One process gets 6 GB, the process tree gets 12 GB, and the run gets 30 minutes. A longer job sets `--seconds`.
+- **One check reads each repository.** From the workspace root, run `python3 codebase-superloom/.devin/planning/guard-check.py`. It prints `GUARD-CHECK: PASS` when each repository has the guard, the copies are equal and each test script starts the guard.
 
 ---
 

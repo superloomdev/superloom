@@ -35,10 +35,11 @@ Adapter families add a **contract suite**. This shared suite tests the feature m
 
 ## Self-Contained Suites
 
-The suite owns the full service lifecycle for a service-dependent module. The test command starts fresh emulators and waits for readiness. It then runs the tests and tears down the services completely. Two rules protect this lifecycle:
+The suite owns the full service lifecycle for a service-dependent module. The test command starts fresh emulators and waits for readiness. It then runs the tests and tears down the services completely. Three rules protect this lifecycle:
 
-- **Fresh state per run.** The suite begins by destroying any leftover service state from previous runs. Tests that pass only on warm state are broken tests.
+- **Fresh state per run.** Each run starts with service state that no earlier run touched. The suite starts a new service instance, or it destroys the leftover state first. Tests that pass only on warm state are broken tests.
 - **Never start services manually before the suite.** The suite assumes it owns the services. A manually started container interferes with teardown and can cause confusing failures.
+- **Remove only what the suite started.** The suite keeps a record of each service instance that it starts, and its cleanup reads that record. A cleanup that selects by a name, an age or a folder can remove the work of another person. The suite never removes an instance that has no record.
 
 ## Test Structure and Naming
 
@@ -58,6 +59,7 @@ The suite owns the full service lifecycle for a service-dependent module. The te
 
 A test, a build or a browser run can allocate memory without bound, and no written rule stops a process. Every such run is started through a guard that watches the whole process tree and stops it.
 
+- **The command starts the guard.** Each repository has the guard. The command that a repository documents for a test, a build or a browser run starts the guard itself. Thus no person and no agent can leave the guard out ([pitfall 107](../dev/pitfalls.md#_107-a-written-lesson-stood-in-for-a-mechanism-and-a-killed-test-counted-as-a-failing-test)). A repository gets the guard with its first such command.
 - **The measure is footprint.** The guard reads the resident, compressed, and swapped memory together for each process. Resident size alone does not measure memory use. An operating system under pressure moves pages out of resident memory as fast as the process allocates them.
 - **The system has a floor.** The guard also stops the run when the operating system reports critical memory pressure, whatever the per-process numbers say.
 - **A long run starts on normal pressure.** Before a run of many minutes, read the operating system's own pressure level, not its free-memory figure. When the level is not normal, find the process that holds the memory by footprint, compressed memory included, and name it. A process that belongs to other work is reported to its owner, never stopped by the run ([pitfall 118](../dev/pitfalls.md#_118-memory-pressure-stayed-at-warning-while-half-of-memory-was-free)).
