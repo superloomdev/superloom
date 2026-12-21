@@ -152,21 +152,12 @@ The server architecture counts 71 packages without the styler modules.
 Mark both modules as deprecated in their READMEs, remove them from the client catalog and follow the module retirement workflow.
 The published versions stay on the registry so existing consumers can still install them.
 
-### One ESLint preset for all modules
-
-**Trigger:** The next ESLint config maintenance task.
-
-The module migration to ESM is complete, so the separate `esm` preset is no longer needed.
-Move its rules into `base`, migrate its consumers to `{ base }` and remove `esm`.
-Do this with the peer-dependency rule and the step-comment checker in one plan. Publish the config package first.
-Publish each affected module once.
-
 ### Peer-dependency rule in the shared ESLint config
 
 **Trigger:** The next ESLint config maintenance task.
 
-Use `no-restricted-syntax` to cover `.length === 0`, `.length > 0`, `.length !== 0`, `=== ''` and `!== ''`.
-Also cover `Object.keys(...).length` comparisons against zero.
+The rule covers `.length === 0`, `.length > 0`, `.length !== 0`, `=== ''` and `!== ''`.
+It also covers `Object.keys(...).length` comparisons against zero.
 The existing CI gates cover only the repositories that drifted. Verify the rule across the full helper-module catalog.
-Do this with the preset merge and the step-comment checker in one plan. Publish the config package first.
+The rule `superloom/utils-primitives` is in the config package as a warning. Bring each module to it, then make it an error.
 Publish each affected module once.

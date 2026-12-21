@@ -378,14 +378,15 @@ Text is not a name. Examples of text are a citation in a comment, a regular expr
 
 `@superloomdev/js-helper-eslint-config` is the single source of truth for all lint rules across every Superloom module. Every module's `eslint.config.js` is a three-line re-export of one of its presets (`base`, `browser`, `app`). Per-module rule overrides are not permitted. If a rule value needs to change, it changes in the shared config package and propagates to all modules on the next install.
 
-The shared config defines four presets:
+The shared config defines three presets:
 
 | Preset | Use case | Key differences from `base` |
 |---|---|---|
 | `base` | Node.js ESM modules (all helper modules) | Node 24 globals, `sourceType: 'module'` |
-| `esm` | Alias of `base` (retained for backward compatibility) | Identical to `base` |
 | `browser` | Web-facing code that uses browser APIs | Adds browser globals (`document`, `window`, etc.) |
 | `app` | Application-tier repos with JSX and browser globals | Layers on `browser` + JSX parsing, `varsIgnorePattern: '^React$'` |
+
+Each preset carries the plugin `superloom` with two rules. `superloom/step-comments` is the step-comment checker ([Mechanical Check](#mechanical-check)). `superloom/utils-primitives` reports a raw test for an empty value ([Validation - Emptiness Checks](validation.md#emptiness-checks)).
 
 Clean parameter name with an inline directive when needed:
 
@@ -606,6 +607,10 @@ Write comments as a teammate would explain the line, not as marketing or referen
 - **The guard after a call is its own block.** A call and the check of its result are two steps. Put the call under its own comment. Add a blank line. Put the `if` under its own comment (`// Return a service error if the driver call failed`).
 - **Every `return` has a step comment directly above it**, in every function, not only I/O functions: bare returns, envelope returns, `return null;` and final returns alike. A `return` inside an `if` body of one or two statements is covered by the `if`'s comment
 - **Every statement that opens a block after a blank line gets a comment**, including `const start_ms = ...` timing captures, `performanceAuditLog` calls and the first `Lib.Debug.debug` call in a `catch`
+- **A callback is a function, and its body follows each rule.** A function that is passed to `map`, `forEach`, `then` or a hook starts with its own step comment, also when its body is one statement. An arrow function with an expression body has no block and needs no comment
+- **Each `else if` has its own step comment as the first line of its body.** The lint style puts `} else if (...) {` on one line, so the comment cannot be above it. A plain `else` with a body of one or two statements is covered by the comment of the `if`
+- **Each `break` of a `case` has a step comment directly above it.** The `break` counts as a statement of the case body
+- **A directive comment for ESLint is not a step comment.** Put the step comment above the directive
 
 A block that skips its comment because it is "obvious" is the drift these rules catch:
 
@@ -713,7 +718,23 @@ This set is the audit minimum. Blocks outside the list still follow the rule for
 
 #### Mechanical Check
 
-[Code Readability](../../principles/code-readability.md#mechanical-enforcement) requires a step-comment checker in every language's lint command. The JavaScript layer does not ship one yet: the shared ESLint configuration has no step-comment rule, so `npm run lint` passes a body with no comments. Until the rule ships, the build and audit workflows enforce these rules by a manual gate that reads every function body. When the rule ships, it runs in every module's `npm run lint` and the manual gate keeps only the quality judgment.
+[Code Readability](../../principles/code-readability.md#mechanical-enforcement) requires a step-comment checker in every language's lint command. The JavaScript checker is the rule `superloom/step-comments` of the shared ESLint configuration. It runs in `npm run lint` of each module. Each finding has one of these message ids:
+
+| Message id | The finding |
+|---|---|
+| `firstBlock` | The first statement of a function has no comment above it |
+| `block` | A statement after a blank line, or the first statement of a long body, has no comment above it |
+| `control` | An `if`, a loop, a `switch` or a `try` has no comment above it |
+| `afterControl` | The statement after one of those has no comment above it |
+| `returnStep` | A `return` has no comment above it |
+| `catchStep` | The first statement of a `catch` body has no comment above it |
+| `elseIfStep` | The first statement of an `else if` body has no comment above it |
+| `breakStep` | A `break` of a `case` has no comment above it |
+| `headerBlank` | The body of a declared or assigned function does not start with a blank line |
+
+"Above" means the line directly above the statement. A short body has one or two statements. Under an `if`, a plain `else`, a loop, a `try` or a `case`, the comment of the statement that holds a short body covers it. A control statement inside such a body still needs its own comment.
+
+The rule proves that a comment is there. It does not judge what the comment says: the build and audit workflows keep that judgment. The rule is a warning until each published module passes it. After that it is an error.
 
 ### Adapter and Driver Lazy-Load Pattern
 

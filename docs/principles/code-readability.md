@@ -97,6 +97,10 @@ What counts as a block, and which blocks need a comment, is fixed. These rules h
 | Every return is commented | Success and failure returns alike, each with a comment directly above it. A return inside a branch body of one or two statements is covered by the branch's comment |
 | A loop or branch body with more than two statements gets a comment per step | The comment above the loop states what the sweep does. A body of one or two statements stays together under it |
 | A catch block's comment states the fallback | It says what happens instead, not that the call failed |
+| A function that is passed to a call follows the same rules | The body of a callback gets its own comments, also a body of one statement. The comment of the statement that holds the callback does not cover it |
+| Each further condition of a branch has its own comment | An `else if` has its comment as the first line of its body. A last `else` with a body of one or two statements is covered by the comment of the branch |
+| The statement that leaves a case has its own comment | In a multi-way branch such as `switch`, the `break` of a case has a comment directly above it. It counts as a statement of the case |
+| A directive for a tool is not a step comment | A comment that gives an instruction to a linter or a compiler does not narrate the code. The step comment is above the directive |
 | One blank line follows the function's documentation header | The first step comment opens the body after that blank line |
 
 Test files keep the arrange, act, assert layout without step comments. A test name states what the test checks. Test doubles are code and follow every rule above.
@@ -107,7 +111,7 @@ Test files keep the arrange, act, assert layout without step comments. A test na
 
 The rule: **every language layer ships a step-comment checker that runs inside its lint command, and lint fails on any finding.**
 
-The checker reads each function body. It reports any block whose first line has no comment immediately above it. Blocks include the first statement of a body, a statement after a blank line, a branch, a loop, and an exception handler. The statement after a branch, loop, or handler also starts a block. Each return outside a short branch body needs its own comment. The checker reports a documentation header with no blank line after it.
+The checker reads each function body. It reports any block whose first line has no comment immediately above it. Blocks include the first statement of a body, a statement after a blank line, a branch, a loop, and an exception handler. The statement after a branch, loop, or handler also starts a block. Each return outside a short branch body needs its own comment. The checker reports a documentation header with no blank line after it. It reports an `else if` body that does not start with a comment, and a `break` of a case with no comment above it. It does not count a directive for a tool as a comment.
 
 The checker proves presence, not quality. A reviewer still judges what a comment says.
 

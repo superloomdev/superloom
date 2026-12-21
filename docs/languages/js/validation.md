@@ -37,6 +37,7 @@ export default {
   - [Type-Dependent Validation](#type-dependent-validation)
   - [Cross-Reference Validation](#cross-reference-validation)
 - [Use Utils Type-Check Primitives](#use-utils-type-check-primitives)
+  - [Emptiness Checks](#emptiness-checks)
   - [Scope](#scope)
   - [Not a Type Guard: Argument-Shape Dispatch](#not-a-type-guard-argument-shape-dispatch)
   - [Identifier Format and Wire Parsing](#identifier-format-and-wire-parsing)
@@ -117,6 +118,21 @@ Correctness comes before consistency. Two primitives are strictly stronger than 
 | `arg == null` | `Lib.Utils.isNullOrUndefined(arg)` | Same predicate. It names the intent instead of relying on loose equality |
 
 Range and sign checks stay inline next to the primitive, because they are domain rules rather than type questions: `if (!Lib.Utils.isNumber(ms) || ms <= 0)`.
+
+### Emptiness Checks
+
+A test for an empty string, an empty array or an empty object also calls a primitive. The raw form hides which kind of value the code expects:
+
+| Raw check | Utils primitive |
+|---|---|
+| `text === ''`, `text.length === 0` | `Lib.Utils.isEmptyString(text)` |
+| `list.length === 0` | `Lib.Utils.isEmptyArray(list)` |
+| `list.length > 0`, `list.length !== 0` | `!Lib.Utils.isEmptyArray(list)` |
+| `Object.keys(map).length === 0` | `Lib.Utils.isEmptyObject(map)` |
+
+Choose the primitive by the kind of the value. `isEmptyArray` is `false` for a value that is not an array, so it does not replace a `.length` test of a string.
+
+The rule `superloom/utils-primitives` of the shared ESLint configuration reports each raw form in `npm run lint`. A package that has no `Lib.Utils` states that with one directive at the top of the file: `/* eslint-disable superloom/utils-primitives -- <the reason> */`. The foundation module that owns the primitives and the config package use this form.
 
 ### Scope
 
