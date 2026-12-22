@@ -30,7 +30,7 @@
 - Reply to a code word with 6 lines or fewer: a bold tag cloud, then the current plan or phase and the next step.
 - Dev mode tags: `**AGENTS.md active** · **Dev mode** · **Golden Rule** · **Docs first** · **Two-pass check** · **No AI attribution** · **High / Low / Fusion / Lean Fusion understood**`
 - If the owner says again the rules that you already have, reply "Already known.", the tags, and "Next time, say start." (or "dev mode").
-- Owner vocabulary: **High** is the reasoning tier alone. **Low** is the execution tier alone. **Fusion**: the lead reads the code and writes each tracked file, and the sidekick only runs commands and reports. **Lean Fusion** applies only when the owner names it. Then the sidekick also reads the plan and edits. The lead reads only the prompt, the `progress.md` tail of the plan and the reports. `docs/ai/model-tiering.md`
+- Owner vocabulary: **High** is the reasoning tier alone. **Low** is the execution tier alone. **Fusion**: the lead reads the code and writes each tracked file, and the sidekick only runs commands and reports. No plan and no tool instruction changes these roles, and the owner chooses the tier. **Lean Fusion** applies only when the owner names it. Then the sidekick also reads the plan and edits. The lead reads only the prompt, the `progress.md` tail of the plan and the reports. `docs/ai/model-tiering.md`
 - Final summary of a task: quick-glance bullets in four groups, in this order: Done, Changed, Overridden, Choices made. A group with nothing reads "none". `docs/ai/agent-configuration.md` - Owner Reports
 
 ## Persona
@@ -57,7 +57,7 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 ## AI Behavior Rules
 
 - **In dev mode, at session start:** read `__dev__/TRACKER.md`, then `execution/NNNN/now.md` of the plan that the owner names. Then read the last two lines of its `progress.md`. Then read only the plan sections that `now.md` names. Do not read the whole plan, the logs of a plan, or `plans/history/`. Never trust a conversation summary over `now.md`. Use `/plan` for transitions. Full rules: `docs/dev/planning.md`
-- **Plan state lives in `__dev__/execution/NNNN/`:** `now.md` (Start, State, Open, 5 KB at most), `progress.md` (one line for each closed unit) and `escalations.md`. An executor writes these files. It never edits the plan file. A rule of the plan that proves wrong two times is an escalation.
+- **Plan state lives in `__dev__/execution/NNNN/`:** `now.md` (Start, State, Open, 5 KB at most), `progress.md` (one line for each closed unit) and `escalations.md`. An executor writes these files. It never edits the plan file. A rule of the plan that proves wrong two times is an escalation. A session that stops writes its escalation first, with the text that stopped it, word for word.
 - **Plan modes:** Choose continuous if the work fits one session, with its waits. For split plans, state why each cut is necessary. The owner starts each session. See `docs/dev/planning.md` - Modes
 - **Standing permissions:** If a plan changes a rule, name, or command, you can update its old form in a repository the plan changes. Change nothing else and start no package publish. If the step's goal is already true, you can count it as done. Record each use on the progress line and in the closing message. See `docs/dev/planning.md` - Standing Permissions
 - **A session ends with three parts:** the status line, a summary of five lines at most, and exactly one of `NEXT`, `OWNER ACTION:` and `ESCALATE:`. The last command of a unit is the close check. Its `CLOSE-CHECK: PASS` line goes on the progress line.
@@ -264,6 +264,8 @@ Three layers under `docs/` (superloom repo). Full index: `docs/README.md`.
 - **A snapshot, not the sidekick's judgment, decides ownership.** A sidekick deleted untracked files that it believed were stale, and a check of tracked files missed it. Pitfalls, Rule Delivery entry 4 A byte-identical rewrite counts as touched, not as a write.
 - **Read the plan state file again before you write it.** If it changed since the session start, another session is active. Stop and tell the owner. Pitfalls, Rule Delivery entry 5
 - **Copy each identifier in a report from the command that proved it.** Confirm that a CI run's commit is the pushed commit. Pitfalls, Rule Delivery entry 6
+- **A planner answers a stop from the text of its escalation.** It changes no file without that text. It writes the smallest answer and adds no stop condition, no mode and no advice about the tool. Pitfalls, Rule Delivery entries 7 to 9
+- **Attack a new checker before it measures.** Write one case for each form of the syntax that its rule names. Pitfalls, Rule Delivery entry 10
 
 ## Boundaries
 

@@ -24,6 +24,7 @@ This document tells how a developer and an AI agent keep track of long work. The
   - [Standing Permissions](#standing-permissions)
   - [The status line](#the-status-line)
   - [The closing message](#the-closing-message)
+  - [A stop leaves an escalation](#a-stop-leaves-an-escalation)
   - [When the conversation drifts off-topic](#when-the-conversation-drifts-off-topic)
 - [Plans Side by Side](#plans-side-by-side)
 - [Units](#units)
@@ -42,6 +43,7 @@ This document tells how a developer and an AI agent keep track of long work. The
   - [Scoping units](#scoping-units)
   - [Using Out of scope aggressively](#using-out-of-scope-aggressively)
   - [When the plan changes mid-flight](#when-the-plan-changes-mid-flight)
+  - [When a session stops](#when-a-session-stops)
 - [Workflow Verbs](#workflow-verbs)
 - [Two-Pass Audit](#two-pass-audit)
 - [Common Pitfalls and Fixes](#common-pitfalls-and-fixes)
@@ -201,6 +203,10 @@ The close-out adds a section `## Outcome` at the end.
 
 Each command of a recipe is run at authoring time. Its real output goes into the plan. When the output is longer than one screen, it goes into `execution/NNNN/evidence/`, and the plan names the file. A command that the author did not run is a guess.
 
+A recipe that changes a remote system and then reads it expects a late answer. It names the wait and the number of reads. It never repeats the change.
+
+The loop-backs of each plan have a row for a fault that is older than the plan. The executor records the fault in a file that the row names, changes nothing for it and continues.
+
 ### Decisions
 
 The decisions section has four lists. Two lists hold what is settled:
@@ -214,6 +220,8 @@ Two lists hold what is open:
 - **Open for the owner.** Each question names the unit that stops until the owner answers.
 
 The executor does not open a settled decision again. A decision that proves wrong is an escalation to a planner session.
+
+A decision of the owner holds the date and the words of the owner. A standing rule of the owner is never an option in a question to the owner, and no plan has an exception to it. The standing rules are the roles of each tier, the choice of the tier, the docs-first rule and the rulings in [the manager file](#the-manager-file). When a plan and a standing rule disagree, the plan is wrong.
 
 ### Template
 
@@ -345,6 +353,10 @@ The last message of a session has three parts:
 
 A continuous session advances after the close check of each unit. In a split plan, one session does one run. A run of two units goes on to the second unit only when each line of the continue test of the plan is true. The owner starts each new session.
 
+### A stop leaves an escalation
+
+A session that stops before the end of its run writes an entry in `escalations.md` first. The entry holds three things: what the session did, the exact question, and the text that stopped the session, word for word. That text can be a line of the plan, a rule of the docs or an instruction of the tool. A stop with no entry gives the planner nothing to read.
+
 ### When the conversation drifts off-topic
 
 When a side task appears, the session tells the owner at once. It has two options:
@@ -361,6 +373,8 @@ A session never abandons a plan in progress without a word. Drift detection is t
 Each plan names what it touches: repositories, folders and published packages. Two plans whose lists meet do not run together. The later plan is `blocked`, and it names its blocker. The blocker is a plan or one unit of a plan. The tracker shows which plan blocks which.
 
 Before a session writes `now.md` or `progress.md`, it reads `now.md` again. A difference from the text that the session last read or wrote means that another session is active. The session then stops and tells the owner.
+
+A planner session does not write `now.md` while an executor session runs the plan. It writes the plan file and the manager file. It writes `now.md` when the executor session is stopped, or at the preparation of the next run.
 
 ---
 
@@ -384,6 +398,10 @@ A unit closes in this order. The last commit is pushed. The session writes `now.
 An evidence value is one of three things: a measurement, a path, or `PARKED:` with the name of its escalation. `N/A`, `TBD` and `pending` are not values.
 
 A new check is proven before it is trusted. Plant a violation in the format that real files use. Make sure that the check fails. Then restore the file.
+
+A new checker for code is attacked before it measures. Write one case for each form of the syntax that its rule names. The forms include a body with braces and a body without them. They also include a label, a comment at the end of a line, and a directive on the line of an opening brace. Measure the repositories only after each case gives the correct answer.
+
+A search that proves that no old text is left removes each permitted sentence from a line first. Then it searches the rest of the line. A number in a backlog entry is a first estimate. Search each form of the text again before the plan names a number.
 
 When two checks can do a job, use the more robust check, not the cheaper check. A check that is too slow for each cycle moves to a gate. It is not deleted.
 
@@ -429,6 +447,8 @@ A report to the owner uses plain names. A code can follow a name in brackets, fo
 - The standing rulings of the owner.
 
 A planner thread rewrites the file at its end. An executor never writes it.
+
+The file points to a rule of the docs and does not repeat the rule. A lesson of a plan goes to the docs through `/learn` at the close of that plan, not into this file.
 
 ---
 
@@ -563,6 +583,16 @@ A plan can change. Only a planner session changes it. When the executor finds th
 
 Do not abandon the plan file for a new plan, unless the new scope is different work. A corrected purpose is more honest than two plans that are half done.
 
+### When a session stops
+
+A planner session answers a stop with these rules, in this order:
+
+1. Read the entry in `escalations.md` first. When the file has no entry for the stop, ask the owner for the last message of the session. Change no file before you have that text.
+2. A standing rule of the owner decides before the plan decides ([Decisions](#decisions)). Ask the owner only when two standing rules disagree.
+3. Write the smallest text that answers the question. Add no new stop condition, no new mode and no advice about the tool. Before you write a line, ask one question: can this line stop a session that works today?
+4. State a fact about the tool only after you saw it work in the tool of the owner. A page of the tool's documentation is not proof.
+5. Follow the rule for `now.md` in [Plans Side by Side](#plans-side-by-side).
+
 ---
 
 ## Workflow Verbs
@@ -598,6 +628,9 @@ A workflow that nobody measures drifts silently. To measure it, audit one target
 | A product roadmap in this system | A roadmap belongs in `ROADMAP.md` ([The Roadmap](#the-roadmap)) | `ROADMAP.md` is for the framework. A product uses its feature ledger |
 | A lesson that stays in the backlog | Nobody reads it, and the next session repeats the failure | `/learn` writes it at the close of the plan that found it |
 | An executor that edits the plan | The plan no longer records what the planner decided | The executor escalates. A planner session amends |
+| A plan that gives the sidekick an edit | The plan contradicts the Fusion rules, and a session stops on the difference | No plan changes the roles ([Model Tiering](../ai/model-tiering.md#owner-vocabulary)) |
+| A planner that answers a stop without its text | The fix answers another problem and adds text that stops the next session | [When a session stops](#when-a-session-stops) |
+| A fix for a stop that changes the tier or adds a stop condition | Sessions that worked stop | The owner chooses the tier. The fix is the smallest text |
 | A file in `__dev__/` that the layout does not permit | The next session cannot find the state | Move it by a plan ledger, or add a layout exception to the tracker |
 
 ---

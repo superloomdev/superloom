@@ -25,6 +25,10 @@
   - [4. A sidekick deleted files it had not created, and the write check passed](#_4-a-sidekick-deleted-files-it-had-not-created-and-the-write-check-passed)
   - [5. A second session overwrote the plan's state file while the first was using it](#_5-a-second-session-overwrote-the-plan-s-state-file-while-the-first-was-using-it)
   - [6. A sidekick report cited the wrong CI run](#_6-a-sidekick-report-cited-the-wrong-ci-run)
+  - [7. A plan gave the sidekick an edit, against the Fusion rules](#_7-a-plan-gave-the-sidekick-an-edit-against-the-fusion-rules)
+  - [8. A planner answered a stop that it had not read, and its fix stopped three sessions](#_8-a-planner-answered-a-stop-that-it-had-not-read-and-its-fix-stopped-three-sessions)
+  - [9. The tool told the lead to delegate edits, against the Fusion rules](#_9-the-tool-told-the-lead-to-delegate-edits-against-the-fusion-rules)
+  - [10. A checker measured three repositories before its rule was attacked](#_10-a-checker-measured-three-repositories-before-its-rule-was-attacked)
 - [CI/CD Publishing](#ci-cd-publishing)
   - [1. `Bind for 127.0.0.1:NNNN failed: port is already allocated` in CI](#_1-bind-for-127-0-0-1-nnnn-failed-port-is-already-allocated-in-ci)
   - [2. `PROTOCOL_CONNECTION_LOST` only in CI](#_2-protocol-connection-lost-only-in-ci)
@@ -672,6 +676,38 @@ If a failure occurred under a temporary convention, record the convention as a c
 **Cause:** The sidekick wrote the identifier from memory of an earlier listing, not from the output of the command that proved the result.
 
 **Fix:** A report copies every identifier (run, commit, version, URL) from the output of the command that established it. The lead checks that the run's commit matches the pushed commit.
+
+### 7. A plan gave the sidekick an edit, against the Fusion rules
+
+**Symptom:** A plan recorded an exception as a decision of the owner: the sidekick writes the comment lines, and the lead reviews each diff. Two runs worked that way. A later session read the session hook, which says that the sidekick edits no file, and stopped on the difference. The planner then made the exception stronger in three files. The owner had to correct it.
+
+**Cause:** The planner offered a standing rule of the owner as an option to save cost, and recorded the answer as an exception. When the two texts disagreed, the planner trusted its own plan and not the standing rule.
+
+**Fix:** No plan changes the roles of a tier, and a standing rule is never an option in a question to the owner. When a plan and a standing rule disagree, the plan is wrong.
+
+### 8. A planner answered a stop that it had not read, and its fix stopped three sessions
+
+**Symptom:** An executor session stalled and wrote no escalation. The planner guessed the cause and proposed a session with one model in place of Fusion. It also added a line to the state file that sent each Fusion session away. Three sessions stopped on that line. The command that the planner named for the model change did not exist in the owner's application.
+
+**Cause:** The planner had no text of the stop and changed files anyway. Its fix added a stop condition and changed the tier, which is the choice of the owner. It took the command from a page of the tool's documentation and did not see it work.
+
+**Fix:** A session that stops writes an escalation with the text that stopped it, word for word. The planner reads that text first and changes nothing without it. The fix is the smallest text that answers the question. It adds no stop condition, no mode and no advice about the tool. The owner chooses the tier.
+
+### 9. The tool told the lead to delegate edits, against the Fusion rules
+
+**Symptom:** A lead refused to write a large edit itself. The built-in instructions of its tool said to give each edit that is not small to the sidekick. The plan and the session hook said that the lead writes each file. The lead stopped and asked.
+
+**Cause:** The tool's instruction and the project rule disagreed, and the rule in the docs did not name that case.
+
+**Fix:** The Fusion rules are over the tool. The lead writes each edit with its own tools. The sidekick never applies a patch that the lead wrote. The difference is not a reason to stop.
+
+### 10. A checker measured three repositories before its rule was attacked
+
+**Symptom:** A new lint rule gave the numbers for the ledger of a plan. Then three defects appeared during the runs. The rule did not look into a `case` body with braces. It took a comment at the end of the line of code above as the comment of a statement. It reported a function whose opening line ended with a directive, and no comment could correct that report. Each defect stopped a run or changed the numbers.
+
+**Cause:** The tests of the rule held the usual forms of the syntax. No test held the unusual forms that the rule names.
+
+**Fix:** Before a checker measures, write one case for each form of the syntax that its rule names. Measure only after each case is correct ([Evidence and Checks](planning.md#evidence-and-checks)).
 
 ---
 

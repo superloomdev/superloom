@@ -87,6 +87,7 @@ The scripts are in `codebase-superloom/.devin/planning/`. Each script has a `sel
 8. Run `close-check.py NNNN` as the last command of the unit. Put its `CLOSE-CHECK: PASS` line on the progress line.
 9. Go on to a second unit only when each line of the continue test of the plan is true.
 10. End with the closing message: the status line, a summary of five lines at most, and one of `NEXT`, `OWNER ACTION:` or `ESCALATE:`.
+11. When you stop before the end of the run, write the entry in `escalations.md` first. It holds what you did, the exact question, and the text that stopped you, word for word (`docs/dev/planning.md` - A stop leaves an escalation).
 
 `status.py NNNN U<n> "<activity>"` prints the status line. The executor never rewrites the plan. A rule of the plan that proves wrong two times is an `ESCALATE:`.
 
@@ -96,7 +97,7 @@ Before an escalation, read the standing permissions (`docs/dev/planning.md` - St
 
 ## Amend
 
-Only a planner session amends a plan.
+Only a planner session amends a plan. To answer a stop, follow `docs/dev/planning.md` - When a session stops. Read the escalation first. Write the smallest text that answers it. Do not write `now.md` while a session runs the plan.
 
 1. Edit the plan file. A settled decision changes only by a new decision line with its date.
 2. Add a `## Discoveries` entry that tells what changed and why.
