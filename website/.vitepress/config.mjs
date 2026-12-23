@@ -210,20 +210,6 @@ export default defineConfig({
             { text: 'SSL Certificates (ACM)',         link: '/docs/ops/ssl-certificates/aws-acm-setup' },
           ],
         },
-        {
-          text: 'Website Ops',
-          collapsed: true,
-          items: [
-            { text: 'Overview',                   link: '/ops/README' },
-            { text: '00 · Domain Setup',           link: '/ops/00-domain/domain-setup' },
-            { text: '01 · DNS (Route 53)',         link: '/ops/01-dns/aws-route53-setup' },
-            { text: '02 · SSL Certificate (ACM)',  link: '/ops/02-ssl-certificates/aws-acm-setup' },
-            { text: '03 · Object Storage (S3)',    link: '/ops/03-object-storage/aws-s3-setup' },
-            { text: '04 · CDN (CloudFront)',       link: '/ops/04-cdn/aws-cloudfront-setup' },
-            { text: '05 · IAM Policy',             link: '/ops/05-identity-access/aws-iam-setup' },
-            { text: '06 · CI/CD Deployment',       link: '/ops/06-deployment/aws-cicd-setup' },
-          ],
-        },
       ],
     },
 
