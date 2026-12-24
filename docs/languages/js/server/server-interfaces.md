@@ -162,6 +162,7 @@ router.post('/user/create', async function (req, res, next) {
   // Create execution context for this request
   const instance = Lib.Instance.initialize();
 
+  // Answer the request and always clean up
   try {
 
     // Convert Express request to standard format
@@ -187,7 +188,10 @@ router.post('/user/create', async function (req, res, next) {
     res.status(result.status).json(result);
 
   } catch (error) {
+
+    // Fall back to the error handler of Express
     next(error);
+
   } finally {
 
     // Complete background work and release request-owned resources
@@ -208,7 +212,11 @@ const server = app.listen(CONFIG.PORT);
 
 // Stop intake, let active requests finish, then close shared resources
 process.once('SIGTERM', function () {
+
+  // Close the server to new requests
   server.close(async function () {
+
+    // Close the shared resources, then end the process
     await Lib.Instance.runProcessCleanup();
     process.exit(0);
   });
@@ -228,6 +236,7 @@ export const handler = async function (event, context) {
   // Create execution context for this invocation
   const instance = Lib.Instance.initialize();
 
+  // Answer the request and always clean up
   try {
 
     // Convert Lambda event to standard format

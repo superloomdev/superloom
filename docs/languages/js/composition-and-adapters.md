@@ -30,7 +30,10 @@ Every adapter in every tier is a factory function with the same shape:
 
 ```js
 export default function (shared_libs, config) {
-  return { /* ready-to-use object */ };
+
+  // Return the ready-to-use object
+  return { /* members */ };
+
 };
 ```
 
@@ -202,10 +205,13 @@ The same port implemented twice. The Expo navigation adapter wraps `expo-router`
 import { Link, Redirect } from 'expo-router';
 
 export default function (Lib, config) {
+
+  // Return the navigation members
   return {
     Link: Link,
     Redirect: Redirect
   };
+
 };
 ```
 
@@ -213,26 +219,45 @@ The web navigation adapter implements the same two members against browser primi
 
 ```js
 function Link (props) {
+
+  // Go to the address with no page load
   function navigate (e) {
+
+    // Change the address and tell the page about it
     e.preventDefault();
     window.history.pushState({}, '', props.href);
     window.dispatchEvent(new PopStateEvent('popstate'));
+
   }
+
+  // Return the link
   return React.createElement('a', { href: props.href, onClick: navigate }, props.children);
+
 }
 
 function Redirect (props) {
+
+  // Leave the page after the mount
   React.useEffect(function () {
+
+    // Open the target in place of this page
     window.location.replace(props.href);
+
   }, [props.href]);
+
+  // Draw nothing
   return null;
+
 }
 
 export default function (Lib, config) {
+
+  // Return the navigation members
   return {
     Link: Link,
     Redirect: Redirect
   };
+
 };
 ```
 
@@ -307,10 +332,13 @@ The fix: the adapter returns a capability-named member, and the loader assigns t
 
 ```js
 export default function (Lib, config) {
+
+  // Return the adapter with its font manifest
   return {
     adapter: expoFontAdapter,
     manifest
   };
+
 };
 ```
 

@@ -11,14 +11,36 @@ Every validation function follows the same shape:
 import CONFIG from './[entity].config.js';
 import ERRORS from './[entity].errors.js';
 
-export default {
-  validateCreate: function (name, email) {
-    const errors = [];
-    if (!name || typeof name !== 'string') errors.push(ERRORS.NAME_REQUIRED);
-    if (name && name.length > CONFIG.NAME_MAX_LENGTH) errors.push(ERRORS.NAME_TOO_LONG);
-    if (!email || typeof email !== 'string') errors.push(ERRORS.EMAIL_REQUIRED);
-    return errors.length > 0 ? errors : false;
-  }
+export default function (Lib) {
+
+  // Return the validators of the entity
+  return {
+    validateCreate: function (name, email) {
+
+      // Collect each error, so the caller gets all of them
+      const errors = [];
+
+      // Refuse a name that is empty or not a string
+      if (!name || !Lib.Utils.isString(name)) {
+        errors.push(ERRORS.NAME_REQUIRED);
+      }
+
+      // Refuse a name that is too long
+      if (name && name.length > CONFIG.NAME_MAX_LENGTH) {
+        errors.push(ERRORS.NAME_TOO_LONG);
+      }
+
+      // Refuse an email that is empty or not a string
+      if (!email || !Lib.Utils.isString(email)) {
+        errors.push(ERRORS.EMAIL_REQUIRED);
+      }
+
+      // Return the errors, or false when there is none
+      return Lib.Utils.isEmptyArray(errors) ? false : errors;
+
+    }
+  };
+
 };
 ```
 

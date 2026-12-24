@@ -218,6 +218,8 @@ The generator verifies itself with a headless workshop against dummy modules. Th
    - **Medium:** a Class F store adapter (for example `dummy-store-memory`), a stateful factory in memory
    - **Complex:** a Class E feature module (for example `dummy-feature`), with parts and several files
 
+   The `test` script of each dummy module starts the memory guard at `../../../../scripts/guard.js`. Put a copy of `scripts/guard.js` and `scripts/guard-memory.js` of the target repository into `__dev__/playground/workshop/scripts/`, and put each dummy module at `__dev__/playground/workshop/dummy-modules/core/[name]`.
+
    Each dummy module is minimal on purpose: the entry file, three companions, `package.json`, `eslint.config.js`, the `_test/` set, `README.md` and `ROBOTS.md`. The `eslint.config.js` is the re-export of the shared preset, as in each real module. Thus each sweep reads that legal import. They do not need a publish, and they do not need to pass lint. They exist to exercise the audit and fix phases of the workflow.
 
 3. **Run the Audit workflow** against each dummy module. Run it headless: read the workflow, execute its phases and produce the report in the conversation. Then verify these items:
@@ -242,7 +244,7 @@ The generator verifies itself with a headless workshop against dummy modules. Th
 
 6. **Sweep-parity check (hard gate).** The Build and Audit workflows share one Standard. A sweep that is in one file and missing or narrower in the other is a compile defect. Extract each `git grep` pattern from both files and compare the two sets. Report each difference and fix it before the verdict.
 
-7. **A dummy module must exercise the edge cases of each sweep, not only its happy path.** A sweep that only runs against conforming code never shows that it can tell a violation from a legal construct. Give at least one dummy a JSON import, a nested JSDoc block and a permitted raw `typeof` (argument-shape dispatch). Then a sweep that cannot tell those from violations fails here, not in a real module.
+7. **A dummy module must exercise the edge cases of each sweep, not only its happy path.** A sweep that only runs against conforming code never shows that it can tell a violation from a legal construct. Give at least one dummy three legal constructs. They are a `createRequire` call, a nested JSDoc block and a permitted raw `typeof`. The call loads a JSON file. The raw `typeof` is argument-shape dispatch. Then a sweep that cannot tell those from violations fails here, not in a real module.
 
 8. **Check the register.** Each generated file must pass the STE check with zero findings:
    // turbo

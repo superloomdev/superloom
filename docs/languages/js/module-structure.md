@@ -379,7 +379,6 @@ const createInterface = function (Lib, CONFIG, ERRORS, Validators, state) {
 
 
   //////////////////////////Private Functions START//////////////////////////////
-
   const _[ModuleName] = {
 
     // ~~~~~~~~~~~~~~~~~~~~ Adapter and Resource Init ~~~~~~~~~~~~~~~~~~~~

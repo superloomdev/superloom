@@ -71,20 +71,29 @@ import ERRORS from './[module].errors.js';
 import createValidators from './[module].validators.js';
 
 export default function loader (shared_libs, config) {
+
+  // Build the fixed slots of this instance
   const Lib = { Utils: shared_libs.Utils };
   const CONFIG = Object.assign({}, DEFAULT_CONFIG, config || {});
   const Validators = createValidators(Lib, ERRORS);
+
+  // Validate the merged config at construction time
   Validators.validateConfig(CONFIG);
 
+  // Return the public interface of this instance
   return createInterface(Lib, CONFIG, ERRORS, Validators);
+
 };
 
 const createInterface = function (Lib, CONFIG, ERRORS, Validators) {
+
+  // Return the public functions
   return {
     methodName: function (params) {
       // Functions close over Lib, CONFIG, ERRORS, and Validators
     }
   };
+
 };
 ```
 
@@ -113,13 +122,30 @@ import createValidators from './utils.validators.js';
 let Validators;
 
 export default function loader (shared_libs, config) {
+
+  // Build the validators of the module
   Validators = createValidators(shared_libs);
+
+  // Return the one shared interface
   return Utils;
+
 };
 
 const Utils = {
-  isNull: function (arg) { return arg === null; },
-  isString: function (arg) { return typeof arg === 'string'; },
+  isNull: function (arg) {
+
+    // Return true for null only
+    return arg === null;
+
+  },
+
+  isString: function (arg) {
+
+    // Return true for a string, also an empty one
+    return typeof arg === 'string';
+
+  }
+
   // ... pure utility functions
 };
 ```

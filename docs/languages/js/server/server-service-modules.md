@@ -92,6 +92,7 @@ let Config;
 
 const loader = function (shared_libs, config) {
 
+  // Keep the container and the config for the functions of this module
   Lib = shared_libs;
   Config = config;
 
@@ -103,7 +104,9 @@ const UserService = {
 
     // Business rule: check if email already exists
     const existing = await Lib.DB.queryRecords(instance, 'users', { email: data.email });
-    if (existing.length > 0) {
+
+    // Return a domain error if the email is taken
+    if (!Lib.Utils.isEmptyArray(existing)) {
       return { success: false, error: Lib.User.errors.EMAIL_ALREADY_EXISTS };
     }
 
@@ -119,7 +122,10 @@ const UserService = {
 
 export default function (shared_libs, config) {
 
+  // Inject the dependencies
   loader(shared_libs, config);
+
+  // Return the public functions
   return UserService;
 
 };

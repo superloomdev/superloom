@@ -148,6 +148,7 @@ let CONFIG;
   *********************************************************************/
   const loader = function (shared_libs, config) {
 
+    // Keep the container and the config for the functions of this module
     Lib = shared_libs;
     CONFIG = config;
 
@@ -160,8 +161,10 @@ let CONFIG;
 ///////////////////////////// Module Exports START /////////////////////////////
 export default function (shared_libs, config) {
 
+  // Inject the dependencies
   loader(shared_libs, config);
 
+  // Return the public functions
   return EntityData;
 
 };//////////////////////////// Module Exports END //////////////////////////////
@@ -181,8 +184,10 @@ const EntityData = {
   *********************************************************************/
   create: function (name, options) {
 
+    // Read the time one time, so both timestamps are equal
     const now = Date.now();
 
+    // Return the complete entity
     return {
       id: options.id || null,  /* assigned by database */
       name: name,
@@ -203,18 +208,23 @@ const EntityData = {
   *********************************************************************/
   createUpdate: function (fields) {
 
+    // Start with no field
     const update = {};
 
+    // Take the name when it is given
     if (fields.name !== undefined) {
       update.name = fields.name;
     }
 
+    // Take the status when it is given
     if (fields.status !== undefined) {
       update.status = fields.status;
     }
 
+    // Stamp the time of the update
     update.updated_at = Date.now();
 
+    // Return the partial update
     return update;
 
   },
@@ -229,6 +239,7 @@ const EntityData = {
   *********************************************************************/
   toPublic: function (entity) {
 
+    // Return only the fields that a client can see
     return {
       id: entity.id,
       name: entity.name,
@@ -248,6 +259,7 @@ const EntityData = {
   *********************************************************************/
   toSummary: function (entity) {
 
+    // Return only the fields of a list row
     return {
       id: entity.id,
       name: entity.name,
@@ -283,6 +295,7 @@ let CONFIG;
   *********************************************************************/
   const loader = function (shared_libs, config) {
 
+    // Keep the container and the config for the functions of this module
     Lib = shared_libs;
     CONFIG = config;
 
@@ -295,8 +308,10 @@ let CONFIG;
 ///////////////////////////// Module Exports START /////////////////////////////
 export default function (shared_libs, config) {
 
+  // Inject the dependencies
   loader(shared_libs, config);
 
+  // Return the public functions
   return EntityProcess;
 
 };//////////////////////////// Module Exports END //////////////////////////////
@@ -315,6 +330,7 @@ const EntityProcess = {
   *********************************************************************/
   isActive: function (entity) {
 
+    // Return true for the active status
     return entity.status === CONFIG.STATUS_ACTIVE;
 
   },
@@ -329,10 +345,12 @@ const EntityProcess = {
   *********************************************************************/
   getAgeInDays: function (entity) {
 
+    // Calculate the time since creation in milliseconds
     const now = Date.now();
     const created = entity.created_at;
     const diff = now - created;
 
+    // Return the full days
     return Math.floor(diff / (1000 * 60 * 60 * 24));
 
   }
@@ -366,6 +384,7 @@ let ERRORS;
   *********************************************************************/
   const loader = function (shared_libs, config, errors) {
 
+    // Keep the container, the config and the error catalog for the functions of this module
     Lib = shared_libs;
     CONFIG = config;
     ERRORS = errors;
@@ -379,8 +398,10 @@ let ERRORS;
 ///////////////////////////// Module Exports START /////////////////////////////
 export default function (shared_libs, config, errors) {
 
+  // Inject the dependencies
   loader(shared_libs, config, errors);
 
+  // Return the public functions
   return EntityValidation;
 
 };//////////////////////////// Module Exports END //////////////////////////////
@@ -399,10 +420,12 @@ const EntityValidation = {
   *********************************************************************/
   validateName: function (name) {
 
+    // Refuse an empty name
     if (!name) {
       return ERRORS.NAME_REQUIRED;
     }
 
+    // Refuse a name that is too short
     if (name.length < CONFIG.MIN_NAME_LENGTH) {
       return {
         ...ERRORS.NAME_INVALID,
@@ -410,10 +433,12 @@ const EntityValidation = {
       };
     }
 
+    // Refuse a name with characters that are not permitted
     if (!CONFIG.NAME_PATTERN.test(name)) {
       return ERRORS.NAME_INVALID;
     }
 
+    // Return null for a valid name
     return null;
 
   },
@@ -428,15 +453,20 @@ const EntityValidation = {
   *********************************************************************/
   validateCreate: function (input) {
 
+    // Collect each error, so the caller gets all of them
     const errors = [];
 
+    // Validate the name
     const nameError = this.validateName(input.name);
+
+    // Keep the error of the name
     if (nameError) {
       errors.push(nameError);
     }
 
+    // Return the result with its errors
     return {
-      is_valid: errors.length === 0,
+      is_valid: Lib.Utils.isEmptyArray(errors),
       errors: errors
     };
 
@@ -552,6 +582,7 @@ let CONFIG;
   *********************************************************************/
   const loader = function (shared_libs, config) {
 
+    // Keep the container and the config for the functions of this module
     Lib = shared_libs;
     CONFIG = config;
 
@@ -564,8 +595,10 @@ let CONFIG;
 ///////////////////////////// Module Exports START /////////////////////////////
 export default function (shared_libs, config) {
 
+  // Inject the dependencies
   loader(shared_libs, config);
 
+  // Return the public functions
   return EntityServerData;
 
 };//////////////////////////// Module Exports END //////////////////////////////
@@ -586,6 +619,7 @@ const EntityServerData = {
   *********************************************************************/
   addServerFields: function (base_entity, created_by, organization_id) {
 
+    // Return the base entity with the server fields
     return {
       ...base_entity,
       created_by: created_by,
@@ -691,6 +725,7 @@ let Config;
   *********************************************************************/
   const loader = function (shared_libs, config) {
 
+    // Keep the container and the config for the functions of this module
     Lib = shared_libs;
     Config = config;
 
@@ -703,8 +738,10 @@ let Config;
 ///////////////////////////// Module Exports START /////////////////////////////
 export default function (shared_libs, config) {
 
+  // Inject the dependencies
   loader(shared_libs, config);
 
+  // Return the public functions
   return EntityService;
 
 };//////////////////////////// Module Exports END //////////////////////////////
@@ -726,6 +763,8 @@ const EntityService = {
 
     // Validate via model
     const validation = Lib.[Entity].validation.validateCreate(data);
+
+    // Return the first error of an invalid input
     if (!validation.is_valid) {
       return { success: false, error: validation.errors[0] };
     }
@@ -767,6 +806,7 @@ let Config;
   *********************************************************************/
   const loader = function (shared_libs, config) {
 
+    // Keep the container and the config for the functions of this module
     Lib = shared_libs;
     Config = config;
 
@@ -779,8 +819,10 @@ let Config;
 ///////////////////////////// Module Exports START /////////////////////////////
 export default function (shared_libs, config) {
 
+  // Inject the dependencies
   loader(shared_libs, config);
 
+  // Return the public functions
   return EntityController;
 
 };//////////////////////////// Module Exports END //////////////////////////////
@@ -800,6 +842,7 @@ const EntityController = {
   *********************************************************************/
   create: async function (instance, request) {
 
+    // Read the fields of the request
     const { name, status } = request.body;
 
     // Delegate to service
@@ -808,6 +851,7 @@ const EntityController = {
       status: status
     });
 
+    // Return an error response if the service call failed
     if (!result.success) {
       return Lib.Functions.errorResponse(result.error, result.error.status || 400);
     }
@@ -815,6 +859,7 @@ const EntityController = {
     // Transform output
     const public_data = Lib.[Entity].data.toPublic(result.data);
 
+    // Return the created entity
     return Lib.Functions.successResponse(public_data, 201);
 
   }

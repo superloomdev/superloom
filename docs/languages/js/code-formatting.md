@@ -431,7 +431,10 @@ Use this decision rule for every function signature:
 
 ```javascript
 applyLimits: function (options) {
+
+  // Read the named fields
   options.existing; options.limits.total_max; // etc.
+
 }
 ```
 
@@ -662,6 +665,8 @@ let count = 0;
 const ids = Object.keys(state.handlers);
 
 for (let i = 0; i < ids.length; i++) {
+
+  // Read the id of this handler
   const id = ids[i];
 
   // Clear any pending timer for this handler
@@ -734,7 +739,16 @@ This set is the audit minimum. Blocks outside the list still follow the rule for
 
 "Above" means the line directly above the statement. A short body has one or two statements. Under an `if`, a plain `else`, a loop, a `try` or a `case`, the comment of the statement that holds a short body covers it. A control statement inside such a body still needs its own comment.
 
-The rule proves that a comment is there. It does not judge what the comment says: the build and audit workflows keep that judgment. The rule is a warning until each published module passes it. After that it is an error.
+The rule proves that a comment is there. It does not judge what the comment says: the build and audit workflows keep that judgment. The rule is an error.
+
+How the rule reads the code:
+
+- A step comment is on a line of its own, directly above its statement. A comment at the end of the line above is not a step comment.
+- Braces alone hold no body. The rule reads the statements of a bare block, and of a `case` with braces, as statements of the body around it.
+- A comment on the line of the opening brace of a function is not a line of the body.
+- A label does not change its statement. A loop with a label is a loop, and its comment is above the label.
+
+The preset leaves out the folder `_test/` at the root of a repository. An application repository can have other test folders, for example `e2e/`. It turns the two rules of the plugin off for these folders in its `eslint.config.js`. Each other rule stays on.
 
 ### Adapter and Driver Lazy-Load Pattern
 

@@ -63,14 +63,17 @@ import buildInstance from 'helper-instance';
 
 const buildLib = function (runtime_config) {
 
+  // Start with an empty container
   const Lib = {};
 
+  // Build each helper in the order of its dependencies
   Lib.Utils = buildUtils(Lib, {});
   Lib.Debug = buildDebug(Lib, {});
   Lib.Instance = buildInstance(Lib, {
     CLOSE_ON_CLEANUP: runtime_config.CLOSE_ON_CLEANUP
   });
 
+  // Return the container
   return Lib;
 
 };

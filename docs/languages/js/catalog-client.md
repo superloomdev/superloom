@@ -188,8 +188,9 @@ Or the extension can import the parent directly:
 // extension.js
 import Parent from 'helper-font';
 
-function createExtension({ React }) {
-  // Use Parent internally
+function createExtension ({ React }) {
+
+  // Return the hooks that use Parent internally
   return { useFont, FontProvider };
 }
 ```

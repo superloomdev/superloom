@@ -106,9 +106,13 @@ Operational errors happen even with bug-free code. This is what would break if t
 ```javascript
 // Today (envelope) - reads naturally, follows framework convention
 const result = await Lib.DynamoDB.put(instance, 'users', user_record);
+
+// Translate the outcome that the caller can act on
 if (result.success === false && result.error.type === 'CONDITIONAL_CHECK_FAILED') {
   return { success: false, error: Lib.User.errors.EMAIL_ALREADY_EXISTS };
 }
+
+// Return a service error for each other failure
 if (result.success === false) {
   Lib.Debug.error('user.put storage failure', result.error);
   return { success: false, error: Lib.User.errors.SERVICE_UNAVAILABLE };
@@ -180,6 +184,7 @@ When a helper module catches a driver / SDK exception:
 // Inside the catch block
 catch (error) {
 
+  // Log the driver detail, which never leaves the module
   Lib.Debug.debug('Postgres query failed', {
     type: ERRORS.DATABASE_QUERY_FAILED.type,
     message: error.message,    // driver wording - internal only
@@ -187,6 +192,7 @@ catch (error) {
     stack: error.stack
   });
 
+  // Fall back to the bare catalog object
   return {
     success: false,
     rows: [],
@@ -237,6 +243,7 @@ if (result.document === null) {
   return { success: false, error: Lib.User.errors.NOT_FOUND };
 }
 
+// Return the found document
 return { success: true, data: result.document };
 ```
 
@@ -268,16 +275,26 @@ The service layer translates these errors to domain errors:
 ```javascript
 // auth.service.js - translate to domain errors
 const result = await Lib.Verify.verify(instance, options);
+
+// Translate the error by its type
 if (result.success === false) {
-  // Translate based on error.type
+
+  // Tell the caller to wait before the next attempt
   if (result.error.type === 'COOLDOWN_ACTIVE') {
     return { success: false, error: Lib.Auth.errors.OTP_COOLDOWN_ACTIVE };
   }
+
+  // Return a service error if the store failed
   if (result.error.type === 'STORE_READ_FAILED') {
     return { success: false, error: Lib.Auth.errors.SERVICE_UNAVAILABLE };
   }
-  return { success: false, error: result.error }; // pass-through if no mapping needed
+
+  // Pass an error through that needs no translation
+  return { success: false, error: result.error };
+
 }
+
+// Report the verified code
 return { success: true, data: { verified: true } };
 ```
 
@@ -450,9 +467,12 @@ In every module, `SERVICE_UNAVAILABLE` means "storage is down, try again". Prese
 
 ```javascript
 // service.js - both prefixed types map to the same domain error
+// Return a service error if the verify store failed
 if (result.error.type === 'VERIFY_SERVICE_UNAVAILABLE') {
   return { success: false, error: Lib.User.errors.SERVICE_UNAVAILABLE };
 }
+
+// Return the same service error if the auth store failed
 if (result.error.type === 'AUTH_SERVICE_UNAVAILABLE') {
   return { success: false, error: Lib.User.errors.SERVICE_UNAVAILABLE };
 }
