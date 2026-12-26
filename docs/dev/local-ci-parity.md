@@ -13,6 +13,7 @@ A local verification runner exists so a push does not fail in CI for a reason th
 - [Isolate the Install Scope](#isolate-the-install-scope)
 - [Match Tool Settings](#match-tool-settings)
 - [Enforce the Pre-Push Command](#enforce-the-pre-push-command)
+- [Match the Depth to the Change](#match-the-depth-to-the-change)
 - [Fixture Every Historical Failure](#fixture-every-historical-failure)
 - [A Repository Without Playwright](#a-repository-without-playwright)
 - [Conformance Checklist](#conformance-checklist)
@@ -33,7 +34,7 @@ A conforming repository ships five artifacts. Each satisfies one property. The p
 1. A **step map** that enumerates every CI step and classifies each as replayed, unreplicable, or unmapped.
 2. An **install-scope isolation** mechanism for any CI job that installs a subset of what the workstation has.
 3. A **tool-settings parity** check for each tool CI uses, so local and CI settings cannot diverge.
-4. A **pre-push gate** that refuses a push unless the full local verify ran since the last content change.
+4. A **pre-push gate** that refuses a push unless the local verify ran since the last content change.
 5. A **fixture** for every historical failure mode, planted and proven to fire before the check ships.
 
 The closed set of unreplicable reasons is defined below. A step cannot be moved into the unreplicable set to make a local runner pass. The set is enforced by code, not by convention.
@@ -111,13 +112,13 @@ For tools without CI-specific settings, this property is satisfied by having no 
 
 ## Enforce the Pre-Push Command
 
-The pre-push gate is a git hook at `.githooks/pre-push`. It refuses a push unless a full `npm run verify` has run since the last content change.
+The pre-push gate is a git hook at `.githooks/pre-push`. It refuses a push unless `npm run verify` has run since the last content change.
 
-The stamp is content-based. After a successful full verify, the runner writes `.verify-stamp` containing a SHA-256 hash of every tracked and untracked non-ignored file. The hook recomputes the hash and compares. If the stamp is missing or stale, the push is blocked with a message telling the developer to run verify.
+The stamp is content-based. After a successful verify, the runner writes `.verify-stamp` containing a SHA-256 hash of every tracked and untracked non-ignored file. The hook recomputes the hash and compares. If the stamp is missing or stale, the push is blocked with a message telling the developer to run verify.
 
 The hash script is `scripts/content-hash.sh`. The stamp file is gitignored.
 
-The full verify runs after the last edit, and only when every focused check of the changed parts is green. A full run can take hours, and starting it on a known failure spends them to show that failure again.
+The verify runs after the last edit, and only when every focused check of the changed parts is green. A full run can take hours, and starting it on a known failure spends them to show that failure again.
 
 To enable the hook, run this once per clone:
 
@@ -126,6 +127,31 @@ git config core.hooksPath .githooks
 ```
 
 This command modifies local git config. It is the only step in the contract that requires a manual setup action.
+
+## Match the Depth to the Change
+
+A repository whose slowest gates take hours does not run them for each change. The runner decides how deep these gates go, and it decides from the changed files, not from a description of the change.
+
+The decision has three classes:
+
+| Class | The change | The slow gates |
+|---|---|---|
+| `none` | No shipped code: prose, or a source file whose syntax tree is equal to the old one | None runs |
+| `scoped` | Files of named units, for example components | The gates of these units run, and those of each unit that uses them |
+| `full` | Each other change | Each gate runs |
+
+Four rules keep the decision safe:
+
+- **One script decides for the runner and for CI.** The workflow calls the script that the local runner calls. Parity is then a property of the code. The executed-set assertion compares the run with the gates of its class.
+- **The decision fails to the safe side.** A file that no rule names is `full`. A deleted or renamed file is `full`. A list of units that is too long is `full`.
+- **A tool proves that a change has no code.** The script compares the syntax trees of the old file and the new file. Equal tokens are not enough, because a line break can change the meaning of the same tokens. A commit message proves nothing.
+- **The full set stays one command.** The runner has a flag for it, and the workflow runs it by hand.
+
+The fast gates always run: the policy greps, the clean install, the linter and the unit tests. The pre-push gate does not change. The runner writes the stamp when the run of the decided class passed.
+
+A `scoped` run accepts one risk. It does not test a unit that the script did not connect to the change. The next `full` run finds such a break. Each repository states this risk where it states its classes.
+
+The component library is the reference: `scripts/change-class.js` and `AGENTS.md` - Verify depth of `codebase-rnw-components`.
 
 ## Fixture Every Historical Failure
 
@@ -163,7 +189,8 @@ A repository conforms when all of the following are true:
 - `scripts/content-hash.sh` exists and produces a stable hash.
 - `.githooks/pre-push` exists and blocks on a missing or stale stamp.
 - `.verify-stamp` is in `.gitignore`.
-- The local runner calls `--check-map` before any gate and `--assert-executed` after the full run.
+- The local runner calls `--check-map` before any gate and `--assert-executed` after the run.
+- A runner that selects its slow gates takes the decision from one script, and the workflow calls the same script.
 - Install-scope isolation exists for any CI job that installs a subset.
 - Tool settings are unconditional and match CI for every tool the repo uses.
 - Every historical failure mode has a fixture that was planted, fired, and restored.

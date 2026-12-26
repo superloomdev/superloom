@@ -30,6 +30,7 @@ This document tells how a developer and an AI agent keep track of long work. The
 - [Units](#units)
 - [Evidence and Checks](#evidence-and-checks)
 - [The Release Question](#the-release-question)
+- [The Verify Question](#the-verify-question)
 - [Lineage](#lineage)
 - [Lists Before Moves](#lists-before-moves)
 - [Commits and Reports](#commits-and-reports)
@@ -410,6 +411,19 @@ When two checks can do a job, use the more robust check, not the cheaper check. 
 ## The Release Question
 
 A plan can change a published package. Then the planner asks the owner before the plan is final: the same version, or a bump. The answer goes into the header field `Release policy`. A same-version answer names each package. That list names the exact registry deletions that the executor can make. [Release Policy Is Repository-Local](../ai/agent-configuration.md#release-policy-is-repository-local) tells where a repository declares its policy.
+
+---
+
+## The Verify Question
+
+Some repositories have a verify run that takes hours. The component library is one: its browser gates and its fault rows take almost three hours. Such a repository gives each change a class, and the class decides how deep the run goes ([Match the Depth to the Change](local-ci-parity.md#match-the-depth-to-the-change)).
+
+A plan that changes such a repository answers this question before it is final: which class does each of its commits get?
+
+- The planner makes the change on a copy and runs the class script of the repository there. The plan records the class of each commit and the time of its run.
+- A change that is the same in many repositories reaches such a repository as commits with no code change. New comments and a new lint rule are examples. A code change that the bulk change needs goes into a commit of its own.
+- A plan does not put a light change and a heavy change into one push. One push gets the class of its heaviest file.
+- A full run is planned one time for each plan, on the final content. The proof on a copy, the run before the push and the CI run of the same content are three runs of the same check. The plan names which of them it needs.
 
 ---
 
